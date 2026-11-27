@@ -40,10 +40,18 @@ export function observeCards(update: (card: Card) => void, detach: (card: Card) 
   }
 
   new MutationObserver(mutations => {
+    const redraw = new Set<Card>();
     for (const mutation of mutations) {
       mutation.addedNodes.forEach(node => track(node, addedElements, added));
       mutation.removedNodes.forEach(node => track(node, owners, removed));
+      const target = mutation.target;
+      if (target instanceof HTMLElement && target.matches('.card__view, .full-start-new__rate-line') &&
+          Array.from(mutation.removedNodes).some(node => node instanceof HTMLElement && node.matches('.lampa-poster-ratings, [data-lpr-source]'))) {
+        const owner = target.closest<Card>(owners);
+        if (owner && visible.has(owner)) redraw.add(owner);
+      }
     }
+    redraw.forEach(update);
   }).observe(document.body, { childList: true, subtree: true });
   document.querySelectorAll<Card>(selector).forEach(observe);
   for (const event of ['visible', 'update']) document.addEventListener(event, ({ target }) => {

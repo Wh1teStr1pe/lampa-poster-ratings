@@ -113,3 +113,12 @@ test('the public display contract cannot expose a domain type through a re-expor
   });
   assert.match(result.output, /self-contained-display-contract/);
 });
+
+test('placement rules include isolated modules without imports or importers', () => {
+  const valid = { 'domain/value_objects/example': 'export type Example = string;' };
+  assert.equal(checkImports(valid).status, 0);
+  const result = checkImports({ ...valid, 'misc/orphan': 'export const orphan = true;' });
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /src\/misc\/orphan\.ts/);
+  assert.doesNotMatch(result.output, /src\/domain\/value_objects\/example\.ts/);
+});

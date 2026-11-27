@@ -11,3 +11,5 @@ The presenter observes existing and newly inserted poster cards across catalog r
 DOM ownership is limited to plugin badges, marker classes and the injected stylesheet. Keep reactions, status, certification and unrelated metadata intact. Existing text is updated only when a value changes. A binding tracks both its view element and its display signature because Lampa can reuse a card for a different film. See the [presenter](../../../src/presentation/lampa/posters.ts), [poster badge](../../../src/presentation/lampa/badge.ts) and [detail renderer](../../../src/presentation/lampa/detail_ratings.ts).
 
 When adapting to a new theme, capture its relevant structure, exercise both single-score cases and the empty fallback, and check that reactions remain visible and clickable where the host displays them. See [browser and host verification](testing.md).
+
+Validate host event payloads before reading them. Lampa may rebuild the children of a view while retaining its identity. Reapply the last displayed scores on an update or removal of a plugin badge from a visible view, keeping its existing subscription and refresh timer.

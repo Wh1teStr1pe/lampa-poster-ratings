@@ -41,6 +41,12 @@ module.exports = {
       to: { dependencyTypes: ['core', 'npm', 'npm-dev', 'npm-optional', 'npm-peer', 'npm-bundled', 'npm-no-pkg'] },
     },
     {
+      name: 'unknown-isolated-module',
+      severity: 'error',
+      from: { path: '^src/', pathNot: knownSource, orphan: true },
+      to: {},
+    },
+    {
       name: 'unknown-importer',
       severity: 'error',
       from: { path: '^src/', pathNot: knownSource },

@@ -3,6 +3,7 @@ import { createPosterRatings } from './application/use_cases/poster_ratings';
 import { cubRatings, type CubRequest } from './infrastructure/cub/ratings_source';
 import { indexedDbRatings } from './infrastructure/repositories/indexeddb/indexeddb_ratings';
 import { present, type LampaUi } from './presentation/lampa/posters';
+import { isLampaEvent } from './presentation/lampa/host_event';
 
 interface Host extends LampaUi {
   Manifest?: { cub_domain?: string };
@@ -31,5 +32,7 @@ function bootstrap(host: Host) {
 const host = window.Lampa;
 if (host) {
   if (window.appready) bootstrap(host);
-  else host.Listener.follow('app', ({ type }) => { if (type === 'ready') bootstrap(host); });
+  else host.Listener.follow('app', event => {
+    if (isLampaEvent(event) && event.type === 'ready') bootstrap(host);
+  });
 }

@@ -6,17 +6,27 @@ export function indexedDbRatings(factory: IDBFactory | undefined): RatingsReposi
 
   function open(): Promise<IDBDatabase> {
     if (!factory) return Promise.reject(new Error('IndexedDB unavailable'));
-    return connection ??= new Promise<IDBDatabase>((resolve, reject) => {
+    if (connection) return connection;
+    const opening = new Promise<IDBDatabase>((resolve, reject) => {
       const request = factory.open(databaseName, databaseVersion);
       request.onupgradeneeded = () => createVersionOne(request.result);
       request.onerror = () => reject(request.error);
       request.onblocked = () => reject(new Error('IndexedDB blocked'));
       request.onsuccess = () => {
         const db = request.result;
-        db.onversionchange = () => { db.close(); connection = undefined; };
+        // A blocked open can still succeed after its caller has retried.
+        if (connection !== opening) { db.close(); return; }
+        db.onclose = forget;
+        db.onversionchange = () => { db.close(); forget(); };
         resolve(db);
       };
-    }).catch(error => { connection = undefined; throw error; });
+    });
+    function forget() {
+      if (connection === opening) connection = undefined;
+    }
+    connection = opening;
+    void opening.catch(forget);
+    return opening;
   }
 
   async function change(action: (store: IDBObjectStore) => void) {

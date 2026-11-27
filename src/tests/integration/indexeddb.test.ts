@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { IDBFactory } from 'fake-indexeddb';
+import { IDBFactory, forceCloseDatabase } from 'fake-indexeddb';
 import { indexedDbRatings } from '../../infrastructure/repositories/indexeddb/indexeddb_ratings';
 
 test('the repository round-trips entries across connections and clears committed data', async () => {
@@ -53,4 +53,28 @@ test('only v1 storage fields are written when an application value has additiona
     });
     assert.deepEqual(stored, { imdb: null, kp: '8.1', expires: 1000 });
   } finally { db.close(); }
+});
+
+test('an unexpectedly closed database reopens for concurrent reads and writes', async () => {
+  let database!: IDBDatabase;
+  let opens = 0;
+  class RecordingFactory extends IDBFactory {
+    override open(name: string, version?: number) {
+      opens++;
+      const request = super.open(name, version);
+      request.addEventListener('success', () => { database = request.result; });
+      return request;
+    }
+  }
+  const repository = indexedDbRatings(new RecordingFactory());
+  const entry = { imdb: '8.0', kp: null, expires: 1234 };
+  await repository.write('movie:1', entry);
+  const closed = new Promise<void>(resolve => database.addEventListener('close', () => resolve(), { once: true }));
+  // @ts-expect-error fake-indexeddb 6.2.8 declares a constructor but closes a database instance.
+  forceCloseDatabase(database);
+  await closed;
+  const [read] = await Promise.all([repository.read('movie:1'), repository.write('tv:2', entry)]);
+  assert.deepEqual(read, entry);
+  assert.deepEqual(await repository.read('tv:2'), entry);
+  assert.equal(opens, 2);
 });

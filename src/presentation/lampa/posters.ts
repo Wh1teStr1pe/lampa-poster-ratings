@@ -4,20 +4,15 @@ import { detailStyle, drawDetailRatings } from './detail_ratings';
 import { readCard } from './read_card';
 import { settings, type SettingsHost } from './settings';
 import { observeCards, type Card } from './observe_cards';
-
-interface LampaEvent {
-  type: string;
-  data?: { movie?: unknown };
-  body?: HTMLElement | ArrayLike<HTMLElement>;
-}
+import { isLampaEvent, readDetailEvent } from './host_event';
 
 export interface LampaUi extends SettingsHost {
-  Listener: { follow(event: string, callback: (event: LampaEvent) => void): void };
+  Listener: { follow(event: string, callback: (event: unknown) => void): void };
 }
 
 export function present(host: LampaUi, service: DisplayPosterRatings) {
   const detailMovies = new WeakMap<Card, unknown>();
-  const bindings = new WeakMap<Card, { signature: string; view: HTMLElement; dispose(): void }>();
+  const bindings = new WeakMap<Card, { signature: string; view: HTMLElement; redraw(): void; dispose(): void }>();
   const style = document.createElement('style');
   style.textContent = badgeStyle + detailStyle;
   document.head.appendChild(style);
@@ -48,25 +43,30 @@ export function present(host: LampaUi, service: DisplayPosterRatings) {
     const request = prepare();
     const signature = request.signature;
     const old = bindings.get(card);
-    if (old?.signature === signature && old.view === view) return;
+    if (old?.signature === signature && old.view === view) {
+      old.redraw();
+      return;
+    }
     detach(card);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let cancel: (() => void) | undefined;
+    let displayed = request.current();
     const binding = {
       signature, view,
+      redraw() {
+        if (detail) drawDetailRatings(view, displayed);
+        else drawBadge(view, displayed);
+      },
       dispose() { clearTimeout(timer); cancel?.(); },
     };
     bindings.set(card, binding);
-    const render = (ratings: DisplayedRatings) => {
-      if (detail) drawDetailRatings(view, ratings);
-      else drawBadge(view, ratings);
-    };
     const drawIfCurrent = (ratings: DisplayedRatings) => {
       if (bindings.get(card) !== binding || !card.isConnected || card.querySelector(viewSelector) !== view) return;
-      if (prepare().signature === signature) render(ratings);
-      else update(card);
+      if (prepare().signature !== signature) return update(card);
+      displayed = ratings;
+      binding.redraw();
     };
-    render(request.current());
+    binding.redraw();
     void request.cached?.().then(drawIfCurrent);
     const refresh = request.refresh;
     if (refresh) timer = setTimeout(() => {
@@ -79,16 +79,16 @@ export function present(host: LampaUi, service: DisplayPosterRatings) {
   }
   const { visible, observe } = observeCards(update, detach);
   host.Listener.follow('full', event => {
-    if (event.type !== 'complite' || !event.data?.movie) return;
-    const body = event.body instanceof HTMLElement ? event.body : event.body?.[0];
-    if (!(body instanceof HTMLElement)) return;
+    const detail = readDetailEvent(event);
+    if (!detail) return;
+    const body = detail.element;
     const header = body.matches('.full-start-new') ? body : body.querySelector<HTMLElement>('.full-start-new');
     if (!header) return;
-    detailMovies.set(header, event.data.movie);
+    detailMovies.set(header, detail.movie);
     observe(header);
     if (visible.has(header)) update(header);
   });
-  host.Listener.follow('activity', ({ type }) => {
-    if (type === 'start' || type === 'archive') requestAnimationFrame(refresh);
+  host.Listener.follow('activity', event => {
+    if (isLampaEvent(event) && (event.type === 'start' || event.type === 'archive')) requestAnimationFrame(refresh);
   });
 }

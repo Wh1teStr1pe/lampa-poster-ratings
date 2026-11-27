@@ -7,6 +7,14 @@ interface Job {
   running: boolean;
 }
 
+async function notify(listener: Listener, ratings: Ratings) {
+  try {
+    await listener(ratings);
+  } catch {
+    // A renderer can throw or reject after it is detached. Other subscribers still receive the result.
+  }
+}
+
 export function shareRatingRequests(load: (media: MediaKey, interested: () => boolean) => Promise<Ratings>) {
   const jobs = new Map<string, Job>();
   let active = 0;
@@ -14,7 +22,7 @@ export function shareRatingRequests(load: (media: MediaKey, interested: () => bo
   async function run(key: string, job: Job) {
     try {
       const ratings = await load(job.media, () => job.listeners.size > 0);
-      for (const update of job.listeners) update(ratings);
+      for (const update of job.listeners) void notify(update, ratings);
     } finally {
       if (jobs.get(key) === job) jobs.delete(key);
       active--;

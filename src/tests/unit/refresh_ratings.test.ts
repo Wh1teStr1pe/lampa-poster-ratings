@@ -80,3 +80,19 @@ test('a failed persistent reset is reported and a later reset can succeed', asyn
   await service.clear();
   assert.equal((await service.cached(media)).imdb, null);
 });
+
+test('a failing subscriber does not block other subscribers or subsequent refreshes', async () => {
+  let calls = 0;
+  const scores = { imdb: '8.2', kp: null };
+  const service = createPosterRatings({
+    async read() { return null; }, async write() {}, async clear() {},
+  }, { async fetch() { calls++; return scores; } }, () => 0);
+  const delivered: Ratings[] = [];
+  service.refresh(media, () => { throw new Error('Detached renderer'); });
+  service.refresh(media, async () => { throw new Error('Asynchronous renderer failed'); });
+  service.refresh(media, result => delivered.push(result));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(delivered.map(value => value.imdb), ['8.2']);
+  assert.equal((await refresh(service)).imdb, '8.2');
+  assert.equal(calls, 1);
+});

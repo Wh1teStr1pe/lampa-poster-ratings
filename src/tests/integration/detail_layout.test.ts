@@ -106,3 +106,55 @@ test('the settings action reports a persistent cache reset failure', async () =>
     await page.getByText('Could not clear cached ratings.', { exact: true }).waitFor({ timeout: 1500 });
   } finally { await page.close(); }
 });
+
+test('a poster restores its badge when Lampa redraws the contents of the same view', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await page.evaluate(() => {
+      const card = Object.assign(document.createElement('div'), { card_data: { id: 42, imdb_rating: 8.2 } });
+      card.className = 'card';
+      card.innerHTML = '<div class="card__view" style="height:60px"><span class="card__vote">7</span></div>';
+      document.querySelector('.activity')!.append(card);
+    });
+    await page.addScriptTag({ path: bundle });
+    const badge = page.getByText('IMDb 8.2', { exact: true });
+    await badge.waitFor({ timeout: 1500 });
+    for (const emitUpdate of [true, false]) {
+      await page.locator('.card__view').evaluate((view, emit) => {
+        view.replaceChildren(view.querySelector('.card__vote')!.cloneNode(true));
+        if (emit) view.closest('.card')!.dispatchEvent(new Event('update'));
+      }, emitUpdate);
+      await badge.waitFor({ timeout: 1500 });
+      assert.equal(await badge.count(), 1);
+      assert.equal(await page.locator('.card__vote').isVisible(), false);
+    }
+  } finally { await page.close(); }
+});
+
+test('malformed host events are ignored and valid later events still render', async () => {
+  const page = await browser.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.setContent(fixture);
+    await page.evaluate(() => { Object.assign(window, { appready: false }); });
+    await page.addScriptTag({ path: bundle });
+    await page.evaluate(() => {
+      const emit = (name: string, detail: unknown) => document.dispatchEvent(new CustomEvent(name, { detail }));
+      for (const value of [null, 7, {}, { type: 123 }]) emit('app', value);
+      emit('app', { type: 'ready' });
+      for (const value of [null, 'bad', {}, { type: 'complite', data: null },
+        { type: 'complite', data: { movie: {} }, body: [42] }]) {
+        emit('activity', value);
+        emit('full', value);
+      }
+      const row = document.querySelector<HTMLTemplateElement>('#row')!;
+      document.querySelector('.full-start-new__right')!.append(row.content.cloneNode(true));
+      emit('activity', { type: 'start' });
+      emit('full', { type: 'complite', data: { movie: { id: 42, imdb_rating: 8 } }, body: [document.querySelector('.activity')] });
+    });
+    await page.locator('[data-lpr-source="imdb"]').waitFor({ timeout: 1500 });
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});

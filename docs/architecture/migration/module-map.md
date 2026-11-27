@@ -11,7 +11,7 @@ Use this index to find the owner before moving code. Paths are relative to `src/
 | Lookup policy; memory and ordered storage; subscriptions | `application/use_cases/poster_ratings.ts`, `ratings_cache.ts`, `shared_rating_requests.ts` |
 | Remote transport and decoding | `infrastructure/cub/ratings_source.ts`, `ratings_response.ts` |
 | IndexedDB transactions and stored record v1 | `infrastructure/repositories/indexeddb/indexeddb_ratings.ts`, `schema/ratings_v1.ts` inside the same adapter |
-| Host data and lifecycle | `presentation/lampa/read_card.ts`, `observe_cards.ts`, `posters.ts` |
+| Host data and lifecycle | `presentation/lampa/host_event.ts`, `read_card.ts`, `observe_cards.ts`, `posters.ts` |
 | Poster badges, detail layout, native fallback and preferences | `presentation/lampa/badge.ts`, `detail_ratings.ts`, `settings.ts` |
 | Executable specifications | `tests/unit/`, `tests/integration/`, browser HTML in `tests/integration/fixtures/` |
 

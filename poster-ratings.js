@@ -100,6 +100,11 @@
   }
 
   // src/application/use_cases/shared_rating_requests.ts
+  async function notify(listener, ratings) {
+    try {
+      await listener(ratings);
+    } catch {}
+  }
   function shareRatingRequests(load) {
     const jobs = new Map;
     let active = 0;
@@ -107,7 +112,7 @@
       try {
         const ratings = await load(job.media, () => job.listeners.size > 0);
         for (const update of job.listeners)
-          update(ratings);
+          notify(update, ratings);
       } finally {
         if (jobs.get(key) === job)
           jobs.delete(key);
@@ -259,23 +264,34 @@
     function open() {
       if (!factory)
         return Promise.reject(new Error("IndexedDB unavailable"));
-      return connection ??= new Promise((resolve, reject) => {
+      if (connection)
+        return connection;
+      const opening = new Promise((resolve, reject) => {
         const request = factory.open(databaseName, databaseVersion);
         request.onupgradeneeded = () => createVersionOne(request.result);
         request.onerror = () => reject(request.error);
         request.onblocked = () => reject(new Error("IndexedDB blocked"));
         request.onsuccess = () => {
           const db = request.result;
+          if (connection !== opening) {
+            db.close();
+            return;
+          }
+          db.onclose = forget;
           db.onversionchange = () => {
             db.close();
-            connection = undefined;
+            forget();
           };
           resolve(db);
         };
-      }).catch((error) => {
-        connection = undefined;
-        throw error;
       });
+      function forget() {
+        if (connection === opening)
+          connection = undefined;
+      }
+      connection = opening;
+      opening.catch(forget);
+      return opening;
     }
     async function change(action) {
       const db = await open();
@@ -456,10 +472,18 @@
       detach(card);
     }
     new MutationObserver((mutations) => {
+      const redraw = new Set;
       for (const mutation of mutations) {
         mutation.addedNodes.forEach((node) => track(node, addedElements, added));
         mutation.removedNodes.forEach((node) => track(node, owners, removed));
+        const target = mutation.target;
+        if (target instanceof HTMLElement && target.matches(".card__view, .full-start-new__rate-line") && Array.from(mutation.removedNodes).some((node) => node instanceof HTMLElement && node.matches(".lampa-poster-ratings, [data-lpr-source]"))) {
+          const owner = target.closest(owners);
+          if (owner && visible.has(owner))
+            redraw.add(owner);
+        }
       }
+      redraw.forEach(update);
     }).observe(document.body, { childList: true, subtree: true });
     document.querySelectorAll(selector).forEach(observe);
     for (const event of ["visible", "update"])
@@ -471,6 +495,25 @@
         }
       }, true);
     return { visible, observe };
+  }
+
+  // src/presentation/lampa/host_event.ts
+  function isLampaEvent(value) {
+    return typeof value === "object" && value !== null && "type" in value && typeof value.type === "string";
+  }
+  function readDetailEvent(value) {
+    if (!isLampaEvent(value) || value.type !== "complite")
+      return null;
+    const { data, body } = value;
+    if (!data || typeof data !== "object" || !("movie" in data) || !data.movie || typeof data.movie !== "object")
+      return null;
+    let element = body;
+    if (!(element instanceof HTMLElement) && element && typeof element === "object" && "0" in element) {
+      element = element[0];
+    }
+    if (!(element instanceof HTMLElement))
+      return null;
+    return { element, movie: data.movie };
   }
 
   // src/presentation/lampa/posters.ts
@@ -506,35 +549,38 @@
       const request = prepare();
       const signature = request.signature;
       const old = bindings.get(card);
-      if (old?.signature === signature && old.view === view)
+      if (old?.signature === signature && old.view === view) {
+        old.redraw();
         return;
+      }
       detach(card);
       let timer;
       let cancel;
+      let displayed = request.current();
       const binding = {
         signature,
         view,
+        redraw() {
+          if (detail)
+            drawDetailRatings(view, displayed);
+          else
+            drawBadge(view, displayed);
+        },
         dispose() {
           clearTimeout(timer);
           cancel?.();
         }
       };
       bindings.set(card, binding);
-      const render = (ratings) => {
-        if (detail)
-          drawDetailRatings(view, ratings);
-        else
-          drawBadge(view, ratings);
-      };
       const drawIfCurrent = (ratings) => {
         if (bindings.get(card) !== binding || !card.isConnected || card.querySelector(viewSelector) !== view)
           return;
-        if (prepare().signature === signature)
-          render(ratings);
-        else
-          update(card);
+        if (prepare().signature !== signature)
+          return update(card);
+        displayed = ratings;
+        binding.redraw();
       };
-      render(request.current());
+      binding.redraw();
       request.cached?.().then(drawIfCurrent);
       const refresh2 = request.refresh;
       if (refresh2)
@@ -549,21 +595,20 @@
     }
     const { visible, observe } = observeCards(update, detach);
     host.Listener.follow("full", (event) => {
-      if (event.type !== "complite" || !event.data?.movie)
+      const detail = readDetailEvent(event);
+      if (!detail)
         return;
-      const body = event.body instanceof HTMLElement ? event.body : event.body?.[0];
-      if (!(body instanceof HTMLElement))
-        return;
+      const body = detail.element;
       const header = body.matches(".full-start-new") ? body : body.querySelector(".full-start-new");
       if (!header)
         return;
-      detailMovies.set(header, event.data.movie);
+      detailMovies.set(header, detail.movie);
       observe(header);
       if (visible.has(header))
         update(header);
     });
-    host.Listener.follow("activity", ({ type }) => {
-      if (type === "start" || type === "archive")
+    host.Listener.follow("activity", (event) => {
+      if (isLampaEvent(event) && (event.type === "start" || event.type === "archive"))
         requestAnimationFrame(refresh);
     });
   }
@@ -586,8 +631,8 @@
     if (window.appready)
       bootstrap(host);
     else
-      host.Listener.follow("app", ({ type }) => {
-        if (type === "ready")
+      host.Listener.follow("app", (event) => {
+        if (isLampaEvent(event) && event.type === "ready")
           bootstrap(host);
       });
   }
