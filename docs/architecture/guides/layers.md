@@ -18,6 +18,8 @@ The source entry is `src/bootstrap.ts`. Bun bundles it into the standalone brows
 
 A rating and a media key are value objects. Keep their invariants in the domain. Introduce an entity when the model has an identity and behavior across state changes. Keep network payloads, database schemas and DOM elements with their adapters. Place an input or result type shared by a use case and its caller alongside the use case.
 
+The ratings use case decides when to refresh. The cache coordinates memory, persistent reads and ordered mutations. Shared requests own concurrency, subscriptions and cancellation. Background writes are best effort, while an explicit cache reset reports persistent storage failures to settings.
+
 The application owns its ports. A use case takes a ratings source and a ratings repository as explicit parameters. Tests can supply in-memory implementations of the same contracts. The repository is keyed by media type and TMDB ID. An empty successful result and a network failure have different retry behavior; the source contract must distinguish them.
 
 ### Composition and execution

@@ -31,11 +31,18 @@
   <div class="full-start__rate rate--kp hide"></div>
 </template>
 <div class="activity activity--active"><div class="full-start-new"><div class="full-start-new__right"></div></div></div>
+<output></output>
 <script>
   // Only supply host APIs used by the browser entry point. Serve all scores inline.
   window.appready = true;
   window.Lampa = {
-    SettingsApi: { addComponent() {}, addParam() {} },
+    SettingsApi: {
+      addComponent() {},
+      addParam({ param, onChange }) {
+        if (param.type === 'button') document.addEventListener('clear-cache', onChange);
+      }
+    },
+    Noty: { show(message) { document.querySelector('output').textContent = message; } },
     Storage: { field: key => !key.endsWith('_enrich') },
     Listener: { follow: (event, callback) => document.addEventListener(event, e => callback(e.detail)) }
   };

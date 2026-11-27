@@ -4,15 +4,9 @@ export interface Settings {
   enrich: boolean;
 }
 
-interface LampaEvent {
-  type: string;
-  data?: { movie?: unknown };
-  body?: HTMLElement | ArrayLike<HTMLElement>;
-}
-
-export interface LampaUi {
+export interface SettingsHost {
+  Noty?: { show(message: string): void };
   Storage: { field(key: string): unknown };
-  Listener: { follow(event: string, callback: (event: LampaEvent) => void): void };
   SettingsApi: {
     addComponent(options: { component: string; name: string; icon: string }): void;
     addParam(options: {
@@ -24,7 +18,7 @@ export interface LampaUi {
   };
 }
 
-export function settings(host: LampaUi, change: () => void, clear: () => void): () => Settings {
+export function settings(host: SettingsHost, change: () => void, clear: () => Promise<void>): () => Settings {
   const component = 'poster_ratings';
   host.SettingsApi.addComponent({
     component, name: 'Poster ratings',
@@ -40,7 +34,14 @@ export function settings(host: LampaUi, change: () => void, clear: () => void): 
   }
   host.SettingsApi.addParam({
     component, param: { name: component + '_clear', type: 'button' },
-    field: { name: 'Clear cached ratings' }, onChange: clear,
+    field: { name: 'Clear cached ratings' },
+    onChange: () => {
+      void clear().catch(() => {
+        const message = 'Could not clear cached ratings.';
+        if (host.Noty) host.Noty.show(message);
+        else console.warn(message);
+      });
+    },
   });
   const enabled = (key: keyof Settings) => {
     const value = host.Storage.field(component + '_' + key);

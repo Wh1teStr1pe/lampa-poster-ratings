@@ -20,25 +20,23 @@
     return media.type + ":" + media.id;
   }
 
-  // src/application/use_cases/poster_ratings.ts
-  var day = 86400000;
-  function createPosterRatings(repository, source, now) {
+  // src/application/use_cases/ratings_cache.ts
+  function createRatingsCache(repository) {
     const memory = new Map;
     const reads = new Map;
-    const jobs = new Map;
-    let active = 0;
-    let generation = 0;
     let mutations = Promise.resolve();
-    function mutate(action) {
-      mutations = mutations.then(action).catch(() => {});
-      return mutations;
-    }
+    let generation = 0;
     function remember(key, entry) {
       memory.delete(key);
       memory.set(key, entry);
       const oldest = memory.keys().next();
       if (memory.size > 1000 && !oldest.done)
         memory.delete(oldest.value);
+    }
+    function enqueue(action) {
+      const result = mutations.then(action);
+      mutations = result.catch(() => {});
+      return result;
     }
     function read(key) {
       const hit = memory.get(key);
@@ -59,28 +57,31 @@
       reads.set(key, result);
       return result;
     }
+    return {
+      peek: (key) => memory.get(key),
+      read,
+      write(key, entry) {
+        remember(key, entry);
+        enqueue(() => repository.write(key, entry)).catch(() => {});
+      },
+      clear() {
+        generation++;
+        memory.clear();
+        reads.clear();
+        return enqueue(() => repository.clear());
+      }
+    };
+  }
+
+  // src/application/use_cases/shared_rating_requests.ts
+  function shareRatingRequests(load) {
+    const jobs = new Map;
+    let active = 0;
     async function run(key, job) {
-      const version = generation;
       try {
-        const prior = await read(key);
-        if (!job.listeners.size || version !== generation)
-          return;
-        let entry = prior;
-        if (!entry || entry.expires <= now()) {
-          try {
-            const scores = await source.fetch(job.media);
-            entry = { ...scores, expires: now() + (scores.imdb && scores.kp ? 7 * day : day) };
-          } catch {
-            entry = { ...prior ?? emptyRatings, expires: now() + 300000 };
-          }
-          if (version !== generation)
-            return;
-          remember(key, entry);
-          const snapshot = entry;
-          mutate(() => repository.write(key, snapshot));
-        }
+        const ratings = await load(job.media, () => job.listeners.size > 0);
         for (const update of job.listeners)
-          update(entry);
+          update(ratings);
       } finally {
         if (jobs.get(key) === job)
           jobs.delete(key);
@@ -100,13 +101,7 @@
       }
     }
     return {
-      peek(media) {
-        return memory.get(cacheKey(media)) ?? emptyRatings;
-      },
-      async cached(media) {
-        return await read(cacheKey(media)) ?? emptyRatings;
-      },
-      refresh(media, update) {
+      subscribe(media, update) {
         const key = cacheKey(media);
         const job = jobs.get(key) ?? { media, listeners: new Set, running: false };
         job.listeners.add(update);
@@ -119,13 +114,47 @@
         };
       },
       clear() {
-        generation++;
         for (const job of jobs.values())
           job.listeners.clear();
         jobs.clear();
-        reads.clear();
-        memory.clear();
-        return mutate(() => repository.clear());
+      }
+    };
+  }
+
+  // src/application/use_cases/poster_ratings.ts
+  var day = 86400000;
+  function createPosterRatings(repository, source, now) {
+    const cache = createRatingsCache(repository);
+    let generation = 0;
+    const requests = shareRatingRequests(async (media, interested) => {
+      const version = generation;
+      const key = cacheKey(media);
+      const prior = await cache.read(key);
+      if (!interested() || prior && prior.expires > now())
+        return prior ?? emptyRatings;
+      let entry;
+      try {
+        const scores = await source.fetch(media);
+        entry = { ...scores, expires: now() + (scores.imdb && scores.kp ? 7 * day : day) };
+      } catch {
+        entry = { ...prior ?? emptyRatings, expires: now() + 300000 };
+      }
+      if (version === generation)
+        cache.write(key, entry);
+      return entry;
+    });
+    return {
+      peek(media) {
+        return cache.peek(cacheKey(media)) ?? emptyRatings;
+      },
+      async cached(media) {
+        return await cache.read(cacheKey(media)) ?? emptyRatings;
+      },
+      refresh: requests.subscribe,
+      clear() {
+        generation++;
+        requests.clear();
+        return cache.clear();
       }
     };
   }
@@ -318,7 +347,15 @@
       component,
       param: { name: component + "_clear", type: "button" },
       field: { name: "Clear cached ratings" },
-      onChange: clear
+      onChange: () => {
+        clear().catch(() => {
+          const message = "Could not clear cached ratings.";
+          if (host.Noty)
+            host.Noty.show(message);
+          else
+            console.warn(message);
+        });
+      }
     });
     const enabled = (key) => {
       const value = host.Storage.field(component + "_" + key);
@@ -327,21 +364,81 @@
     return () => ({ imdb: enabled("imdb"), kp: enabled("kp"), enrich: enabled("enrich") });
   }
 
-  // src/presentation/lampa/posters.ts
+  // src/presentation/lampa/observe_cards.ts
   var selector = ".card:not(.card--collection)";
+  var owners = selector + ", .full-start-new";
+  var addedElements = selector + ", .card__view, .full-start-new__rate-line";
+  function observeCards(update, detach) {
+    const visible = new Set;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const card = entry.target;
+        if (entry.isIntersecting && card.isConnected) {
+          visible.add(card);
+          update(card);
+        } else {
+          visible.delete(card);
+          detach(card);
+        }
+      }
+    });
+    function track(node, match, action) {
+      if (!(node instanceof HTMLElement))
+        return;
+      if (node.matches(match))
+        action(node);
+      node.querySelectorAll(match).forEach(action);
+    }
+    const observe = (card) => observer.observe(card);
+    function added(element) {
+      if (element.matches(selector)) {
+        observe(element);
+        return;
+      }
+      const owner = element.closest(owners);
+      if (owner && visible.has(owner))
+        update(owner);
+    }
+    function removed(card) {
+      if (card.isConnected)
+        return;
+      observer.unobserve(card);
+      visible.delete(card);
+      detach(card);
+    }
+    new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        mutation.addedNodes.forEach((node) => track(node, addedElements, added));
+        mutation.removedNodes.forEach((node) => track(node, owners, removed));
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+    document.querySelectorAll(selector).forEach(observe);
+    for (const event of ["visible", "update"])
+      document.addEventListener(event, ({ target }) => {
+        if (target instanceof HTMLElement && target.matches(selector)) {
+          observe(target);
+          if (visible.has(target))
+            queueMicrotask(() => update(target));
+        }
+      }, true);
+    return { visible, observe };
+  }
+
+  // src/presentation/lampa/posters.ts
   function present(host, service) {
     const detailMovies = new WeakMap;
-    const visible = new Set;
     const bindings = new WeakMap;
     const style = document.createElement("style");
     style.textContent = badgeStyle + detailStyle;
     document.head.appendChild(style);
-    const readOptions = settings(host, refresh, () => {
-      service.clear().then(() => {
+    const readOptions = settings(host, refresh, async () => {
+      try {
+        await service.clear();
+      } finally {
         for (const card of visible)
           detach(card);
         refresh();
-      });
+      }
     });
     function detach(card) {
       bindings.get(card)?.dispose();
@@ -402,38 +499,7 @@
       for (const card of visible)
         update(card);
     }
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        const card = entry.target;
-        if (entry.isIntersecting && card.isConnected) {
-          visible.add(card);
-          update(card);
-        } else {
-          visible.delete(card);
-          detach(card);
-        }
-      }
-    });
-    function track(node, action, match = selector) {
-      if (!(node instanceof HTMLElement))
-        return;
-      if (node.matches(match))
-        action(node);
-      node.querySelectorAll(match).forEach(action);
-    }
-    const observe = (card) => observer.observe(card);
-    new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        mutation.addedNodes.forEach((node) => track(node, observe));
-        mutation.removedNodes.forEach((node) => track(node, (card) => {
-          if (card.isConnected)
-            return;
-          observer.unobserve(card);
-          visible.delete(card);
-          detach(card);
-        }, selector + ", .full-start-new"));
-      }
-    }).observe(document.body, { childList: true, subtree: true });
+    const { visible, observe } = observeCards(update, detach);
     host.Listener.follow("full", (event) => {
       if (event.type !== "complite" || !event.data?.movie)
         return;
@@ -448,15 +514,6 @@
       if (visible.has(header))
         update(header);
     });
-    document.querySelectorAll(selector).forEach(observe);
-    for (const event of ["visible", "update"])
-      document.addEventListener(event, ({ target }) => {
-        if (target instanceof HTMLElement && target.matches(selector)) {
-          observe(target);
-          if (visible.has(target))
-            queueMicrotask(() => update(target));
-        }
-      }, true);
     host.Listener.follow("activity", ({ type }) => {
       if (type === "start" || type === "archive")
         requestAnimationFrame(refresh);

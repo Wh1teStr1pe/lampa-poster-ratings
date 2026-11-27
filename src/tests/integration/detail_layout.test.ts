@@ -69,3 +69,40 @@ for (const theme of ['default', 'Cardify'] as const) {
     } finally { await page.close(); }
   });
 }
+
+test('a visible recycled poster renders its current movie after its view is replaced', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await page.evaluate(() => {
+      const card = Object.assign(document.createElement('div'), { card_data: { id: 1, imdb_rating: 8.6 } });
+      card.className = 'card';
+      card.innerHTML = '<div class="card__view" style="height:100px"></div>';
+      document.querySelector('.activity')!.append(card);
+    });
+    await page.addScriptTag({ path: bundle });
+    const badge = page.locator('.card__view > .lampa-poster-ratings');
+    await badge.filter({ hasText: 'IMDb 8.6' }).waitFor({ timeout: 1500 });
+    await page.evaluate(() => {
+      const card = document.querySelector('.card')!;
+      Object.assign(card, { card_data: { id: 2, kp_rating: 7.9 } });
+      const view = card.querySelector('.card__view')!;
+      view.replaceWith(view.cloneNode(false));
+    });
+    await badge.filter({ hasText: 'KP 7.9' }).waitFor({ timeout: 1500 });
+    assert.deepEqual(await badge.allTextContents(), ['KP 7.9']);
+  } finally { await page.close(); }
+});
+
+test('the settings action reports a persistent cache reset failure', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await page.evaluate(() => {
+      Object.defineProperty(window, 'indexedDB', { value: undefined });
+    });
+    await page.addScriptTag({ path: bundle });
+    await page.evaluate(() => document.dispatchEvent(new Event('clear-cache')));
+    await page.getByText('Could not clear cached ratings.', { exact: true }).waitFor({ timeout: 1500 });
+  } finally { await page.close(); }
+});

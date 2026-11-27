@@ -61,3 +61,22 @@ test('a response arriving after cache reset cannot restore old scores', async ()
   assert.equal(updates, 0);
   assert.equal(writes, 0);
 });
+
+test('a failed persistent reset is reported and a later reset can succeed', async () => {
+  const failure = new Error('Transaction aborted');
+  let stored: CacheEntry | null = { imdb: '8.6', kp: null, expires: oneDay };
+  let attempts = 0;
+  const service = createPosterRatings({
+    async read() { return stored; },
+    async write(_key, entry) { stored = entry; },
+    async clear() {
+      if (++attempts === 1) throw failure;
+      stored = null;
+    },
+  }, { async fetch() { throw new Error('Unexpected request'); } }, () => 0);
+  await service.cached(media);
+  await assert.rejects(service.clear(), failure);
+  assert.equal((await service.cached(media)).imdb, '8.6');
+  await service.clear();
+  assert.equal((await service.cached(media)).imdb, null);
+});

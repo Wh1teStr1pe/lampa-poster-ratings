@@ -4,23 +4,32 @@ import { cacheKey, emptyRatings, type Ratings } from '../../domain/value_objects
 import { badgeStyle, drawBadge } from './badge';
 import { detailStyle, drawDetailRatings } from './detail_ratings';
 import { readCard } from './read_card';
-import { settings, type LampaUi } from './settings';
+import { settings, type SettingsHost } from './settings';
+import { observeCards, type Card } from './observe_cards';
 
-type Card = HTMLElement & { card_data?: unknown };
-const selector = '.card:not(.card--collection)';
+interface LampaEvent {
+  type: string;
+  data?: { movie?: unknown };
+  body?: HTMLElement | ArrayLike<HTMLElement>;
+}
+
+export interface LampaUi extends SettingsHost {
+  Listener: { follow(event: string, callback: (event: LampaEvent) => void): void };
+}
 
 export function present(host: LampaUi, service: PosterRatings) {
   const detailMovies = new WeakMap<Card, unknown>();
-  const visible = new Set<Card>();
   const bindings = new WeakMap<Card, { signature: string; view: HTMLElement; dispose(): void }>();
   const style = document.createElement('style');
   style.textContent = badgeStyle + detailStyle;
   document.head.appendChild(style);
-  const readOptions = settings(host, refresh, () => {
-    void service.clear().then(() => {
+  const readOptions = settings(host, refresh, async () => {
+    try {
+      await service.clear();
+    } finally {
       for (const card of visible) detach(card);
       refresh();
-    });
+    }
   });
 
   function detach(card: Card) {
@@ -72,30 +81,7 @@ export function present(host: LampaUi, service: PosterRatings) {
   function refresh() {
     for (const card of visible) update(card);
   }
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      const card = entry.target as Card;
-      if (entry.isIntersecting && card.isConnected) { visible.add(card); update(card); }
-      else { visible.delete(card); detach(card); }
-    }
-  });
-  function track(node: Node, action: (card: Card) => void, match = selector) {
-    if (!(node instanceof HTMLElement)) return;
-    if (node.matches(match)) action(node);
-    node.querySelectorAll<Card>(match).forEach(action);
-  }
-  const observe = (card: Card) => observer.observe(card);
-  new MutationObserver(mutations => {
-    for (const mutation of mutations) {
-      mutation.addedNodes.forEach(node => track(node, observe));
-      mutation.removedNodes.forEach(node => track(node, card => {
-        if (card.isConnected) return;
-        observer.unobserve(card);
-        visible.delete(card);
-        detach(card);
-      }, selector + ', .full-start-new'));
-    }
-  }).observe(document.body, { childList: true, subtree: true });
+  const { visible, observe } = observeCards(update, detach);
   host.Listener.follow('full', event => {
     if (event.type !== 'complite' || !event.data?.movie) return;
     const body = event.body instanceof HTMLElement ? event.body : event.body?.[0];
@@ -106,13 +92,6 @@ export function present(host: LampaUi, service: PosterRatings) {
     observe(header);
     if (visible.has(header)) update(header);
   });
-  document.querySelectorAll<Card>(selector).forEach(observe);
-  for (const event of ['visible', 'update']) document.addEventListener(event, ({ target }) => {
-    if (target instanceof HTMLElement && target.matches(selector)) {
-      observe(target);
-      if (visible.has(target)) queueMicrotask(() => update(target));
-    }
-  }, true);
   host.Listener.follow('activity', ({ type }) => {
     if (type === 'start' || type === 'archive') requestAnimationFrame(refresh);
   });
