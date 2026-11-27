@@ -35,13 +35,21 @@ test('two use cases can import a shared application DTO', () => {
 test('technology adapters cannot import each other in either direction', () => {
   const result = checkImports({
     'infrastructure/cub/response': 'export interface Response { id: number }',
-    'infrastructure/repositories/schema/v1': 'export interface Stored { id: string }',
-    'infrastructure/cub/probe': "export type { Stored } from '../repositories/schema/v1';",
-    'infrastructure/repositories/probe': "export type { Response } from '../cub/response';",
+    'infrastructure/repositories/indexeddb/schema/v1': 'export interface Stored { id: string }',
+    'infrastructure/cub/probe': "export type { Stored } from '../repositories/indexeddb/schema/v1';",
+    'infrastructure/repositories/indexeddb/probe': "export type { Response } from '../../cub/response';",
   });
   assert.ok(result.status !== null && result.status > 0, result.output);
   assert.match(result.output, /boundary-infrastructure-cub/);
   assert.match(result.output, /boundary-infrastructure-repositories/);
+});
+
+test('another storage adapter cannot import the IndexedDB storage schema', () => {
+  const result = checkImports({
+    'infrastructure/repositories/indexeddb/schema/v1': 'export interface Stored { expires: number }',
+    'infrastructure/repositories/remote/probe': "export type { Stored } from '../indexeddb/schema/v1';",
+  });
+  assert.match(result.output, /unknown-importer/);
 });
 
 test('an unregistered adapter cannot depend on a registered adapter', () => {
@@ -50,14 +58,15 @@ test('an unregistered adapter cannot depend on a registered adapter', () => {
     'infrastructure/new_adapter/glue': "export type { Response } from '../cub/response';",
   });
   assert.ok(result.status !== null && result.status > 0, result.output);
-  assert.match(result.output, /unknown-importer/);
+  assert.match(result.output, /unknown-importer: src\/infrastructure\/new_adapter\/glue.ts → src\/infrastructure\/cub\/response.ts/);
+  assert.doesNotMatch(result.output, /resolve-imports/);
 });
 
 test('project directories containing node_modules in their names are still checked', () => {
   const result = checkImports({
     'infrastructure/cub/source': "export * from './my_node_modules/probe';",
-    'infrastructure/cub/my_node_modules/probe': "export * from '../../repositories/schema/v1';",
-    'infrastructure/repositories/schema/v1': 'export const version = 1;',
+    'infrastructure/cub/my_node_modules/probe': "export * from '../../repositories/indexeddb/schema/v1';",
+    'infrastructure/repositories/indexeddb/schema/v1': 'export const version = 1;',
   });
   assert.ok(result.status !== null && result.status > 0, result.output);
   assert.match(result.output, /boundary-infrastructure-cub/);

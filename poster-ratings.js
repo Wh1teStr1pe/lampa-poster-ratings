@@ -233,7 +233,7 @@
     };
   }
 
-  // src/infrastructure/repositories/schema/ratings_v1.ts
+  // src/infrastructure/repositories/indexeddb/schema/ratings_v1.ts
   var databaseName = "lampa-poster-ratings";
   var databaseVersion = 1;
   var ratingsStore = "ratings";
@@ -253,7 +253,7 @@
     };
   }
 
-  // src/infrastructure/repositories/indexeddb_ratings.ts
+  // src/infrastructure/repositories/indexeddb/indexeddb_ratings.ts
   function indexedDbRatings(factory) {
     let connection;
     function open() {

@@ -1,4 +1,4 @@
-import type { CacheEntry, RatingsRepository } from '../../application/ports/ratings_repository';
+import type { CacheEntry, RatingsRepository } from '../../../application/ports/ratings_repository';
 import { createVersionOne, databaseName, databaseVersion, decodeEntry, encodeEntry, ratingsStore } from './schema/ratings_v1';
 
 export function indexedDbRatings(factory: IDBFactory | undefined): RatingsRepository {

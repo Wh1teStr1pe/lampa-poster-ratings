@@ -12,12 +12,12 @@ In **Settings → Poster ratings**, you can toggle IMDb, Kinopoisk and retrieval
 
 ## Data sources
 
-The plugin first reads ratings from the card. For visible CUB and TMDB cards on the active screen, it requests missing ratings through CUB. Duplicate cards share one request. Up to two requests run concurrently.
+The plugin first reads ratings from the card. For visible titles on the active screen, it can retrieve missing scores through CUB using a valid TMDB ID. A foreign catalog must supply an explicit `tmdb_id`; CUB, TMDB and unlabelled cards can use their own ID. Duplicate cards share one request. Up to two requests run concurrently.
 
 Complete results stay fresh for seven days. Missing or partial results become eligible for refresh after one day. A failed request preserves known scores and delays another attempt for five minutes. Refresh starts after a poster has been visible for 300 ms. Cached scores remain available while the plugin refreshes them. Settings include a cache reset.
 
 ## Development
 
-Install dependencies with `bun install --frozen-lockfile` and the test browser with `bunx playwright-core install chromium`. Run `bun run typecheck`, `bun run build`, then `bun test`. The browser tests load the built `poster-ratings.js`.
+Install dependencies with `bun install --frozen-lockfile` and the test browser with `bunx playwright-core install chromium`. Run `bun run typecheck`, `bun run build`, then `bun run test`. The browser tests load the built `poster-ratings.js`.
 
-See the [architecture map](ARCHITECTURE.md), the [layer guide](docs/architecture/guides/layers.md) and the [import checks and setup instructions](docs/architecture/guides/checks.md).
+Start with the [architecture map](ARCHITECTURE.md). The [architecture index](docs/architecture/README.md) links to the implementation guides, migration references and decision log.

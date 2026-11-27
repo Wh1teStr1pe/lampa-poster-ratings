@@ -18,7 +18,7 @@ The hook checks both runtime and type-only imports from presentation. Its only a
 
 The hook rejects imports between the CUB and IndexedDB adapters in both directions. It permits a use case to import from `application/dto/`. Reviewers verify that two distinct use cases share the contract before extracting a DTO. The integration suite exercises both allowed and forbidden imports against the real dependency-cruiser configuration.
 
-Review responsibilities, runtime data validation, dependency injection and calls to browser globals during code review. The import graph only captures dependencies visible to static analysis. Follow the red, green, refactor cycle. Run `bun test src/tests/unit` and `bun test src/tests/integration`. Run `bun run typecheck` to check the inner layers with an ECMAScript-only library, the browser entry with DOM types, and the test sources with their own configuration. Verify scrolling on the target TV separately.
+Review responsibilities, runtime data validation, dependency injection and calls to browser globals during code review. The import graph only captures dependencies visible to static analysis. Follow the red, green, refactor cycle. For a focused iteration, run a single test file or filter by name. Run `bun test src/tests/unit`, then `bun run build` before `bun test src/tests/integration`. Run `bun run typecheck` to check the inner layers with an ECMAScript-only library, the browser entry with DOM types, and the test sources with their own configuration. Verify scrolling on the target TV separately.
 
 The integration suite exercises the distributed bundle in headless Chromium on offline default and Cardify detail fixtures. After installing dependencies, run `bunx playwright-core install chromium` once. Rebuild the bundle before testing changes to its source.
 
@@ -28,7 +28,7 @@ The integration suite exercises the distributed bundle in headless Chromium on o
 |---|---|
 | Single responsibility | Identify who owns the rule: Lampa layout, display policy, lookup policy, CUB transport or stored record format. Separate changes with independent reasons to vary. |
 | Open/closed | Adding a source or storage technology implements the existing application port. Add an extension point when there is a concrete variation. |
-| Liskov substitution | Exercise port behavior with both successful and failed operations. Verify missing ratings, cache reset errors, retries and completion order where relevant. |
+| Liskov substitution | For each new adapter implementation, exercise the same port contract in integration tests, covering both successful and failed operations. Verify missing ratings, cache reset errors, retries and completion order where relevant. |
 | Interface segregation | Review each consumer's actual calls. Keep display DTOs, rendering and settings separate from storage and network methods. |
 | Dependency inversion | Run the import check. Inspect bootstrap wiring and test the use case with controlled dependencies. |
 

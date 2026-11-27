@@ -1,5 +1,5 @@
-import type { CacheEntry } from '../../../application/ports/ratings_repository';
-import { score } from '../../../domain/value_objects/ratings';
+import type { CacheEntry } from '../../../../application/ports/ratings_repository';
+import { score } from '../../../../domain/value_objects/ratings';
 
 export const databaseName = 'lampa-poster-ratings';
 export const databaseVersion = 1;

@@ -8,7 +8,7 @@ const allowed = {
   'application/dto': ['domain/', 'application/dto/'],
   'application/use_cases': ['domain/', 'application/ports/', 'application/dto/', 'application/use_cases/'],
   'infrastructure/cub': ['domain/', 'application/ports/', 'infrastructure/cub/'],
-  'infrastructure/repositories': ['domain/', 'application/ports/', 'infrastructure/repositories/'],
+  'infrastructure/repositories/indexeddb': ['domain/', 'application/ports/', 'infrastructure/repositories/indexeddb/'],
   presentation: [displayContract, 'presentation/'],
 };
 

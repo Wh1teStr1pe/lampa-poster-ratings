@@ -1,7 +1,7 @@
 import { createDisplayPosterRatings } from './application/use_cases/create_display_poster_ratings';
 import { createPosterRatings } from './application/use_cases/poster_ratings';
 import { cubRatings, type CubRequest } from './infrastructure/cub/ratings_source';
-import { indexedDbRatings } from './infrastructure/repositories/indexeddb_ratings';
+import { indexedDbRatings } from './infrastructure/repositories/indexeddb/indexeddb_ratings';
 import { present, type LampaUi } from './presentation/lampa/posters';
 
 interface Host extends LampaUi {

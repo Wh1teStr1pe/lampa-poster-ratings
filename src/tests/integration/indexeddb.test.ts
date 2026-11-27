@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IDBFactory } from 'fake-indexeddb';
-import { indexedDbRatings } from '../../infrastructure/repositories/indexeddb_ratings';
+import { indexedDbRatings } from '../../infrastructure/repositories/indexeddb/indexeddb_ratings';
 
 test('the repository round-trips entries across connections and clears committed data', async () => {
   const db = new IDBFactory();
