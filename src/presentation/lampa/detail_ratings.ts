@@ -1,9 +1,9 @@
-import type { Ratings } from '../../domain/value_objects/ratings';
+import type { DisplayedRatings } from '../../application/use_cases/display_poster_ratings';
 
 export const detailStyle = '.lpr-detail-active > .rate--tmdb,.lpr-detail-active > .rate--imdb,' +
   '.lpr-detail-active > .rate--kp{display:none!important}';
 
-export function drawDetailRatings(row: HTMLElement, ratings: Ratings) {
+export function drawDetailRatings(row: HTMLElement, ratings: DisplayedRatings) {
   // Both full-page templates put certification and status in the same row.
   const age = row.querySelector(':scope > .full-start__pg, :scope > .full-start__status');
   let next: Element | null = age;

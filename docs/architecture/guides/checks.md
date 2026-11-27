@@ -14,8 +14,22 @@ The [configuration](../../../.dependency-cruiser.cjs) checks allowed local impor
 
 Type-only imports and re-exports participate in the graph. When a project tsconfig is present, its path mappings are used for resolution. For example, a use case may import a repository interface from `application/ports`. Importing its IndexedDB implementation from `infrastructure` fails the check.
 
+The hook checks both runtime and type-only imports from presentation. Its only application entry is the public display contract. That contract defines its own DTOs and has zero outgoing imports, which also catches a domain type re-exported through it. Presentation imports of domain modules, lookup internals, factories, shared DTOs, ports and infrastructure fail the check.
+
 The hook rejects imports between the CUB and IndexedDB adapters in both directions. It permits a use case to import from `application/dto/`. Reviewers verify that two distinct use cases share the contract before extracting a DTO. The integration suite exercises both allowed and forbidden imports against the real dependency-cruiser configuration.
 
 Review responsibilities, runtime data validation, dependency injection and calls to browser globals during code review. The import graph only captures dependencies visible to static analysis. Follow the red, green, refactor cycle. Run `bun test src/tests/unit` and `bun test src/tests/integration`. Run `bun run typecheck` to check the inner layers with an ECMAScript-only library, the browser entry with DOM types, and the test sources with their own configuration. Verify scrolling on the target TV separately.
 
 The integration suite exercises the distributed bundle in headless Chromium on offline default and Cardify detail fixtures. After installing dependencies, run `bunx playwright-core install chromium` once. Rebuild the bundle before testing changes to its source.
+
+## SOLID review
+
+| Principle | Evidence to check in a change |
+|---|---|
+| Single responsibility | Identify who owns the rule: Lampa layout, display policy, lookup policy, CUB transport or stored record format. Separate changes with independent reasons to vary. |
+| Open/closed | Adding a source or storage technology implements the existing application port. Add an extension point when there is a concrete variation. |
+| Liskov substitution | Exercise port behavior with both successful and failed operations. Verify missing ratings, cache reset errors, retries and completion order where relevant. |
+| Interface segregation | Review each consumer's actual calls. Keep display DTOs, rendering and settings separate from storage and network methods. |
+| Dependency inversion | Run the import check. Inspect bootstrap wiring and test the use case with controlled dependencies. |
+
+Review the changes in responsibilities and the number of dependencies when a module grows. The import graph and TypeScript enforce structure. Contract tests enforce observable behavior. Review covers the domain meaning of operations, exception handling and ownership of state. Measure scrolling and repeat requests on a target device before making a performance claim.

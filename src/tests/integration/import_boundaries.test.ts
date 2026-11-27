@@ -70,3 +70,37 @@ test('presentation cannot directly import a shared application DTO', () => {
   });
   assert.match(result.output, /boundary-presentation/);
 });
+
+test('presentation cannot depend on domain functions or domain types', () => {
+  const result = checkImports({
+    'domain/value_objects/score': 'export type Score = string; export const score = () => "8.0";',
+    'presentation/lampa/value': "export { score } from '../../domain/value_objects/score';",
+    'presentation/lampa/type': "export type { Score } from '../../domain/value_objects/score';",
+  });
+  assert.match(result.output, /boundary-presentation: src\/presentation\/lampa\/value.ts/);
+  assert.match(result.output, /boundary-presentation: src\/presentation\/lampa\/type.ts/);
+});
+
+test('presentation consumes the display contract and cannot reach its implementation', () => {
+  const modules = {
+    'application/use_cases/display_poster_ratings': 'export interface DisplayPosterRatings { clear(): void }',
+    'application/use_cases/create_display_poster_ratings': 'export const createDisplayPosterRatings = () => ({});',
+    'presentation/lampa/result': "export type { DisplayPosterRatings } from '../../application/use_cases/display_poster_ratings';",
+  };
+  const allowed = checkImports(modules);
+  assert.equal(allowed.status, 0, allowed.output);
+  const forbidden = checkImports({
+    ...modules,
+    'presentation/lampa/factory': "export * from '../../application/use_cases/create_display_poster_ratings';",
+  });
+  assert.match(forbidden.output, /boundary-presentation: src\/presentation\/lampa\/factory.ts/);
+});
+
+test('the public display contract cannot expose a domain type through a re-export', () => {
+  const result = checkImports({
+    'domain/value_objects/score': 'export type Score = string;',
+    'application/use_cases/display_poster_ratings': "export type { Score } from '../../domain/value_objects/score';",
+    'presentation/lampa/probe': "export type { Score } from '../../application/use_cases/display_poster_ratings';",
+  });
+  assert.match(result.output, /self-contained-display-contract/);
+});

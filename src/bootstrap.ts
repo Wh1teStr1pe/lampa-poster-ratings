@@ -1,3 +1,4 @@
+import { createDisplayPosterRatings } from './application/use_cases/create_display_poster_ratings';
 import { createPosterRatings } from './application/use_cases/poster_ratings';
 import { cubRatings, type CubRequest } from './infrastructure/cub/ratings_source';
 import { indexedDbRatings } from './infrastructure/repositories/indexeddb_ratings';
@@ -23,7 +24,8 @@ function bootstrap(host: Host) {
   const source = cubRatings(() => host.Manifest?.cub_domain ?? '', () => host.TMDB?.key?.() ?? '', () => new host.Reguest());
   let factory: IDBFactory | undefined;
   try { factory = window.indexedDB; } catch { /* Browser storage can be disabled. */ }
-  present(host, createPosterRatings(indexedDbRatings(factory), source, Date.now));
+  const lookup = createPosterRatings(indexedDbRatings(factory), source, Date.now);
+  present(host, createDisplayPosterRatings(lookup));
 }
 
 const host = window.Lampa;

@@ -20,6 +20,32 @@
     return media.type + ":" + media.id;
   }
 
+  // src/application/use_cases/create_display_poster_ratings.ts
+  function createDisplayPosterRatings(lookup) {
+    return {
+      clear: () => lookup.clear(),
+      prepare(input, options) {
+        const media = input && mediaKey(input.type, input.id);
+        const imdb = score(input?.imdb);
+        const kp = score(input?.kp);
+        const select = (cached) => ({
+          imdb: options.imdb ? imdb ?? cached.imdb : null,
+          kp: options.kp ? kp ?? cached.kp : null
+        });
+        const request = {
+          signature: JSON.stringify([media && cacheKey(media), imdb, kp, options.imdb, options.kp, options.enrich]),
+          current: () => select(media ? lookup.peek(media) : emptyRatings)
+        };
+        if (media && (options.imdb && !imdb || options.kp && !kp)) {
+          request.cached = async () => select(await lookup.cached(media));
+          if (options.enrich)
+            request.refresh = (draw) => lookup.refresh(media, (ratings) => draw(select(ratings)));
+        }
+        return request;
+      }
+    };
+  }
+
   // src/application/use_cases/ratings_cache.ts
   function createRatingsCache(repository) {
     const memory = new Map;
@@ -274,14 +300,6 @@
     };
   }
 
-  // src/domain/services/select_ratings.ts
-  function selectRatings(card, cached, enabled) {
-    return {
-      imdb: enabled.imdb ? card.imdb ?? cached.imdb : null,
-      kp: enabled.kp ? card.kp ?? cached.kp : null
-    };
-  }
-
   // src/presentation/lampa/badge.ts
   var badgeStyle = ".has-poster-ratings > .card__vote{display:none!important}" + ".lampa-poster-ratings{position:absolute;z-index:2;top:.35em;right:.35em;padding:.25em .4em;" + "background:#171717;color:white;border-radius:.25em;font-size:.85em;line-height:1.2;white-space:nowrap;pointer-events:none}";
   function drawBadge(view, ratings) {
@@ -335,6 +353,9 @@
   }
 
   // src/presentation/lampa/read_card.ts
+  function scalar(value) {
+    return typeof value === "number" || typeof value === "string" ? value : null;
+  }
   function readCard(raw) {
     if (!raw || typeof raw !== "object")
       return null;
@@ -344,8 +365,10 @@
     const type = data.media_type === "tv" || !data.media_type && (data.original_name || data.first_air_date || data.name) ? "tv" : "movie";
     const trusted = !data.source || data.source === "cub" || data.source === "tmdb";
     return {
-      media: mediaKey(type, data.tmdb_id ?? (trusted ? data.id : null)),
-      direct: { imdb: score(data.imdb_rating), kp: score(data.kp_rating) }
+      type,
+      id: scalar(data.tmdb_id ?? (trusted ? data.id : null)),
+      imdb: scalar(data.imdb_rating),
+      kp: scalar(data.kp_rating)
     };
   }
 
@@ -479,11 +502,9 @@
         detach(card);
         return;
       }
-      const data = readCard(detail ? detailMovies.get(card) : card.card_data);
-      const options = readOptions();
-      const media = data?.media;
-      const direct = data?.direct ?? emptyRatings;
-      const signature = JSON.stringify([media && cacheKey(media), direct.imdb, direct.kp, options.imdb, options.kp, options.enrich]);
+      const prepare = () => service.prepare(readCard(detail ? detailMovies.get(card) : card.card_data), readOptions());
+      const request = prepare();
+      const signature = request.signature;
       const old = bindings.get(card);
       if (old?.signature === signature && old.view === view)
         return;
@@ -499,26 +520,27 @@
         }
       };
       bindings.set(card, binding);
-      const draw = (cached) => {
-        if (bindings.get(card) === binding && card.isConnected && card.querySelector(viewSelector) === view) {
-          const current = readCard(detail ? detailMovies.get(card) : card.card_data);
-          if (media && (!current?.media || cacheKey(current.media) !== cacheKey(media)))
-            return;
-          const ratings = selectRatings(current?.direct ?? emptyRatings, cached, options);
-          if (detail)
-            drawDetailRatings(view, ratings);
-          else
-            drawBadge(view, ratings);
-        }
+      const render = (ratings) => {
+        if (detail)
+          drawDetailRatings(view, ratings);
+        else
+          drawBadge(view, ratings);
       };
-      draw(media ? service.peek(media) : emptyRatings);
-      if (!media || (!options.imdb || direct.imdb) && (!options.kp || direct.kp))
-        return;
-      service.cached(media).then(draw);
-      if (options.enrich)
+      const drawIfCurrent = (ratings) => {
+        if (bindings.get(card) !== binding || !card.isConnected || card.querySelector(viewSelector) !== view)
+          return;
+        if (prepare().signature === signature)
+          render(ratings);
+        else
+          update(card);
+      };
+      render(request.current());
+      request.cached?.().then(drawIfCurrent);
+      const refresh2 = request.refresh;
+      if (refresh2)
         timer = setTimeout(() => {
           if (bindings.get(card) === binding && card.isConnected)
-            cancel = service.refresh(media, draw);
+            cancel = refresh2(drawIfCurrent);
         }, 300);
     }
     function refresh() {
@@ -556,7 +578,8 @@
     try {
       factory = window.indexedDB;
     } catch {}
-    present(host, createPosterRatings(indexedDbRatings(factory), source, Date.now));
+    const lookup = createPosterRatings(indexedDbRatings(factory), source, Date.now);
+    present(host, createDisplayPosterRatings(lookup));
   }
   var host = window.Lampa;
   if (host) {

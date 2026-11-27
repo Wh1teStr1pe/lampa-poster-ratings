@@ -1,6 +1,10 @@
-import { mediaKey, score } from '../../domain/value_objects/ratings';
+import type { CardRatingsInput } from '../../application/use_cases/display_poster_ratings';
 
-export function readCard(raw: unknown) {
+function scalar(value: unknown): string | number | null {
+  return typeof value === 'number' || typeof value === 'string' ? value : null;
+}
+
+export function readCard(raw: unknown): CardRatingsInput | null {
   if (!raw || typeof raw !== 'object') return null;
   const data = raw as Record<string, unknown>;
   if (data.profile_path || data.known_for_department || data.episode_number != null ||
@@ -8,7 +12,9 @@ export function readCard(raw: unknown) {
   const type = data.media_type === 'tv' || (!data.media_type && (data.original_name || data.first_air_date || data.name)) ? 'tv' : 'movie';
   const trusted = !data.source || data.source === 'cub' || data.source === 'tmdb';
   return {
-    media: mediaKey(type, data.tmdb_id ?? (trusted ? data.id : null)),
-    direct: { imdb: score(data.imdb_rating), kp: score(data.kp_rating) },
+    type,
+    id: scalar(data.tmdb_id ?? (trusted ? data.id : null)),
+    imdb: scalar(data.imdb_rating),
+    kp: scalar(data.kp_rating),
   };
 }

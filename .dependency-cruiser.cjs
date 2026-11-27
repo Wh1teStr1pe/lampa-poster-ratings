@@ -1,4 +1,5 @@
 const { existsSync } = require('node:fs');
+const displayContract = 'application/use_cases/display_poster_ratings\\.ts$';
 
 // The strings are project-relative paths after module resolution.
 const allowed = {
@@ -8,7 +9,7 @@ const allowed = {
   'application/use_cases': ['domain/', 'application/ports/', 'application/dto/', 'application/use_cases/'],
   'infrastructure/cub': ['domain/', 'application/ports/', 'infrastructure/cub/'],
   'infrastructure/repositories': ['domain/', 'application/ports/', 'infrastructure/repositories/'],
-  presentation: ['domain/', 'application/use_cases/', 'presentation/'],
+  presentation: [displayContract, 'presentation/'],
 };
 
 const knownSource = '^src/(?:' + Object.keys(allowed).map(layer => layer + '/').join('|') + '|tests/|bootstrap\\.ts$)';
@@ -27,6 +28,12 @@ const forbidden = Object.entries(allowed).map(([layer, targets]) => ({
 module.exports = {
   forbidden: [
     ...forbidden,
+    {
+      name: 'self-contained-display-contract',
+      severity: 'error',
+      from: { path: '^src/' + displayContract },
+      to: {},
+    },
     {
       name: 'keep-core-independent',
       severity: 'error',

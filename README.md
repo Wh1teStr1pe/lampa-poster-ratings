@@ -20,4 +20,4 @@ Complete results stay fresh for seven days. Missing or partial results become el
 
 Install dependencies with `bun install --frozen-lockfile` and the test browser with `bunx playwright-core install chromium`. Run `bun run typecheck`, `bun run build`, then `bun test`. The browser tests load the built `poster-ratings.js`.
 
-See the [layer guide](docs/architecture/guides/layers.md) and the [import checks and setup instructions](docs/architecture/guides/checks.md).
+See the [architecture map](ARCHITECTURE.md), the [layer guide](docs/architecture/guides/layers.md) and the [import checks and setup instructions](docs/architecture/guides/checks.md).

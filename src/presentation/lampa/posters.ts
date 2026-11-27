@@ -1,6 +1,4 @@
-import type { PosterRatings } from '../../application/use_cases/poster_ratings';
-import { selectRatings } from '../../domain/services/select_ratings';
-import { cacheKey, emptyRatings, type Ratings } from '../../domain/value_objects/ratings';
+import type { DisplayPosterRatings, DisplayedRatings } from '../../application/use_cases/display_poster_ratings';
 import { badgeStyle, drawBadge } from './badge';
 import { detailStyle, drawDetailRatings } from './detail_ratings';
 import { readCard } from './read_card';
@@ -17,7 +15,7 @@ export interface LampaUi extends SettingsHost {
   Listener: { follow(event: string, callback: (event: LampaEvent) => void): void };
 }
 
-export function present(host: LampaUi, service: PosterRatings) {
+export function present(host: LampaUi, service: DisplayPosterRatings) {
   const detailMovies = new WeakMap<Card, unknown>();
   const bindings = new WeakMap<Card, { signature: string; view: HTMLElement; dispose(): void }>();
   const style = document.createElement('style');
@@ -46,11 +44,9 @@ export function present(host: LampaUi, service: PosterRatings) {
       detach(card);
       return;
     }
-    const data = readCard(detail ? detailMovies.get(card) : card.card_data);
-    const options = readOptions();
-    const media = data?.media;
-    const direct = data?.direct ?? emptyRatings;
-    const signature = JSON.stringify([media && cacheKey(media), direct.imdb, direct.kp, options.imdb, options.kp, options.enrich]);
+    const prepare = () => service.prepare(readCard(detail ? detailMovies.get(card) : card.card_data), readOptions());
+    const request = prepare();
+    const signature = request.signature;
     const old = bindings.get(card);
     if (old?.signature === signature && old.view === view) return;
     detach(card);
@@ -61,20 +57,20 @@ export function present(host: LampaUi, service: PosterRatings) {
       dispose() { clearTimeout(timer); cancel?.(); },
     };
     bindings.set(card, binding);
-    const draw = (cached: Ratings) => {
-      if (bindings.get(card) === binding && card.isConnected && card.querySelector(viewSelector) === view) {
-        const current = readCard(detail ? detailMovies.get(card) : card.card_data);
-        if (media && (!current?.media || cacheKey(current.media) !== cacheKey(media))) return;
-        const ratings = selectRatings(current?.direct ?? emptyRatings, cached, options);
-        if (detail) drawDetailRatings(view, ratings);
-        else drawBadge(view, ratings);
-      }
+    const render = (ratings: DisplayedRatings) => {
+      if (detail) drawDetailRatings(view, ratings);
+      else drawBadge(view, ratings);
     };
-    draw(media ? service.peek(media) : emptyRatings);
-    if (!media || ((!options.imdb || direct.imdb) && (!options.kp || direct.kp))) return;
-    void service.cached(media).then(draw);
-    if (options.enrich) timer = setTimeout(() => {
-      if (bindings.get(card) === binding && card.isConnected) cancel = service.refresh(media, draw);
+    const drawIfCurrent = (ratings: DisplayedRatings) => {
+      if (bindings.get(card) !== binding || !card.isConnected || card.querySelector(viewSelector) !== view) return;
+      if (prepare().signature === signature) render(ratings);
+      else update(card);
+    };
+    render(request.current());
+    void request.cached?.().then(drawIfCurrent);
+    const refresh = request.refresh;
+    if (refresh) timer = setTimeout(() => {
+      if (bindings.get(card) === binding && card.isConnected) cancel = refresh(drawIfCurrent);
     }, 300);
   }
 

@@ -5,6 +5,8 @@
 - Write plugin source in strict TypeScript. Treat unknown Lampa and CUB payloads as `unknown` and validate them at the adapter boundary.
 - Use `tsc --noEmit` for type checking, Bun for tests and browser builds, and a single IIFE file named `poster-ratings.js` for distribution.
 - Use Lampa's DOM and settings API for presentation and IndexedDB for persistent ratings.
+- Start with the [architecture map](ARCHITECTURE.md). Record changes to architectural boundaries in an ADR and update the relevant guide, import rules and tests.
+- Presentation may depend on its own layer and registered use-case contracts. Send scalar input DTOs and render response DTOs. Domain operations belong behind use cases.
 - Read the [layer guide](docs/architecture/guides/layers.md) before placing new code. Wire dependencies explicitly in `src/bootstrap.ts`.
 - Follow the [type ownership rules](docs/architecture/guides/layers.md#ownership) for use-case DTOs, port contracts, external payloads and versioned storage schemas.
 - Run the [architecture check](docs/architecture/guides/checks.md) when changing imports or boundaries. Use Conventional Commits.
