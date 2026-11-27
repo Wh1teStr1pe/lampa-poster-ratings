@@ -45,9 +45,11 @@
           const version = generation;
           let pending;
           const read = () => pending ??= lookup.cached(media, direct);
-          request.cached = async () => select(await read());
+          request.cached = async () => version === generation ? select(await read()) : select(direct);
           if (options.enrich)
             request.refresh = (draw) => {
+              if (version !== generation)
+                return () => {};
               let interested = true;
               let cancel;
               read().then((observed) => {
@@ -74,6 +76,8 @@
     const memory = new Map;
     const reads = new Map;
     let mutations = Promise.resolve();
+    const writes = new Map;
+    let reset = mutations;
     let generation = 0;
     function remember(key, entry) {
       memory.delete(key);
@@ -95,7 +99,7 @@
       if (pending)
         return pending;
       const version = generation;
-      const result = mutations.then(() => repository.read(key)).catch(() => null).then((entry) => {
+      const result = (writes.get(key) ?? reset).then(() => repository.read(key)).catch(() => null).then((entry) => {
         if (version !== generation)
           return null;
         if (reads.get(key) !== result)
@@ -114,13 +118,22 @@
       write(key, entry) {
         reads.delete(key);
         remember(key, entry);
-        enqueue(() => repository.write(key, entry)).catch(() => {});
+        enqueue(() => repository.write(key, entry));
+        const settled = mutations;
+        writes.set(key, settled);
+        settled.then(() => {
+          if (writes.get(key) === settled)
+            writes.delete(key);
+        });
       },
       clear() {
         generation++;
         memory.clear();
         reads.clear();
-        return enqueue(() => repository.clear());
+        writes.clear();
+        const result = enqueue(() => repository.clear());
+        reset = mutations;
+        return result;
       }
     };
   }
@@ -161,11 +174,12 @@
       subscribe(media, update, load) {
         const key = cacheKey(media);
         const job = jobs.get(key) ?? { load, listeners: new Set, running: false };
-        job.listeners.add(update);
+        const listener = (ratings) => update(ratings);
+        job.listeners.add(listener);
         jobs.set(key, job);
         pump();
         return () => {
-          job.listeners.delete(update);
+          job.listeners.delete(listener);
           if (!job.running && !job.listeners.size && jobs.get(key) === job)
             jobs.delete(key);
         };
@@ -506,7 +520,7 @@
     if (!raw || typeof raw !== "object")
       return null;
     const data = raw;
-    if (data.profile_path || data.known_for_department || data.episode_number != null || data.media_type && data.media_type !== "movie" && data.media_type !== "tv")
+    if (data.profile_path || data.known_for_department || data.episode_number != null || data.season_number != null || data.media_type && data.media_type !== "movie" && data.media_type !== "tv")
       return null;
     const type = data.media_type === "tv" || !data.media_type && (data.original_name || data.first_air_date || data.name) ? "tv" : "movie";
     const trusted = !data.source || data.source === "cub" || data.source === "tmdb";
@@ -561,7 +575,7 @@
 
   // src/presentation/lampa/observe_cards.ts
   var selector = ".card:not(.card--collection)";
-  var owners = selector + ", .full-start-new";
+  var owners = ".card, .full-start-new";
   var addedElements = owners + ", .card__view, .full-start-new__rate-line, .full-start__pg, .full-start__status";
   function observeCards(update, detach, isKnownDetail) {
     const visible = new Set;
@@ -618,8 +632,9 @@
     document.querySelectorAll(selector).forEach(observe);
     for (const event of ["visible", "update"])
       document.addEventListener(event, ({ target }) => {
-        if (target instanceof HTMLElement && target.matches(selector)) {
-          observe(target);
+        if (target instanceof HTMLElement && target.matches(".card")) {
+          if (target.matches(selector))
+            observe(target);
           if (visible.has(target))
             queueMicrotask(() => update(target));
         }
@@ -680,22 +695,26 @@
         detach(card);
         return;
       }
-      const prepare = () => service.prepare(readCard(detail ? detailMovies.get(card) : card.card_data), readOptions());
+      const prepare = () => {
+        const data = detail ? detailMovies.get(card) : card.card_data;
+        const input = !detail && card.matches(".card--collection") ? null : readCard(data);
+        return service.prepare(input, readOptions());
+      };
       const request = prepare();
       const signature = request.signature;
       const old = bindings.get(card);
-      if (old?.signature === signature && old.view === view) {
+      if (old?.signature === signature && old.view === view && (old.refreshing || !request.refresh)) {
         old.redraw();
         return;
       }
       detach(card);
       let timer;
       let cancel;
-      let displayed = request.current();
       const binding = {
         signature,
         view,
-        redraw() {
+        refreshing: Boolean(request.refresh),
+        redraw(displayed = request.current()) {
           if (detail)
             drawDetailRatings(view, displayed);
           else
@@ -718,8 +737,7 @@
       const drawIfCurrent = (ratings) => {
         if (!isCurrent())
           return;
-        displayed = ratings;
-        binding.redraw();
+        binding.redraw(ratings);
       };
       binding.redraw();
       request.cached?.().then(drawIfCurrent);
@@ -727,7 +745,10 @@
       if (refresh2)
         timer = setTimeout(() => {
           if (isCurrent())
-            cancel = refresh2(drawIfCurrent);
+            cancel = refresh2((ratings) => {
+              binding.refreshing = false;
+              drawIfCurrent(ratings);
+            });
         }, 300);
     }
     function refresh() {

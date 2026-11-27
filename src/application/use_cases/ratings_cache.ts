@@ -4,6 +4,8 @@ export function createRatingsCache(repository: RatingsRepository) {
   const memory = new Map<string, CacheEntry>();
   const reads = new Map<string, Promise<CacheEntry | null>>();
   let mutations: Promise<void> = Promise.resolve();
+  const writes = new Map<string, Promise<void>>();
+  let reset = mutations;
   let generation = 0;
 
   function remember(key: string, entry: CacheEntry) {
@@ -26,7 +28,7 @@ export function createRatingsCache(repository: RatingsRepository) {
     const pending = reads.get(key);
     if (pending) return pending;
     const version = generation;
-    const result = mutations.then(() => repository.read(key)).catch(() => null).then(entry => {
+    const result = (writes.get(key) ?? reset).then(() => repository.read(key)).catch(() => null).then(entry => {
       if (version !== generation) return null;
       if (reads.get(key) !== result) return memory.get(key) ?? null;
       if (entry) remember(key, entry);
@@ -44,13 +46,19 @@ export function createRatingsCache(repository: RatingsRepository) {
       reads.delete(key);
       remember(key, entry);
       // Background persistence is best effort; memory remains usable offline.
-      void enqueue(() => repository.write(key, entry)).catch(() => {});
+      enqueue(() => repository.write(key, entry));
+      const settled = mutations;
+      writes.set(key, settled);
+      void settled.then(() => { if (writes.get(key) === settled) writes.delete(key); });
     },
     clear() {
       generation++;
       memory.clear();
       reads.clear();
-      return enqueue(() => repository.clear());
+      writes.clear();
+      const result = enqueue(() => repository.clear());
+      reset = mutations;
+      return result;
     },
   };
 }

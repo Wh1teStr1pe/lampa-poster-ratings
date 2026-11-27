@@ -12,7 +12,7 @@ export interface LampaUi extends SettingsHost {
 
 export function present(host: LampaUi, service: DisplayPosterRatings) {
   const detailMovies = new WeakMap<Card, unknown>();
-  const bindings = new WeakMap<Card, { signature: string; view: HTMLElement; redraw(): void; dispose(): void }>();
+  const bindings = new WeakMap<Card, { signature: string; view: HTMLElement; refreshing: boolean; redraw(): void; dispose(): void }>();
   const style = document.createElement('style');
   style.textContent = badgeStyle + detailStyle;
   document.head.appendChild(style);
@@ -43,21 +43,24 @@ export function present(host: LampaUi, service: DisplayPosterRatings) {
       detach(card);
       return;
     }
-    const prepare = () => service.prepare(readCard(detail ? detailMovies.get(card) : card.card_data), readOptions());
+    const prepare = () => {
+      const data = detail ? detailMovies.get(card) : card.card_data;
+      const input = !detail && card.matches('.card--collection') ? null : readCard(data);
+      return service.prepare(input, readOptions());
+    };
     const request = prepare();
     const signature = request.signature;
     const old = bindings.get(card);
-    if (old?.signature === signature && old.view === view) {
+    if (old?.signature === signature && old.view === view && (old.refreshing || !request.refresh)) {
       old.redraw();
       return;
     }
     detach(card);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let cancel: (() => void) | undefined;
-    let displayed = request.current();
     const binding = {
-      signature, view,
-      redraw() {
+      signature, view, refreshing: Boolean(request.refresh),
+      redraw(displayed = request.current()) {
         if (detail) drawDetailRatings(view, displayed);
         else drawBadge(view, displayed);
       },
@@ -72,14 +75,16 @@ export function present(host: LampaUi, service: DisplayPosterRatings) {
     };
     const drawIfCurrent = (ratings: DisplayedRatings) => {
       if (!isCurrent()) return;
-      displayed = ratings;
-      binding.redraw();
+      binding.redraw(ratings);
     };
     binding.redraw();
     void request.cached?.().then(drawIfCurrent);
     const refresh = request.refresh;
     if (refresh) timer = setTimeout(() => {
-      if (isCurrent()) cancel = refresh(drawIfCurrent);
+      if (isCurrent()) cancel = refresh(ratings => {
+        binding.refreshing = false;
+        drawIfCurrent(ratings);
+      });
     }, 300);
   }
 

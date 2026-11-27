@@ -6,7 +6,7 @@ The browser event loop owns host callbacks and the DOM. One plugin instance shar
 |---|---|---|
 | Intersection, active screen, view replacement | Lampa presenter | Detaching a view clears its timer and unsubscribes its listener. A pending result checks the current binding before drawing. |
 | Immediate score | Display use case | Select direct card and in-memory scores synchronously. |
-| Persistent lookup | Ratings cache | Coalesce pending reads by key. Reuse the observed result when enrichment starts. A write supersedes an older pending read for that key. |
+| Persistent lookup | Ratings cache | Coalesce pending reads by key. Reuse the observed result when enrichment starts. A write supersedes an older pending read for that key. Disk reads wait for pending writes to their own key and for cache resets. Other keys can be read concurrently. |
 | Remote enrichment | Presenter and shared request queue | Presentation schedules refresh after 300 ms. The queue merges listeners by media key and runs up to two jobs at once. A job checks interest and freshness before calling CUB. |
 | Reset | Lookup use case and repository | Clear listeners and memory, invalidate older work by generation and enqueue the persistent clear after earlier writes. The caller can observe failure. |
 

@@ -23,8 +23,9 @@ export function createDisplayPosterRatings(lookup: PosterRatings): DisplayPoster
         const version = generation;
         let pending: ReturnType<PosterRatings['cached']> | undefined;
         const read = () => pending ??= lookup.cached(media, direct);
-        request.cached = async () => select(await read());
+        request.cached = async () => version === generation ? select(await read()) : select(direct);
         if (options.enrich) request.refresh = draw => {
+          if (version !== generation) return () => {};
           let interested = true;
           let cancel: (() => void) | undefined;
           void read().then(observed => {

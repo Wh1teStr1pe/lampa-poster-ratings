@@ -169,3 +169,75 @@ test('the visibility delay follows a rebound card and skips an inactive screen',
     assert.deepEqual(await requests.evaluate(ids => ids.slice().sort()), [3, 4]);
   } finally { await page.close(); }
 });
+
+test('a recycled collection restores the native badge and can become a rated poster again', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await installLookupFixture(page);
+    const card = page.locator('.card').first();
+    await card.evaluate(element => {
+      Object.assign(element, { card_data: { id: 1, kp_rating: 7 } });
+      element.firstElementChild!.innerHTML = '<span class="card__vote">90</span>';
+    });
+    await page.addScriptTag({ path: bundle });
+    await card.locator('.lampa-poster-ratings').waitFor();
+    await card.evaluate(element => {
+      element.classList.add('card--collection');
+      Object.assign(element, { card_data: { id: 5, kp_rating: 4 } });
+      element.dispatchEvent(new Event('update'));
+    });
+    await card.locator('.card__vote').waitFor({ timeout: 1500 });
+    assert.equal(await card.locator('.lampa-poster-ratings').count(), 0);
+    await card.evaluate(element => {
+      element.classList.remove('card--collection');
+      Object.assign(element, { card_data: { id: 6, kp_rating: 9 } });
+      element.dispatchEvent(new Event('update'));
+    });
+    await card.getByText('KP 9.0', { exact: true }).waitFor({ timeout: 1500 });
+  } finally { await page.close(); }
+});
+
+test('a poster redraw reads scores learned from another row for the same title', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await installLookupFixture(page);
+    await page.evaluate(() => {
+      const host = (window as Window & { Lampa?: { Storage: { field(key: string): boolean } } }).Lampa!;
+      host.Storage.field = key => !key.endsWith('_enrich');
+      for (const card of document.querySelectorAll('.card')) Object.assign(card, { card_data: { id: 1, kp_rating: 7 } });
+    });
+    await page.addScriptTag({ path: bundle });
+    const cards = page.locator('.card');
+    await cards.first().getByText('KP 7.0').waitFor();
+    await cards.nth(1).evaluate(element => {
+      Object.assign(element, { card_data: { id: 1, imdb_rating: 9 } });
+      element.dispatchEvent(new Event('update'));
+    });
+    await cards.nth(1).getByText('IMDb 9.0').waitFor();
+    await cards.first().evaluate(element => element.dispatchEvent(new Event('update')));
+    await cards.first().getByText('IMDb 9.0').waitFor({ timeout: 1500 });
+  } finally { await page.close(); }
+});
+
+test('a new visibility event revalidates an expired poster that kept its DOM binding', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await page.clock.install();
+    await installLookupFixture(page);
+    const requests = await page.evaluateHandle(() => {
+      const ids: number[] = [];
+      document.addEventListener('fixture-request', event => ids.push((event as CustomEvent<number>).detail));
+      return ids;
+    });
+    await page.addScriptTag({ path: bundle });
+    const card = page.locator('.card').first();
+    await card.getByText('IMDb 8.1').waitFor();
+    await page.clock.fastForward('24:00:01');
+    await card.evaluate(element => element.dispatchEvent(new Event('visible')));
+    await page.clock.runFor(400);
+    assert.equal(await requests.evaluate(ids => ids.filter(id => id === 1).length), 2);
+  } finally { await page.close(); }
+});

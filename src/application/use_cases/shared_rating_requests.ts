@@ -45,11 +45,12 @@ export function shareRatingRequests() {
     subscribe(media: MediaKey, update: Listener, load: Load) {
       const key = cacheKey(media);
       const job = jobs.get(key) ?? { load, listeners: new Set<Listener>(), running: false };
-      job.listeners.add(update);
+      const listener: Listener = ratings => update(ratings);
+      job.listeners.add(listener);
       jobs.set(key, job);
       pump();
       return () => {
-        job.listeners.delete(update);
+        job.listeners.delete(listener);
         if (!job.running && !job.listeners.size && jobs.get(key) === job) jobs.delete(key);
       };
     },

@@ -1,8 +1,8 @@
 # Domain, DTOs and schemas
 
-A media key consists of the media kind and a positive decimal TMDB ID. Film 42 and series 42 produce distinct keys. Lampa and CUB have their own field names. A foreign catalog card can use its explicit TMDB ID; its catalog-local ID is insufficient for enrichment. The host mapper excludes people and individual episodes.
+A media key consists of the media kind and a positive decimal TMDB ID. Film 42 and series 42 produce distinct keys. Lampa and CUB have their own field names. A foreign catalog card can use its explicit TMDB ID; its catalog-local ID is insufficient for enrichment. The host mapper excludes people, seasons and individual episodes.
 
-[Domain values](../../../src/domain/value_objects/ratings.ts) normalize a score from 1 through 10 to a one-decimal string. Missing or invalid input becomes null. IMDb and Kinopoisk have independent values. An absent score carries no numeric meaning. For each enabled source the display use case selects the card score first and the cached score second. Two missing scores restore the host's native presentation.
+[Domain values](../../../src/domain/value_objects/ratings.ts) normalize a score from 1 through 10 to a one-decimal string. Missing or invalid input becomes null. IMDb and Kinopoisk have independent values. An absent score carries no numeric meaning. For each enabled source a changed card score takes precedence. Repeated host values retain the latest cached observation. Two missing scores restore the host's native presentation.
 
 ## Type placement
 

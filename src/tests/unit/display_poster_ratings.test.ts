@@ -124,3 +124,15 @@ test('refresh reuses a cold disk lookup and prefers any newer in-memory entry', 
   assert.deepEqual(await new Promise(resolve => blank.refresh!(resolve)), { imdb: '8.5', kp: '7.9' });
   assert.equal(calls, 1);
 });
+
+test('delayed work prepared before reset cannot reseed storage after reset', async () => {
+  let writes = 0;
+  const display = createDisplayPosterRatings(createPosterRatings({
+    async read() { return null; }, async write() { writes++; }, async clear() {},
+  }, { async fetch() { throw new Error('Unexpected lookup'); } }, () => 100));
+  const request = display.prepare({ type: 'movie', id: 1, imdb: 8, kp: 7 },
+    { imdb: true, kp: true, enrich: true });
+  await display.clear();
+  await request.cached!();
+  assert.equal(writes, 0);
+});

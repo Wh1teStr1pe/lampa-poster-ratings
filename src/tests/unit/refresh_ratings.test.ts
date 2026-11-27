@@ -178,3 +178,31 @@ test('a delayed persistent read cannot overwrite ratings refreshed during that r
   assert.equal((await local).imdb, '8.4');
   assert.equal(service.peek(media).imdb, '8.4');
 });
+
+test('slow background persistence for one film does not hold up another film', async () => {
+  let finishWrite!: () => void;
+  let reads = 0;
+  const service = createPosterRatings({
+    async read() { reads++; return null; },
+    async write() { await new Promise<void>(resolve => { finishWrite = resolve; }); },
+    async clear() {},
+  }, { async fetch() { return { imdb: '8.1', kp: '7.8' }; } }, () => 100);
+  await refresh(service);
+  const other = service.cached({ type: 'tv', id: media.id });
+  await new Promise(resolve => setImmediate(resolve));
+  try { assert.equal(reads, 2); }
+  finally { finishWrite(); await other; }
+});
+
+test('unsubscribing one registration leaves another registration of the same callback active', async () => {
+  let delivered = 0;
+  const service = createPosterRatings({
+    async read() { return null; }, async write() {}, async clear() {},
+  }, { async fetch() { return { imdb: '8.1', kp: '7.8' }; } }, () => 100);
+  const update = () => { delivered++; };
+  const leave = service.refresh(media, update);
+  service.refresh(media, update);
+  leave();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(delivered, 1);
+});

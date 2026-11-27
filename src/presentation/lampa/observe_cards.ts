@@ -1,6 +1,6 @@
 export type Card = HTMLElement & { card_data?: unknown };
 const selector = '.card:not(.card--collection)';
-const owners = selector + ', .full-start-new';
+const owners = '.card, .full-start-new';
 const addedElements = owners + ', .card__view, .full-start-new__rate-line, .full-start__pg, .full-start__status';
 
 export function observeCards(update: (card: Card) => void, detach: (card: Card) => void, isKnownDetail: (card: Card) => boolean) {
@@ -55,8 +55,8 @@ export function observeCards(update: (card: Card) => void, detach: (card: Card) 
   }).observe(document.body, { childList: true, subtree: true });
   document.querySelectorAll<Card>(selector).forEach(observe);
   for (const event of ['visible', 'update']) document.addEventListener(event, ({ target }) => {
-    if (target instanceof HTMLElement && target.matches(selector)) {
-      observe(target);
+    if (target instanceof HTMLElement && target.matches('.card')) {
+      if (target.matches(selector)) observe(target);
       if (visible.has(target)) queueMicrotask(() => update(target));
     }
   }, true);
