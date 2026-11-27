@@ -35,11 +35,11 @@ for (const theme of ['default', 'Cardify'] as const) {
       await page.addScriptTag({ path: bundle });
 
       const titles = [
-        { id: 1, imdb: '8.6', kp: '8.3', labels: ['8.6IMDb', '8.3KP'] },
-        { id: 2, imdb: '8.6', kp: null, labels: ['8.6IMDb'] },
-        { id: 3, imdb: null, kp: '8.3', labels: ['8.3KP'] },
+        { id: 1, imdb: '8.6', kp: '8.3', labels: ['IMDb 8.6', 'KP 8.3'] },
+        { id: 2, imdb: '8.6', kp: null, labels: ['IMDb 8.6'] },
+        { id: 3, imdb: null, kp: '8.3', labels: ['KP 8.3'] },
         { id: 4, imdb: null, kp: null, labels: [] },
-        { id: 1, imdb: null, kp: null, labels: ['8.6IMDb', '8.3KP'] },
+        { id: 1, imdb: null, kp: null, labels: ['IMDb 8.6', 'KP 8.3'] },
       ];
       for (const { id, imdb, kp, labels } of titles) {
         await page.evaluate(movie => {
@@ -48,16 +48,27 @@ for (const theme of ['default', 'Cardify'] as const) {
           }));
         }, { id, media_type: 'tv', imdb_rating: imdb, kp_rating: kp });
         const expected = [...labels];
-        if (!expected.length && theme === 'default') expected.push('8.0TMDB');
+        if (!expected.length && theme === 'default') expected.push('8.0');
         expected.push('17+', 'Completed');
         const row = page.locator('.full-start-new__rate-line');
         // The first render runs from a real IntersectionObserver callback.
         await page.waitForFunction(labels => {
           const visible = [...document.querySelectorAll<HTMLElement>('.full-start-new__rate-line > *')]
-            .filter(el => el.offsetWidth > 0).map(el => el.textContent?.trim());
+            .filter(el => el.offsetWidth > 0).map(el => el.innerText.trim());
           return JSON.stringify(visible) === JSON.stringify(labels);
         }, expected, { timeout: 2000 });
         assert.equal(await reactions.evaluate(el => el.isConnected && el.outerHTML), original);
+        for (const badge of await row.locator('[data-lpr-source]').all()) {
+          assert.ok(await badge.evaluate(el => {
+            const range = document.createRange();
+            const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode();
+            if (!text) return false;
+            range.selectNodeContents(text);
+            const box = el.getBoundingClientRect();
+            const lines = range.getClientRects();
+            return lines.length === 1 && lines[0]!.left >= box.left - 1 && lines[0]!.right <= box.right + 1;
+          }), 'Each source and score fits on one line inside its badge');
+        }
         const visibleReactions = page.locator('.reaction:visible');
         assert.deepEqual(await visibleReactions.locator('.reaction__count').allTextContents(),
           theme === 'Cardify' ? ['154'] : ['154', '44']);
@@ -189,6 +200,6 @@ test('ratings follow late certification metadata in the same detail row', async 
       element.prepend(age);
     });
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert.deepEqual(await row.locator(':scope > *').allTextContents(), ['8.0IMDb', '7.0KP', '16+']);
+    assert.deepEqual(await row.locator(':scope > *').allTextContents(), ['IMDb 8.0', 'KP 7.0', '16+']);
   } finally { await page.close(); }
 });

@@ -17,8 +17,8 @@ for (const cardify of [true, false]) {
       draw('8.1', '7.9');
       const badges = row.querySelectorAll('[data-lpr-source]');
       assert.equal(badges.length, 2);
-      assert.equal(badges[0]?.textContent, '8.1IMDb');
-      assert.equal(badges[1]?.textContent, '7.9KP');
+      assert.equal(badges[0]?.textContent, 'IMDb 8.1');
+      assert.equal(badges[1]?.textContent, 'KP 7.9');
       assert.equal(badges[1]?.nextElementSibling, age);
       assert.equal(age.textContent, '16+');
       assert.ok(row.classList.contains('lpr-detail-active'));

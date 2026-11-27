@@ -1,7 +1,9 @@
 import type { DisplayedRatings } from '../../application/use_cases/display_poster_ratings';
 
 export const detailStyle = '.lpr-detail-active > .rate--tmdb,.lpr-detail-active > .rate--imdb,' +
-  '.lpr-detail-active > .rate--kp{display:none!important}';
+  '.lpr-detail-active > .rate--kp{display:none!important}' +
+  '.lpr-detail-score{display:inline-flex;align-items:center;flex:none;white-space:nowrap;' +
+  'padding:.15em .4em;border-radius:.25em;background:rgba(0,0,0,.45);color:#fff}';
 
 export function drawDetailRatings(row: HTMLElement, ratings: DisplayedRatings) {
   // Both full-page templates put certification and status in the same row.
@@ -16,16 +18,12 @@ export function drawDetailRatings(row: HTMLElement, ratings: DisplayedRatings) {
     }
     if (!badge) {
       badge = row.ownerDocument.createElement('div');
-      badge.className = 'full-start__rate';
+      badge.className = 'lpr-detail-score';
       badge.dataset.lprSource = source;
-      const number = row.ownerDocument.createElement('div');
-      const name = row.ownerDocument.createElement('div');
-      name.textContent = title;
-      badge.append(number, name);
     }
     if (!badge.parentNode || (next && badge.nextElementSibling !== next)) row.insertBefore(badge, next);
-    const number = badge.firstElementChild;
-    if (number && number.textContent !== value) number.textContent = value;
+    const label = title + ' ' + value;
+    if (badge.textContent !== label) badge.textContent = label;
     next = badge;
   }
   row.classList.toggle('lpr-detail-active', Boolean(ratings.imdb || ratings.kp));
