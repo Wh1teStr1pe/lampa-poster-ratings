@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../../', import.meta.url));
+
+function checkImports(modules: Record<string, string>) {
+  const cwd = mkdtempSync(join(tmpdir(), 'ratings-imports-'));
+  try {
+    for (const [name, source] of Object.entries(modules)) {
+      const file = join(cwd, 'src', name + '.ts');
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, source);
+    }
+    const result = spawnSync(resolve(root, 'node_modules/.bin/depcruise'),
+      ['--config', resolve(root, '.dependency-cruiser.cjs'), 'src'], { cwd, encoding: 'utf8' });
+    if (result.error) throw result.error;
+    return { status: result.status, output: result.stdout + result.stderr };
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+}
+
+test('two use cases can import a shared application DTO', () => {
+  const result = checkImports({
+    'application/dto/result': 'export interface Result { count: number }',
+    'application/use_cases/find': "export type { Result } from '../dto/result';",
+    'application/use_cases/refresh': "export type { Result } from '../dto/result';",
+  });
+  assert.equal(result.status, 0, result.output);
+});
+
+test('technology adapters cannot import each other in either direction', () => {
+  const result = checkImports({
+    'infrastructure/cub/response': 'export interface Response { id: number }',
+    'infrastructure/repositories/schema/v1': 'export interface Stored { id: string }',
+    'infrastructure/cub/probe': "export type { Stored } from '../repositories/schema/v1';",
+    'infrastructure/repositories/probe': "export type { Response } from '../cub/response';",
+  });
+  assert.ok(result.status !== null && result.status > 0, result.output);
+  assert.match(result.output, /boundary-infrastructure-cub/);
+  assert.match(result.output, /boundary-infrastructure-repositories/);
+});

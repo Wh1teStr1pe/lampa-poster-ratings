@@ -1,5 +1,5 @@
 import type { CacheEntry, RatingsRepository } from '../../application/ports/ratings_repository';
-import { score } from '../../domain/value_objects/ratings';
+import { createVersionOne, databaseName, databaseVersion, decodeEntry, encodeEntry, ratingsStore } from './schema/ratings_v1';
 
 export function indexedDbRatings(factory: IDBFactory | undefined): RatingsRepository {
   let connection: Promise<IDBDatabase> | undefined;
@@ -7,10 +7,8 @@ export function indexedDbRatings(factory: IDBFactory | undefined): RatingsReposi
   function open(): Promise<IDBDatabase> {
     if (!factory) return Promise.reject(new Error('IndexedDB unavailable'));
     return connection ??= new Promise<IDBDatabase>((resolve, reject) => {
-      const request = factory.open('lampa-poster-ratings', 1);
-      request.onupgradeneeded = () => {
-        request.result.createObjectStore('ratings').createIndex('expires', 'expires');
-      };
+      const request = factory.open(databaseName, databaseVersion);
+      request.onupgradeneeded = () => createVersionOne(request.result);
       request.onerror = () => reject(request.error);
       request.onblocked = () => reject(new Error('IndexedDB blocked'));
       request.onsuccess = () => {
@@ -24,10 +22,10 @@ export function indexedDbRatings(factory: IDBFactory | undefined): RatingsReposi
   async function change(action: (store: IDBObjectStore) => void) {
     const db = await open();
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction('ratings', 'readwrite');
+      const tx = db.transaction(ratingsStore, 'readwrite');
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
-      action(tx.objectStore('ratings'));
+      action(tx.objectStore(ratingsStore));
     });
   }
 
@@ -35,17 +33,12 @@ export function indexedDbRatings(factory: IDBFactory | undefined): RatingsReposi
     async read(key) {
       const db = await open();
       return new Promise<CacheEntry | null>((resolve, reject) => {
-        const request = db.transaction('ratings').objectStore('ratings').get(key);
+        const request = db.transaction(ratingsStore).objectStore(ratingsStore).get(key);
         request.onerror = () => reject(request.error);
-        request.onsuccess = () => {
-          const raw: unknown = request.result;
-          if (!raw || typeof raw !== 'object' || !('expires' in raw) ||
-              typeof raw.expires !== 'number' || !Number.isFinite(raw.expires)) return resolve(null);
-          resolve({ expires: raw.expires, imdb: score('imdb' in raw && raw.imdb), kp: score('kp' in raw && raw.kp) });
-        };
+        request.onsuccess = () => resolve(decodeEntry(request.result));
       });
     },
-    write: (key, entry) => change(store => store.put(entry, key)),
+    write: (key, entry) => change(store => store.put(encodeEntry(entry), key)),
     clear: () => change(store => store.clear()),
   };
 }

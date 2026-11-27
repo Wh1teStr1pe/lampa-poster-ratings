@@ -14,3 +14,43 @@ test('the repository round-trips entries across connections and clears committed
   await second.clear();
   assert.equal(await first.read('movie:1'), null);
 });
+
+// Install the released v1 layout without calling the current repository or its schema.
+async function openVersionOne(factory: IDBFactory) {
+  return new Promise<IDBDatabase>((resolve, reject) => {
+    const request = factory.open('lampa-poster-ratings', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('ratings').createIndex('expires', 'expires');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+test('the repository reads an existing v1 record after reopening the database', async () => {
+  const factory = new IDBFactory();
+  const legacy = await openVersionOne(factory);
+  await new Promise<void>((resolve, reject) => {
+    const tx = legacy.transaction('ratings', 'readwrite');
+    tx.objectStore('ratings').put({ expires: 1700000000000, imdb: '8.6', kp: null }, 'tv:42');
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+  });
+  legacy.close();
+  assert.deepEqual(await indexedDbRatings(factory).read('tv:42'), {
+    expires: 1700000000000, imdb: '8.6', kp: null,
+  });
+});
+
+test('only v1 storage fields are written when an application value has additional properties', async () => {
+  const factory = new IDBFactory();
+  const value = { imdb: null, kp: '8.1', expires: 1000, requestId: 'application-only' };
+  await indexedDbRatings(factory).write('movie:1', value);
+  const db = await openVersionOne(factory);
+  try {
+    const stored = await new Promise<unknown>((resolve, reject) => {
+      const request = db.transaction('ratings').objectStore('ratings').get('movie:1');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    assert.deepEqual(stored, { imdb: null, kp: '8.1', expires: 1000 });
+  } finally { db.close(); }
+});

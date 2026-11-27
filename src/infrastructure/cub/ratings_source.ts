@@ -1,5 +1,6 @@
 import type { RatingsSource } from '../../application/ports/ratings_source';
-import { score, type Ratings } from '../../domain/value_objects/ratings';
+import type { Ratings } from '../../domain/value_objects/ratings';
+import { parseRatingsResponse } from './ratings_response';
 
 export interface CubRequest {
   native(url: string, success: (data: unknown) => void, failure: () => void, body: null, options: {dataType: 'json'}): void;
@@ -22,8 +23,9 @@ export function cubRatings(domain: () => string, apiKey: () => string, createReq
           request.timeout?.(5000);
           request.native(url, raw => {
             clearTimeout(timer);
-            if (!raw || typeof raw !== 'object' || !('id' in raw) || String(raw.id) !== media.id) return fail();
-            resolve({ imdb: score('imdb_rating' in raw && raw.imdb_rating), kp: score('kp_rating' in raw && raw.kp_rating) });
+            const ratings = parseRatingsResponse(raw, media);
+            if (ratings === null) return fail();
+            resolve(ratings);
           }, fail, null, { dataType: 'json' });
         } catch { fail(); }
       });

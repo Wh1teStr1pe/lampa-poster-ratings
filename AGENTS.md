@@ -6,6 +6,7 @@
 - Use `tsc --noEmit` for type checking, Bun for tests and browser builds, and a single IIFE file named `poster-ratings.js` for distribution.
 - Use Lampa's DOM and settings API for presentation and IndexedDB for persistent ratings.
 - Read the [layer guide](docs/architecture/guides/layers.md) before placing new code. Wire dependencies explicitly in `src/bootstrap.ts`.
+- Follow the [type ownership rules](docs/architecture/guides/layers.md#ownership) for use-case DTOs, port contracts, external payloads and versioned storage schemas.
 - Run the [architecture check](docs/architecture/guides/checks.md) when changing imports or boundaries. Use Conventional Commits.
 
 ## Test-driven development

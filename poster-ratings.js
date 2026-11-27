@@ -159,6 +159,18 @@
     };
   }
 
+  // src/infrastructure/cub/ratings_response.ts
+  function parseRatingsResponse(raw, expected) {
+    if (!raw || typeof raw !== "object" || !("id" in raw))
+      return null;
+    if (mediaKey(expected.type, raw.id)?.id !== expected.id)
+      return null;
+    return {
+      imdb: score("imdb_rating" in raw && raw.imdb_rating),
+      kp: score("kp_rating" in raw && raw.kp_rating)
+    };
+  }
+
   // src/infrastructure/cub/ratings_source.ts
   function cubRatings(domain, apiKey, createRequest) {
     return {
@@ -182,15 +194,36 @@
             request.timeout?.(5000);
             request.native(url, (raw) => {
               clearTimeout(timer);
-              if (!raw || typeof raw !== "object" || !("id" in raw) || String(raw.id) !== media.id)
+              const ratings = parseRatingsResponse(raw, media);
+              if (ratings === null)
                 return fail();
-              resolve({ imdb: score("imdb_rating" in raw && raw.imdb_rating), kp: score("kp_rating" in raw && raw.kp_rating) });
+              resolve(ratings);
             }, fail, null, { dataType: "json" });
           } catch {
             fail();
           }
         });
       }
+    };
+  }
+
+  // src/infrastructure/repositories/schema/ratings_v1.ts
+  var databaseName = "lampa-poster-ratings";
+  var databaseVersion = 1;
+  var ratingsStore = "ratings";
+  function createVersionOne(db) {
+    db.createObjectStore(ratingsStore).createIndex("expires", "expires");
+  }
+  function encodeEntry(entry) {
+    return { imdb: entry.imdb, kp: entry.kp, expires: entry.expires };
+  }
+  function decodeEntry(raw) {
+    if (!raw || typeof raw !== "object" || !("expires" in raw) || typeof raw.expires !== "number" || !Number.isFinite(raw.expires))
+      return null;
+    return {
+      expires: raw.expires,
+      imdb: score("imdb" in raw && raw.imdb),
+      kp: score("kp" in raw && raw.kp)
     };
   }
 
@@ -201,10 +234,8 @@
       if (!factory)
         return Promise.reject(new Error("IndexedDB unavailable"));
       return connection ??= new Promise((resolve, reject) => {
-        const request = factory.open("lampa-poster-ratings", 1);
-        request.onupgradeneeded = () => {
-          request.result.createObjectStore("ratings").createIndex("expires", "expires");
-        };
+        const request = factory.open(databaseName, databaseVersion);
+        request.onupgradeneeded = () => createVersionOne(request.result);
         request.onerror = () => reject(request.error);
         request.onblocked = () => reject(new Error("IndexedDB blocked"));
         request.onsuccess = () => {
@@ -223,27 +254,22 @@
     async function change(action) {
       const db = await open();
       await new Promise((resolve, reject) => {
-        const tx = db.transaction("ratings", "readwrite");
+        const tx = db.transaction(ratingsStore, "readwrite");
         tx.oncomplete = () => resolve();
         tx.onabort = () => reject(tx.error);
-        action(tx.objectStore("ratings"));
+        action(tx.objectStore(ratingsStore));
       });
     }
     return {
       async read(key) {
         const db = await open();
         return new Promise((resolve, reject) => {
-          const request = db.transaction("ratings").objectStore("ratings").get(key);
+          const request = db.transaction(ratingsStore).objectStore(ratingsStore).get(key);
           request.onerror = () => reject(request.error);
-          request.onsuccess = () => {
-            const raw = request.result;
-            if (!raw || typeof raw !== "object" || !("expires" in raw) || typeof raw.expires !== "number" || !Number.isFinite(raw.expires))
-              return resolve(null);
-            resolve({ expires: raw.expires, imdb: score("imdb" in raw && raw.imdb), kp: score("kp" in raw && raw.kp) });
-          };
+          request.onsuccess = () => resolve(decodeEntry(request.result));
         });
       },
-      write: (key, entry) => change((store) => store.put(entry, key)),
+      write: (key, entry) => change((store) => store.put(encodeEntry(entry), key)),
       clear: () => change((store) => store.clear())
     };
   }

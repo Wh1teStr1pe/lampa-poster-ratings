@@ -4,8 +4,10 @@ const { existsSync } = require('node:fs');
 const allowed = {
   domain: ['domain/'],
   'application/ports': ['domain/', 'application/ports/'],
-  'application/use_cases': ['domain/', 'application/ports/', 'application/use_cases/'],
-  infrastructure: ['domain/', 'application/ports/', 'infrastructure/'],
+  'application/dto': ['domain/', 'application/dto/'],
+  'application/use_cases': ['domain/', 'application/ports/', 'application/dto/', 'application/use_cases/'],
+  'infrastructure/cub': ['domain/', 'application/ports/', 'infrastructure/cub/'],
+  'infrastructure/repositories': ['domain/', 'application/ports/', 'infrastructure/repositories/'],
   presentation: ['domain/', 'application/use_cases/', 'presentation/'],
 };
 
@@ -35,7 +37,7 @@ module.exports = {
       from: {},
       to: {
         path: '^src/',
-        pathNot: '^src/(?:domain/|application/(?:ports|use_cases)/|infrastructure/|presentation/|tests/|bootstrap\\.ts$)',
+        pathNot: '^src/(?:' + Object.keys(allowed).map(layer => layer + '/').join('|') + '|tests/|bootstrap\\.ts$)',
       },
     },
     {
