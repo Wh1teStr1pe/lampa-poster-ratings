@@ -20,6 +20,70 @@
     return media.type + ":" + media.id;
   }
 
+  // src/application/use_cases/shared_rating_requests.ts
+  async function notifyRatings(listener, ratings) {
+    try {
+      await listener(ratings);
+    } catch {}
+  }
+  function shareRatingRequests() {
+    const jobs = new Map;
+    let active = 0;
+    let generation = 0;
+    async function run(key, job) {
+      const version = generation;
+      let ratings;
+      try {
+        ratings = await job.load(() => job.listeners.size > 0);
+      } finally {
+        if (jobs.get(key) === job)
+          jobs.delete(key);
+        if (ratings) {
+          for (const update of job.listeners) {
+            if (version !== generation)
+              break;
+            notifyRatings(update, ratings);
+          }
+        }
+        job.listeners.clear();
+        active--;
+        pump();
+      }
+    }
+    function pump() {
+      for (const [key, job] of jobs) {
+        if (active >= 2)
+          break;
+        if (job.running)
+          continue;
+        job.running = true;
+        active++;
+        run(key, job);
+      }
+    }
+    return {
+      subscribe(media, update, load) {
+        const key = cacheKey(media);
+        const job = jobs.get(key) ?? { load, listeners: new Set, running: false };
+        const listener = (ratings) => update(ratings);
+        job.listeners.add(listener);
+        jobs.set(key, job);
+        pump();
+        return () => {
+          job.listeners.delete(listener);
+          if (!job.running && !job.listeners.size && jobs.get(key) === job)
+            jobs.delete(key);
+        };
+      },
+      clear() {
+        generation++;
+        for (const job of jobs.values())
+          job.listeners.clear();
+        jobs.clear();
+      }
+    };
+  }
+
   // src/application/use_cases/create_display_poster_ratings.ts
   function createDisplayPosterRatings(lookup) {
     let generation = 0;
@@ -56,7 +120,7 @@
                 if (!interested || version !== generation)
                   return;
                 if (lookup.fresh(media, direct, options))
-                  draw(select(lookup.peek(media)));
+                  notifyRatings(draw, select(lookup.peek(media)));
                 else
                   cancel = lookup.refresh(media, (ratings) => draw(select(ratings)), observed);
               });
@@ -134,60 +198,6 @@
         const result = enqueue(() => repository.clear());
         reset = mutations;
         return result;
-      }
-    };
-  }
-
-  // src/application/use_cases/shared_rating_requests.ts
-  async function notify(listener, ratings) {
-    try {
-      await listener(ratings);
-    } catch {}
-  }
-  function shareRatingRequests() {
-    const jobs = new Map;
-    let active = 0;
-    async function run(key, job) {
-      try {
-        const ratings = await job.load(() => job.listeners.size > 0);
-        for (const update of job.listeners)
-          notify(update, ratings);
-      } finally {
-        if (jobs.get(key) === job)
-          jobs.delete(key);
-        active--;
-        pump();
-      }
-    }
-    function pump() {
-      for (const [key, job] of jobs) {
-        if (active >= 2)
-          break;
-        if (job.running)
-          continue;
-        job.running = true;
-        active++;
-        run(key, job);
-      }
-    }
-    return {
-      subscribe(media, update, load) {
-        const key = cacheKey(media);
-        const job = jobs.get(key) ?? { load, listeners: new Set, running: false };
-        const listener = (ratings) => update(ratings);
-        job.listeners.add(listener);
-        jobs.set(key, job);
-        pump();
-        return () => {
-          job.listeners.delete(listener);
-          if (!job.running && !job.listeners.size && jobs.get(key) === job)
-            jobs.delete(key);
-        };
-      },
-      clear() {
-        for (const job of jobs.values())
-          job.listeners.clear();
-        jobs.clear();
       }
     };
   }
@@ -451,8 +461,17 @@
               return;
             const oldest = store.index("expires").getAllKeys(undefined, excess + 1);
             oldest.onsuccess = () => {
-              for (const victim of oldest.result.filter((id) => id !== key).slice(0, excess))
+              const victims = oldest.result.filter((id) => id !== key).slice(0, excess);
+              for (const victim of victims)
                 store.delete(victim);
+              const remaining = excess - victims.length;
+              if (remaining > 0) {
+                const unindexed = store.getAllKeys(undefined, remaining + 1);
+                unindexed.onsuccess = () => {
+                  for (const victim of unindexed.result.filter((id) => id !== key).slice(0, remaining))
+                    store.delete(victim);
+                };
+              }
             };
           };
           return put;
@@ -521,7 +540,7 @@
     if (!raw || typeof raw !== "object")
       return null;
     const data = raw;
-    if (data.profile_path || data.known_for_department || data.episode_number != null || data.season_number != null || data.media_type && data.media_type !== "movie" && data.media_type !== "tv")
+    if (!data.media_type && "profile_path" in data || data.profile_path || data.known_for_department || data.episode_number != null || data.season_number != null || data.media_type && data.media_type !== "movie" && data.media_type !== "tv")
       return null;
     const type = data.media_type === "tv" || !data.media_type && (data.original_name || data.first_air_date || data.name) ? "tv" : "movie";
     const trusted = !data.source || data.source === "cub" || data.source === "tmdb";

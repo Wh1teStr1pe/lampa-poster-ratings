@@ -62,7 +62,16 @@ export function indexedDbRatings(factory: IDBFactory | undefined): RatingsReposi
           if (excess <= 0) return;
           const oldest = store.index('expires').getAllKeys(undefined, excess + 1);
           oldest.onsuccess = () => {
-            for (const victim of oldest.result.filter(id => id !== key).slice(0, excess)) store.delete(victim);
+            const victims = oldest.result.filter(id => id !== key).slice(0, excess);
+            for (const victim of victims) store.delete(victim);
+            const remaining = excess - victims.length;
+            if (remaining > 0) {
+              // Rows without an indexed expiry still occupy space in the object store.
+              const unindexed = store.getAllKeys(undefined, remaining + 1);
+              unindexed.onsuccess = () => {
+                for (const victim of unindexed.result.filter(id => id !== key).slice(0, remaining)) store.delete(victim);
+              };
+            }
           };
         };
         return put;

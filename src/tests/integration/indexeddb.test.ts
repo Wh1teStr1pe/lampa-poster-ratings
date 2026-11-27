@@ -96,3 +96,25 @@ test('writing at the disk limit evicts the earliest expiry and keeps 10000 title
   assert.equal((await repo.read('movie:9998'))?.expires, 2);
   assert.equal((await repo.read('tv:42'))?.imdb, '8.0');
 });
+
+test('unindexed records still count toward the persistent cache limit', async () => {
+  const factory = new IDBFactory();
+  const db = await openVersionOne(factory);
+  try {
+    const tx = db.transaction('ratings', 'readwrite');
+    const store = tx.objectStore('ratings');
+    for (let i = 0; i < 10000; i++) store.put({ imdb: null }, 'legacy:' + i);
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    const repo = indexedDbRatings(factory);
+    await repo.write('movie:42', { imdb: '8.0', kp: null, expires: 1000 });
+    const count = db.transaction('ratings').objectStore('ratings').count();
+    assert.equal(await new Promise<number>((resolve, reject) => {
+      count.onsuccess = () => resolve(count.result);
+      count.onerror = () => reject(count.error);
+    }), 10000);
+    assert.equal((await repo.read('movie:42'))?.imdb, '8.0');
+  } finally { db.close(); }
+});

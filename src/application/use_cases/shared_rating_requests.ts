@@ -8,7 +8,7 @@ interface Job {
   running: boolean;
 }
 
-async function notify(listener: Listener, ratings: Ratings) {
+export async function notifyRatings(listener: Listener, ratings: Ratings) {
   try {
     await listener(ratings);
   } catch {
@@ -19,13 +19,22 @@ async function notify(listener: Listener, ratings: Ratings) {
 export function shareRatingRequests() {
   const jobs = new Map<string, Job>();
   let active = 0;
+  let generation = 0;
 
   async function run(key: string, job: Job) {
+    const version = generation;
+    let ratings: Ratings | undefined;
     try {
-      const ratings = await job.load(() => job.listeners.size > 0);
-      for (const update of job.listeners) void notify(update, ratings);
+      ratings = await job.load(() => job.listeners.size > 0);
     } finally {
       if (jobs.get(key) === job) jobs.delete(key);
+      if (ratings) {
+        for (const update of job.listeners) {
+          if (version !== generation) break;
+          void notifyRatings(update, ratings);
+        }
+      }
+      job.listeners.clear();
       active--;
       pump();
     }
@@ -55,6 +64,7 @@ export function shareRatingRequests() {
       };
     },
     clear() {
+      generation++;
       for (const job of jobs.values()) job.listeners.clear();
       jobs.clear();
     },

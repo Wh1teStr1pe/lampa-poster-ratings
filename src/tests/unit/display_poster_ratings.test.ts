@@ -136,3 +136,16 @@ test('delayed work prepared before reset cannot reseed storage after reset', asy
   await request.cached!();
   assert.equal(writes, 0);
 });
+
+test('a rejected renderer on a fresh disk hit is isolated like a network subscriber', async () => {
+  const display = createDisplayPosterRatings(createPosterRatings({
+    async read() { return { imdb: '8.0', kp: '7.0', expires: 1000 }; },
+    async write() {}, async clear() {},
+  }, { async fetch() { throw new Error('Unexpected network lookup'); } }, () => 100));
+  const request = display.prepare({ type: 'tv', id: 12, imdb: null, kp: null },
+    { imdb: true, kp: true, enrich: true });
+  request.refresh!(async () => { throw new Error('Detached disk renderer'); });
+  const received = await new Promise(resolve => request.refresh!(resolve));
+  assert.deepEqual(received, { imdb: '8.0', kp: '7.0' });
+  await new Promise(resolve => setImmediate(resolve));
+});

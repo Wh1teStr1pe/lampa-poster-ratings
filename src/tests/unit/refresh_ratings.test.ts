@@ -222,3 +222,40 @@ test('an expired CUB value falls back to the host score when CUB withdraws it', 
   assert.equal(refreshed.imdb, '8.0');
   assert.equal(refreshed.kp, '7.7');
 });
+
+test('a refresh requested by a subscriber reevaluates freshness after the completed job', async () => {
+  let time = 0;
+  let calls = 0;
+  const service = createPosterRatings({
+    async read() { return null; }, async write() {}, async clear() {},
+  }, { async fetch() { calls++; return { imdb: calls === 1 ? '8.1' : '8.2', kp: null }; } }, () => time);
+  const next = await new Promise<Ratings>(resolve => service.refresh(media, () => {
+    time += oneDay;
+    service.refresh(media, resolve);
+  }));
+  assert.equal(next.imdb, '8.2');
+  assert.equal(calls, 2);
+});
+
+test('a view can cancel a queued title during delivery before that title calls CUB', async () => {
+  const started: string[] = [];
+  const replies = new Map<string, (scores: Ratings) => void>();
+  const service = createPosterRatings({
+    async read() { return null; }, async write() {}, async clear() {},
+  }, {
+    fetch({ id }) {
+      started.push(id);
+      return new Promise(resolve => replies.set(id, resolve));
+    },
+  }, () => oneDay);
+  const observed = { imdb: null, kp: null, expires: 0 };
+  let cancelQueued!: () => void;
+  service.refresh(media, () => cancelQueued(), observed);
+  service.refresh({ ...media, id: '2' }, () => {}, observed);
+  cancelQueued = service.refresh({ ...media, id: '3' }, () => {}, observed);
+  assert.deepEqual(started, ['1', '2']);
+  replies.get('1')!({ imdb: '8.1', kp: null });
+  await new Promise(resolve => setImmediate(resolve));
+  for (const reply of replies.values()) reply({ imdb: '8.2', kp: null });
+  assert.deepEqual(started, ['1', '2']);
+});

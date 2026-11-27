@@ -11,3 +11,7 @@ test('a foreign catalog may use its explicit TMDB ID but never its own ID for CU
 test('a season card must not use the season ID as the series TMDB ID', () => {
   assert.equal(readCard({ id: 42, name: 'Specials', season_number: 0, air_date: '2020-03-01' }), null);
 });
+
+test('a cast card without a photo or media type cannot look up a series by the person ID', () => {
+  assert.equal(readCard({ id: 42, name: 'Cast member', character: 'Lead', profile_path: null }), null);
+});

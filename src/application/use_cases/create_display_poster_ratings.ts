@@ -1,4 +1,5 @@
 import { cacheKey, mediaKey, score, type Ratings } from '../../domain/value_objects/ratings';
+import { notifyRatings } from './shared_rating_requests';
 import type { PosterRatings } from './poster_ratings';
 import type { DisplayPosterRatings, DisplayRequest, DisplayedRatings } from './display_poster_ratings';
 
@@ -30,7 +31,7 @@ export function createDisplayPosterRatings(lookup: PosterRatings): DisplayPoster
           let cancel: (() => void) | undefined;
           void read().then(observed => {
             if (!interested || version !== generation) return;
-            if (lookup.fresh(media, direct, options)) draw(select(lookup.peek(media)));
+            if (lookup.fresh(media, direct, options)) void notifyRatings(draw, select(lookup.peek(media)));
             else cancel = lookup.refresh(media, ratings => draw(select(ratings)), observed);
           });
           return () => { interested = false; cancel?.(); };
