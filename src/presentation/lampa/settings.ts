@@ -21,7 +21,7 @@ export function settings(host: SettingsHost, change: () => void, clear: () => Pr
     icon: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>',
   });
   for (const [key, name] of [
-    ['imdb', 'Show IMDb'], ['kp', 'Show Kinopoisk'], ['enrich', 'Fetch missing ratings through CUB'],
+    ['imdb', 'Show IMDb'], ['kp', 'Show Kinopoisk'], ['enrich', 'Fetch and refresh ratings through CUB'],
   ] as const) {
     host.SettingsApi.addParam({
       component, param: { name: component + '_' + key, type: 'trigger', default: true },

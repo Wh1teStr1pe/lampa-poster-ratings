@@ -78,3 +78,21 @@ test('an unexpectedly closed database reopens for concurrent reads and writes', 
   assert.deepEqual(await repository.read('tv:2'), entry);
   assert.equal(opens, 2);
 });
+
+test('writing at the disk limit evicts the earliest expiry and keeps 10000 titles', async () => {
+  const factory = new IDBFactory();
+  const db = await openVersionOne(factory);
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('ratings', 'readwrite');
+    const store = tx.objectStore('ratings');
+    for (let i = 0; i < 10000; i++) store.put({ imdb: '7.0', kp: null, expires: 10000 - i }, 'movie:' + i);
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+  });
+  db.close();
+  const repo = indexedDbRatings(factory);
+  await repo.write('tv:42', { imdb: '8.0', kp: null, expires: 15000 });
+  assert.equal(await repo.read('movie:9999'), null);
+  assert.equal((await repo.read('movie:9998'))?.expires, 2);
+  assert.equal((await repo.read('tv:42'))?.imdb, '8.0');
+});

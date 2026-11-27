@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDisplayPosterRatings } from '../../application/use_cases/create_display_poster_ratings';
+import type { CacheEntry } from '../../application/ports/ratings_repository';
+import type { CardRatingsInput } from '../../application/use_cases/display_poster_ratings';
 import { createPosterRatings } from '../../application/use_cases/poster_ratings';
 
 test('the display use case combines normalized card scores with enabled cached scores', async () => {
@@ -40,4 +42,64 @@ test('enrichment emits display DTOs and respects a direct score during refresh',
   assert.deepEqual(disabled.current(), { imdb: '8.1', kp: null });
   assert.equal(disabled.cached, undefined);
   assert.equal(disabled.refresh, undefined);
+});
+
+test('card ratings survive restart, refresh on expiry and do not roll back on redraw', async () => {
+  const entries = new Map<string, CacheEntry>();
+  let writes = 0;
+  let calls = 0;
+  let time = 100;
+  const repository = {
+    async read(key: string) { return entries.get(key) ?? null; },
+    async write(key: string, entry: CacheEntry) {
+      writes++;
+      entries.set(key, entry);
+    },
+    async clear() { entries.clear(); },
+  };
+  const start = () => createDisplayPosterRatings(createPosterRatings(repository, {
+    async fetch() { calls++; return { imdb: '8.4', kp: '7.5' }; },
+  }, () => time));
+  const options = { imdb: true, kp: true, enrich: true };
+  const card = { type: 'movie', id: 42, imdb: '8.1', kp: '7.5' } as const;
+  let display = start();
+  async function show(input: CardRatingsInput) {
+    const view = display.prepare(input, options);
+    await view.cached?.();
+    return view.refresh ? await new Promise(resolve => view.refresh!(resolve)) : view.current();
+  }
+  await show(card);
+  display = start();
+  time += 6 * 86400000;
+  assert.deepEqual(await show({ ...card, imdb: null, kp: null }), { imdb: '8.1', kp: '7.5' });
+  await show(card);
+  assert.equal(writes, 1);
+  assert.equal(calls, 0);
+  time += 86400000;
+  assert.deepEqual(await show(card), { imdb: '8.4', kp: '7.5' });
+  assert.deepEqual(await show(card), { imdb: '8.4', kp: '7.5' });
+  assert.deepEqual(await show({ ...card, kp: '7.6' }), { imdb: '8.4', kp: '7.6' });
+  assert.equal(calls, 1);
+});
+
+test('a card with the only enabled score checks CUB on expiry or when its missing score is enabled', async () => {
+  let calls = 0;
+  let time = 10;
+  const lookup = createPosterRatings({
+    async read() { return null; }, async write() {}, async clear() {},
+  }, { async fetch() { calls++; return { imdb: '8.4', kp: '7.5' }; } }, () => time);
+  const display = createDisplayPosterRatings(lookup);
+  const card = { type: 'tv', id: 12, imdb: '8.0', kp: null } as const;
+  async function show(id: number, kp: boolean) {
+    const request = display.prepare({ ...card, id }, { imdb: true, kp, enrich: true });
+    await request.cached?.();
+    return request.refresh ? await new Promise(resolve => request.refresh!(resolve)) : request.current();
+  }
+  assert.deepEqual(await show(12, false), { imdb: '8.0', kp: null });
+  assert.equal(calls, 0);
+  assert.deepEqual(await show(12, true), { imdb: '8.0', kp: '7.5' });
+  await show(13, false);
+  time += 7 * 86400000;
+  assert.deepEqual(await show(13, false), { imdb: '8.4', kp: null });
+  assert.equal(calls, 2);
 });

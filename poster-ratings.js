@@ -22,24 +22,47 @@
 
   // src/application/use_cases/create_display_poster_ratings.ts
   function createDisplayPosterRatings(lookup) {
+    let generation = 0;
     return {
-      clear: () => lookup.clear(),
+      clear() {
+        generation++;
+        return lookup.clear();
+      },
       prepare(input, options) {
         const media = input && mediaKey(input.type, input.id);
         const imdb = score(input?.imdb);
         const kp = score(input?.kp);
+        const direct = { imdb, kp };
         const select = (cached) => ({
-          imdb: options.imdb ? imdb ?? cached.imdb : null,
-          kp: options.kp ? kp ?? cached.kp : null
+          imdb: options.imdb ? cached.imdb : null,
+          kp: options.kp ? cached.kp : null
         });
         const request = {
           signature: JSON.stringify([media && cacheKey(media), imdb, kp, options.imdb, options.kp, options.enrich]),
-          current: () => select(media ? lookup.peek(media) : emptyRatings)
+          current: () => select(media ? lookup.peek(media, direct) : direct)
         };
-        if (media && (options.imdb && !imdb || options.kp && !kp)) {
-          request.cached = async () => select(await lookup.cached(media));
+        if (media && (options.imdb || options.kp) && !lookup.fresh(media, direct, options)) {
+          const version = generation;
+          let pending;
+          const read = () => pending ??= lookup.cached(media, direct);
+          request.cached = async () => select(await read());
           if (options.enrich)
-            request.refresh = (draw) => lookup.refresh(media, (ratings) => draw(select(ratings)));
+            request.refresh = (draw) => {
+              let interested = true;
+              let cancel;
+              read().then(() => {
+                if (!interested || version !== generation)
+                  return;
+                if (lookup.fresh(media, direct, options))
+                  draw(select(lookup.peek(media)));
+                else
+                  cancel = lookup.refresh(media, (ratings) => draw(select(ratings)));
+              });
+              return () => {
+                interested = false;
+                cancel?.();
+              };
+            };
         }
         return request;
       }
@@ -154,6 +177,15 @@
 
   // src/application/use_cases/poster_ratings.ts
   var day = 86400000;
+  function changedCard(prior, direct) {
+    return Boolean(direct.imdb && direct.imdb !== prior?.lastCard?.imdb || direct.kp && direct.kp !== prior?.lastCard?.kp);
+  }
+  function withCard(prior, direct) {
+    return {
+      imdb: direct.imdb && direct.imdb !== prior?.lastCard?.imdb ? direct.imdb : prior?.imdb ?? null,
+      kp: direct.kp && direct.kp !== prior?.lastCard?.kp ? direct.kp : prior?.kp ?? null
+    };
+  }
   function createPosterRatings(repository, source, now) {
     const cache = createRatingsCache(repository);
     let generation = 0;
@@ -161,25 +193,71 @@
       const version = generation;
       const key = cacheKey(media);
       const prior = await cache.read(key);
-      if (!interested() || prior && prior.expires > now())
+      if (!interested() || prior && !prior.partialCard && prior.expires > now())
         return prior ?? emptyRatings;
       let entry;
       try {
+        let updated = function(field) {
+          const hostValue = latest?.lastCard?.[field];
+          if (hostValue && (fillingMissing || hostValue !== prior?.lastCard?.[field]))
+            return latest[field];
+          return scores[field] ?? (hostValue ? latest[field] : null);
+        };
         const scores = await source.fetch(media);
-        entry = { ...scores, expires: now() + (scores.imdb && scores.kp ? 7 * day : day) };
+        const latest = cache.peek(key) ?? prior;
+        const fillingMissing = prior?.partialCard && prior.expires > now();
+        entry = {
+          ...latest?.lastCard && { lastCard: latest.lastCard },
+          imdb: updated("imdb"),
+          kp: updated("kp"),
+          expires: now() + (scores.imdb && scores.kp ? 7 * day : day)
+        };
       } catch {
-        entry = { ...prior ?? emptyRatings, expires: now() + 300000 };
+        const latest = cache.peek(key) ?? prior;
+        entry = {
+          ...latest?.lastCard && { lastCard: latest.lastCard },
+          imdb: latest?.imdb ?? null,
+          kp: latest?.kp ?? null,
+          expires: now() + 300000
+        };
       }
       if (version === generation)
         cache.write(key, entry);
       return entry;
     });
     return {
-      peek(media) {
-        return cache.peek(cacheKey(media)) ?? emptyRatings;
+      peek(media, direct = emptyRatings) {
+        return withCard(cache.peek(cacheKey(media)), direct);
       },
-      async cached(media) {
-        return await cache.read(cacheKey(media)) ?? emptyRatings;
+      fresh(media, direct, enabled) {
+        const prior = cache.peek(cacheKey(media));
+        if (!prior || prior.expires <= now() || changedCard(prior, direct))
+          return false;
+        return !prior.partialCard || (!enabled.imdb || !!prior.imdb) && (!enabled.kp || !!prior.kp);
+      },
+      async cached(media, direct = emptyRatings) {
+        const key = cacheKey(media);
+        const version = generation;
+        const stored = await cache.read(key);
+        if (version !== generation)
+          return emptyRatings;
+        const prior = cache.peek(key) ?? stored;
+        if (!changedCard(prior, direct))
+          return prior ?? emptyRatings;
+        const ratings = withCard(prior, direct);
+        const lastCard = {
+          imdb: direct.imdb ?? prior?.lastCard?.imdb ?? null,
+          kp: direct.kp ?? prior?.lastCard?.kp ?? null
+        };
+        const partialCard = (!prior || prior.partialCard) && !(ratings.imdb && ratings.kp);
+        const entry = {
+          ...ratings,
+          lastCard,
+          expires: prior?.expires ?? now() + 7 * day,
+          ...partialCard && { partialCard: true }
+        };
+        cache.write(key, entry);
+        return entry;
       },
       refresh: requests.subscribe,
       clear() {
@@ -248,12 +326,21 @@
     db.createObjectStore(ratingsStore).createIndex("expires", "expires");
   }
   function encodeEntry(entry) {
-    return { imdb: entry.imdb, kp: entry.kp, expires: entry.expires };
+    const stored = { imdb: entry.imdb, kp: entry.kp, expires: entry.expires };
+    if (entry.partialCard)
+      stored.partialCard = true;
+    if (entry.lastCard)
+      stored.lastCard = { imdb: entry.lastCard.imdb, kp: entry.lastCard.kp };
+    return stored;
   }
   function decodeEntry(raw) {
     if (!raw || typeof raw !== "object" || !("expires" in raw) || typeof raw.expires !== "number" || !Number.isFinite(raw.expires))
       return null;
+    const card = "lastCard" in raw && raw.lastCard;
+    const lastCard = card && typeof card === "object" && "imdb" in card && "kp" in card ? { imdb: score(card.imdb), kp: score(card.kp) } : undefined;
     return {
+      ..."partialCard" in raw && raw.partialCard === true && { partialCard: true },
+      ...lastCard && { lastCard },
       expires: raw.expires,
       imdb: score("imdb" in raw && raw.imdb),
       kp: score("kp" in raw && raw.kp)
@@ -261,6 +348,7 @@
   }
 
   // src/infrastructure/repositories/indexeddb/indexeddb_ratings.ts
+  var maxTitles = 1e4;
   var storageBudgetMs = 500;
   function indexedDbRatings(factory) {
     let connection;
@@ -327,7 +415,21 @@
         return decodeEntry(await transact("readonly", (store) => store.get(key)));
       },
       async write(key, entry) {
-        await transact("readwrite", (store) => store.put(encodeEntry(entry), key));
+        await transact("readwrite", (store) => {
+          const put = store.put(encodeEntry(entry), key);
+          const count = store.count();
+          count.onsuccess = () => {
+            const excess = count.result - maxTitles;
+            if (excess <= 0)
+              return;
+            const oldest = store.index("expires").getAllKeys(undefined, excess + 1);
+            oldest.onsuccess = () => {
+              for (const victim of oldest.result.filter((id) => id !== key).slice(0, excess))
+                store.delete(victim);
+            };
+          };
+          return put;
+        });
       },
       async clear() {
         await transact("readwrite", (store) => store.clear());
@@ -419,7 +521,7 @@
     for (const [key, name] of [
       ["imdb", "Show IMDb"],
       ["kp", "Show Kinopoisk"],
-      ["enrich", "Fetch missing ratings through CUB"]
+      ["enrich", "Fetch and refresh ratings through CUB"]
     ]) {
       host.SettingsApi.addParam({
         component,

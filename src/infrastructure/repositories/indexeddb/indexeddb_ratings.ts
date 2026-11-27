@@ -1,6 +1,7 @@
 import type { RatingsRepository } from '../../../application/ports/ratings_repository';
 import { createVersionOne, databaseName, databaseVersion, decodeEntry, encodeEntry, ratingsStore } from './schema/ratings_v1';
 
+const maxTitles = 10_000;
 const storageBudgetMs = 500;
 
 export function indexedDbRatings(factory: IDBFactory | undefined): RatingsRepository {
@@ -52,7 +53,21 @@ export function indexedDbRatings(factory: IDBFactory | undefined): RatingsReposi
 
   return {
     async read(key) { return decodeEntry(await transact('readonly', store => store.get(key))); },
-    async write(key, entry) { await transact('readwrite', store => store.put(encodeEntry(entry), key)); },
+    async write(key, entry) {
+      await transact('readwrite', store => {
+        const put = store.put(encodeEntry(entry), key);
+        const count = store.count();
+        count.onsuccess = () => {
+          const excess = count.result - maxTitles;
+          if (excess <= 0) return;
+          const oldest = store.index('expires').getAllKeys(undefined, excess + 1);
+          oldest.onsuccess = () => {
+            for (const victim of oldest.result.filter(id => id !== key).slice(0, excess)) store.delete(victim);
+          };
+        };
+        return put;
+      });
+    },
     async clear() { await transact('readwrite', store => store.clear()); },
   };
 }

@@ -34,13 +34,20 @@ for (const theme of ['default', 'Cardify'] as const) {
       const original = await reactions.evaluate(el => el.outerHTML);
       await page.addScriptTag({ path: bundle });
 
-      for (const [imdb, kp] of [['8.6', '8.3'], ['8.6', null], [null, '8.3'], [null, null]] as const) {
+      const titles = [
+        { id: 1, imdb: '8.6', kp: '8.3', labels: ['8.6IMDb', '8.3KP'] },
+        { id: 2, imdb: '8.6', kp: null, labels: ['8.6IMDb'] },
+        { id: 3, imdb: null, kp: '8.3', labels: ['8.3KP'] },
+        { id: 4, imdb: null, kp: null, labels: [] },
+        { id: 1, imdb: null, kp: null, labels: ['8.6IMDb', '8.3KP'] },
+      ];
+      for (const { id, imdb, kp, labels } of titles) {
         await page.evaluate(movie => {
           document.dispatchEvent(new CustomEvent('full', {
             detail: { type: 'complite', body: document.querySelector('.activity'), data: { movie } },
           }));
-        }, { id: 110695, media_type: 'tv', imdb_rating: imdb, kp_rating: kp });
-        const expected = [imdb && imdb + 'IMDb', kp && kp + 'KP'].filter(Boolean);
+        }, { id, media_type: 'tv', imdb_rating: imdb, kp_rating: kp });
+        const expected = [...labels];
         if (!expected.length && theme === 'default') expected.push('8.0TMDB');
         expected.push('17+', 'Completed');
         const row = page.locator('.full-start-new__rate-line');

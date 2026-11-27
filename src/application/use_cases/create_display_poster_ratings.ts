@@ -1,25 +1,39 @@
-import { cacheKey, emptyRatings, mediaKey, score, type Ratings } from '../../domain/value_objects/ratings';
+import { cacheKey, mediaKey, score, type Ratings } from '../../domain/value_objects/ratings';
 import type { PosterRatings } from './poster_ratings';
 import type { DisplayPosterRatings, DisplayRequest, DisplayedRatings } from './display_poster_ratings';
 
 export function createDisplayPosterRatings(lookup: PosterRatings): DisplayPosterRatings {
+  let generation = 0;
   return {
-    clear: () => lookup.clear(),
+    clear() { generation++; return lookup.clear(); },
     prepare(input, options) {
       const media = input && mediaKey(input.type, input.id);
       const imdb = score(input?.imdb);
       const kp = score(input?.kp);
+      const direct = { imdb, kp };
       const select = (cached: Ratings): DisplayedRatings => ({
-        imdb: options.imdb ? imdb ?? cached.imdb : null,
-        kp: options.kp ? kp ?? cached.kp : null,
+        imdb: options.imdb ? cached.imdb : null,
+        kp: options.kp ? cached.kp : null,
       });
       const request: DisplayRequest = {
         signature: JSON.stringify([media && cacheKey(media), imdb, kp, options.imdb, options.kp, options.enrich]),
-        current: () => select(media ? lookup.peek(media) : emptyRatings),
+        current: () => select(media ? lookup.peek(media, direct) : direct),
       };
-      if (media && ((options.imdb && !imdb) || (options.kp && !kp))) {
-        request.cached = async () => select(await lookup.cached(media));
-        if (options.enrich) request.refresh = draw => lookup.refresh(media, ratings => draw(select(ratings)));
+      if (media && (options.imdb || options.kp) && !lookup.fresh(media, direct, options)) {
+        const version = generation;
+        let pending: Promise<Ratings> | undefined;
+        const read = () => pending ??= lookup.cached(media, direct);
+        request.cached = async () => select(await read());
+        if (options.enrich) request.refresh = draw => {
+          let interested = true;
+          let cancel: (() => void) | undefined;
+          void read().then(() => {
+            if (!interested || version !== generation) return;
+            if (lookup.fresh(media, direct, options)) draw(select(lookup.peek(media)));
+            else cancel = lookup.refresh(media, ratings => draw(select(ratings)));
+          });
+          return () => { interested = false; cancel?.(); };
+        };
       }
       return request;
     },

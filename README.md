@@ -8,11 +8,13 @@ On the full details page, the default theme replaces native scores when an enabl
 
 Host `poster-ratings.js` over HTTPS and add its direct URL in **Settings → Extensions**. Restart Lampa. If you previously used krajcik Interface Ratings, disable it to avoid duplicate badges.
 
-In **Settings → Poster ratings**, you can toggle IMDb, Kinopoisk and retrieval of missing ratings through CUB independently.
+In **Settings → Poster ratings**, you can toggle IMDb, Kinopoisk and retrieval and refresh of ratings through CUB independently.
 
 ## Data sources
 
 The plugin first reads ratings from the card. For visible titles on the active screen, it can retrieve missing scores through CUB using a valid TMDB ID. A foreign catalog must supply an explicit `tmdb_id`; CUB, TMDB and unlabelled cards can use their own ID. Duplicate cards share one request. Up to two requests run concurrently.
+
+Ratings from cards with a valid media key are shared across rows and restarts. The cache holds up to 1,000 titles in memory and 10,000 in IndexedDB. Reopening a poster preserves its existing refresh deadline.
 
 Complete results stay fresh for seven days. Missing or partial results become eligible for refresh after one day. A failed request preserves known scores and delays another attempt for five minutes. Refresh starts after a poster has been visible for 300 ms. Cached scores remain available while the plugin refreshes them. Settings include a cache reset.
 
