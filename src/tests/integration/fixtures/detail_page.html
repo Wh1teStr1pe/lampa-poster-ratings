@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  /* Layout-relevant rules from the default and Cardify detail headers. */
+  body { margin: 2em; font: 20px sans-serif; }
+  .cardify__right { display: flex; align-items: center; justify-content: flex-end; }
+  .full-start-new__rate-line, .full-start__rate, .full-start-new__reactions, .reaction { display: flex; align-items: center; }
+  .full-start-new__rate-line > * { margin-right: 1em; white-space: nowrap; }
+  .full-start__rate { font-size: 1.45em; }
+  .full-start__rate > div, .full-start__pg, .full-start__status, .reaction { padding: .25em .5em; }
+  .full-start-new__reactions { margin-top: 1em; }
+  .cardify .full-start-new__reactions { margin: 0; }
+  .cardify .full-start-new__rate-line { margin-left: 3.5em; }
+  .cardify .full-start-new__reactions > div:not(:first-child), .hide { display: none; }
+</style>
+<template id="row">
+  <div class="full-start-new__rate-line">
+    <div class="full-start__pg">17+</div>
+    <div class="full-start__status">Completed</div>
+  </div>
+</template>
+<template id="reactions">
+  <div class="full-start-new__reactions">
+    <div><div class="reaction reaction--fire"><span class="reaction__icon">🔥</span><span class="reaction__count">154</span></div></div>
+    <div><div class="reaction reaction--nice"><span class="reaction__icon">👍</span><span class="reaction__count">44</span></div></div>
+  </div>
+</template>
+<template id="standard-ratings">
+  <div class="full-start__rate rate--tmdb"><div>8.0</div><div>TMDB</div></div>
+  <div class="full-start__rate rate--imdb hide"></div>
+  <div class="full-start__rate rate--kp hide"></div>
+</template>
+<div class="activity activity--active"><div class="full-start-new"><div class="full-start-new__right"></div></div></div>
+<script>
+  // Only supply host APIs used by the browser entry point. Serve all scores inline.
+  window.appready = true;
+  window.Lampa = {
+    SettingsApi: { addComponent() {}, addParam() {} },
+    Storage: { field: key => !key.endsWith('_enrich') },
+    Listener: { follow: (event, callback) => document.addEventListener(event, e => callback(e.detail)) }
+  };
+</script>
