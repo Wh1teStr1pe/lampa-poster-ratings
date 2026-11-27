@@ -1,9 +1,9 @@
 export type Card = HTMLElement & { card_data?: unknown };
 const selector = '.card:not(.card--collection)';
 const owners = selector + ', .full-start-new';
-const addedElements = selector + ', .card__view, .full-start-new__rate-line';
+const addedElements = owners + ', .card__view, .full-start-new__rate-line';
 
-export function observeCards(update: (card: Card) => void, detach: (card: Card) => void) {
+export function observeCards(update: (card: Card) => void, detach: (card: Card) => void, isKnownDetail: (card: Card) => boolean) {
   const visible = new Set<Card>();
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
@@ -24,7 +24,7 @@ export function observeCards(update: (card: Card) => void, detach: (card: Card) 
   }
   const observe = (card: Card) => observer.observe(card);
   function added(element: Card) {
-    if (element.matches(selector)) {
+    if (element.matches(selector) || isKnownDetail(element)) {
       observe(element);
       return;
     }

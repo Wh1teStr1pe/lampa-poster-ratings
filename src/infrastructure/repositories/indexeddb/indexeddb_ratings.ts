@@ -1,5 +1,7 @@
-import type { CacheEntry, RatingsRepository } from '../../../application/ports/ratings_repository';
+import type { RatingsRepository } from '../../../application/ports/ratings_repository';
 import { createVersionOne, databaseName, databaseVersion, decodeEntry, encodeEntry, ratingsStore } from './schema/ratings_v1';
+
+const storageBudgetMs = 500;
 
 export function indexedDbRatings(factory: IDBFactory | undefined): RatingsRepository {
   let connection: Promise<IDBDatabase> | undefined;
@@ -7,48 +9,50 @@ export function indexedDbRatings(factory: IDBFactory | undefined): RatingsReposi
   function open(): Promise<IDBDatabase> {
     if (!factory) return Promise.reject(new Error('IndexedDB unavailable'));
     if (connection) return connection;
-    const opening = new Promise<IDBDatabase>((resolve, reject) => {
-      const request = factory.open(databaseName, databaseVersion);
+    const request = factory.open(databaseName, databaseVersion);
+    connection = new Promise<IDBDatabase>((resolve, reject) => {
+      const unavailable = () => reject(new Error('IndexedDB open unavailable'));
+      const timer = setTimeout(unavailable, storageBudgetMs);
       request.onupgradeneeded = () => createVersionOne(request.result);
-      request.onerror = () => reject(request.error);
-      request.onblocked = () => reject(new Error('IndexedDB blocked'));
+      request.onerror = () => {
+        clearTimeout(timer);
+        connection = undefined;
+        reject(request.error);
+      };
+      request.onblocked = unavailable;
       request.onsuccess = () => {
+        clearTimeout(timer);
         const db = request.result;
-        // A blocked open can still succeed after its caller has retried.
-        if (connection !== opening) { db.close(); return; }
+        // An open queued behind another connection can succeed after callers fell back to memory.
+        const ready = Promise.resolve(db);
+        connection = ready;
+        const forget = () => { if (connection === ready) connection = undefined; };
         db.onclose = forget;
         db.onversionchange = () => { db.close(); forget(); };
         resolve(db);
       };
     });
-    function forget() {
-      if (connection === opening) connection = undefined;
-    }
-    connection = opening;
-    void opening.catch(forget);
-    return opening;
+    return connection;
   }
 
-  async function change(action: (store: IDBObjectStore) => void) {
+  async function transact<T>(mode: IDBTransactionMode, start: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
     const db = await open();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(ratingsStore, 'readwrite');
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error);
-      action(tx.objectStore(ratingsStore));
+    return new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(ratingsStore, mode);
+      const request = start(tx.objectStore(ratingsStore));
+      const timer = setTimeout(() => {
+        try { tx.abort(); }
+        catch { return; } // The transaction already finished; its completion event supplies the result.
+        reject(new Error('IndexedDB transaction timed out'));
+      }, storageBudgetMs);
+      tx.oncomplete = () => { clearTimeout(timer); resolve(request.result); };
+      tx.onabort = () => { clearTimeout(timer); reject(tx.error ?? new Error('IndexedDB transaction aborted')); };
     });
   }
 
   return {
-    async read(key) {
-      const db = await open();
-      return new Promise<CacheEntry | null>((resolve, reject) => {
-        const request = db.transaction(ratingsStore).objectStore(ratingsStore).get(key);
-        request.onerror = () => reject(request.error);
-        request.onsuccess = () => resolve(decodeEntry(request.result));
-      });
-    },
-    write: (key, entry) => change(store => store.put(encodeEntry(entry), key)),
-    clear: () => change(store => store.clear()),
+    async read(key) { return decodeEntry(await transact('readonly', store => store.get(key))); },
+    async write(key, entry) { await transact('readwrite', store => store.put(encodeEntry(entry), key)); },
+    async clear() { await transact('readwrite', store => store.clear()); },
   };
 }

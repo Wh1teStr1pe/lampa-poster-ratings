@@ -18,7 +18,11 @@ export function cubRatings(domain: () => string, apiKey: () => string, createReq
       const request = createRequest();
       return new Promise<Ratings>((resolve, reject) => {
         const fail = () => { clearTimeout(timer); reject(new Error('CUB lookup failed')); };
-        const timer = setTimeout(() => { fail(); request.clear?.(); }, 6000);
+        const timer = setTimeout(async () => {
+          fail();
+          try { await request.clear?.(); }
+          catch { /* The lookup has already failed. Host cleanup is best effort. */ }
+        }, 6000);
         try {
           request.timeout?.(5000);
           request.native(url, raw => {

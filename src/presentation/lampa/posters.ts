@@ -31,11 +31,15 @@ export function present(host: LampaUi, service: DisplayPosterRatings) {
   }
 
   function update(card: Card) {
-    const activity = card.closest('.activity');
     const detail = detailMovies.has(card);
     const viewSelector = detail ? '.full-start-new__rate-line' : '.card__view';
-    const view = card.querySelector<HTMLElement>(viewSelector);
-    if (!card.isConnected || !view || (activity && !activity.classList.contains('activity--active'))) {
+    const activeView = () => {
+      const activity = card.closest('.activity');
+      if (!card.isConnected || (activity && !activity.classList.contains('activity--active'))) return null;
+      return card.querySelector<HTMLElement>(viewSelector);
+    };
+    const view = activeView();
+    if (!view) {
       detach(card);
       return;
     }
@@ -60,9 +64,14 @@ export function present(host: LampaUi, service: DisplayPosterRatings) {
       dispose() { clearTimeout(timer); cancel?.(); },
     };
     bindings.set(card, binding);
+    const isCurrent = () => {
+      if (bindings.get(card) !== binding) return false;
+      if (activeView() === view && prepare().signature === signature) return true;
+      update(card);
+      return false;
+    };
     const drawIfCurrent = (ratings: DisplayedRatings) => {
-      if (bindings.get(card) !== binding || !card.isConnected || card.querySelector(viewSelector) !== view) return;
-      if (prepare().signature !== signature) return update(card);
+      if (!isCurrent()) return;
       displayed = ratings;
       binding.redraw();
     };
@@ -70,14 +79,14 @@ export function present(host: LampaUi, service: DisplayPosterRatings) {
     void request.cached?.().then(drawIfCurrent);
     const refresh = request.refresh;
     if (refresh) timer = setTimeout(() => {
-      if (bindings.get(card) === binding && card.isConnected) cancel = refresh(drawIfCurrent);
+      if (isCurrent()) cancel = refresh(drawIfCurrent);
     }, 300);
   }
 
   function refresh() {
     for (const card of visible) update(card);
   }
-  const { visible, observe } = observeCards(update, detach);
+  const { visible, observe } = observeCards(update, detach, card => detailMovies.has(card));
   host.Listener.follow('full', event => {
     const detail = readDetailEvent(event);
     if (!detail) return;

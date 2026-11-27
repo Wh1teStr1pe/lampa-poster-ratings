@@ -217,9 +217,11 @@
             clearTimeout(timer);
             reject(new Error("CUB lookup failed"));
           };
-          const timer = setTimeout(() => {
+          const timer = setTimeout(async () => {
             fail();
-            request.clear?.();
+            try {
+              await request.clear?.();
+            } catch {}
           }, 6000);
           try {
             request.timeout?.(5000);
@@ -259,6 +261,7 @@
   }
 
   // src/infrastructure/repositories/indexeddb/indexeddb_ratings.ts
+  var storageBudgetMs = 500;
   function indexedDbRatings(factory) {
     let connection;
     function open() {
@@ -266,17 +269,26 @@
         return Promise.reject(new Error("IndexedDB unavailable"));
       if (connection)
         return connection;
-      const opening = new Promise((resolve, reject) => {
-        const request = factory.open(databaseName, databaseVersion);
+      const request = factory.open(databaseName, databaseVersion);
+      connection = new Promise((resolve, reject) => {
+        const unavailable = () => reject(new Error("IndexedDB open unavailable"));
+        const timer = setTimeout(unavailable, storageBudgetMs);
         request.onupgradeneeded = () => createVersionOne(request.result);
-        request.onerror = () => reject(request.error);
-        request.onblocked = () => reject(new Error("IndexedDB blocked"));
+        request.onerror = () => {
+          clearTimeout(timer);
+          connection = undefined;
+          reject(request.error);
+        };
+        request.onblocked = unavailable;
         request.onsuccess = () => {
+          clearTimeout(timer);
           const db = request.result;
-          if (connection !== opening) {
-            db.close();
-            return;
-          }
+          const ready = Promise.resolve(db);
+          connection = ready;
+          const forget = () => {
+            if (connection === ready)
+              connection = undefined;
+          };
           db.onclose = forget;
           db.onversionchange = () => {
             db.close();
@@ -285,34 +297,41 @@
           resolve(db);
         };
       });
-      function forget() {
-        if (connection === opening)
-          connection = undefined;
-      }
-      connection = opening;
-      opening.catch(forget);
-      return opening;
+      return connection;
     }
-    async function change(action) {
+    async function transact(mode, start) {
       const db = await open();
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction(ratingsStore, "readwrite");
-        tx.oncomplete = () => resolve();
-        tx.onabort = () => reject(tx.error);
-        action(tx.objectStore(ratingsStore));
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(ratingsStore, mode);
+        const request = start(tx.objectStore(ratingsStore));
+        const timer = setTimeout(() => {
+          try {
+            tx.abort();
+          } catch {
+            return;
+          }
+          reject(new Error("IndexedDB transaction timed out"));
+        }, storageBudgetMs);
+        tx.oncomplete = () => {
+          clearTimeout(timer);
+          resolve(request.result);
+        };
+        tx.onabort = () => {
+          clearTimeout(timer);
+          reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+        };
       });
     }
     return {
       async read(key) {
-        const db = await open();
-        return new Promise((resolve, reject) => {
-          const request = db.transaction(ratingsStore).objectStore(ratingsStore).get(key);
-          request.onerror = () => reject(request.error);
-          request.onsuccess = () => resolve(decodeEntry(request.result));
-        });
+        return decodeEntry(await transact("readonly", (store) => store.get(key)));
       },
-      write: (key, entry) => change((store) => store.put(encodeEntry(entry), key)),
-      clear: () => change((store) => store.clear())
+      async write(key, entry) {
+        await transact("readwrite", (store) => store.put(encodeEntry(entry), key));
+      },
+      async clear() {
+        await transact("readwrite", (store) => store.clear());
+      }
     };
   }
 
@@ -432,8 +451,8 @@
   // src/presentation/lampa/observe_cards.ts
   var selector = ".card:not(.card--collection)";
   var owners = selector + ", .full-start-new";
-  var addedElements = selector + ", .card__view, .full-start-new__rate-line";
-  function observeCards(update, detach) {
+  var addedElements = owners + ", .card__view, .full-start-new__rate-line";
+  function observeCards(update, detach, isKnownDetail) {
     const visible = new Set;
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -456,7 +475,7 @@
     }
     const observe = (card) => observer.observe(card);
     function added(element) {
-      if (element.matches(selector)) {
+      if (element.matches(selector) || isKnownDetail(element)) {
         observe(element);
         return;
       }
@@ -537,11 +556,16 @@
       bindings.delete(card);
     }
     function update(card) {
-      const activity = card.closest(".activity");
       const detail = detailMovies.has(card);
       const viewSelector = detail ? ".full-start-new__rate-line" : ".card__view";
-      const view = card.querySelector(viewSelector);
-      if (!card.isConnected || !view || activity && !activity.classList.contains("activity--active")) {
+      const activeView = () => {
+        const activity = card.closest(".activity");
+        if (!card.isConnected || activity && !activity.classList.contains("activity--active"))
+          return null;
+        return card.querySelector(viewSelector);
+      };
+      const view = activeView();
+      if (!view) {
         detach(card);
         return;
       }
@@ -572,11 +596,17 @@
         }
       };
       bindings.set(card, binding);
+      const isCurrent = () => {
+        if (bindings.get(card) !== binding)
+          return false;
+        if (activeView() === view && prepare().signature === signature)
+          return true;
+        update(card);
+        return false;
+      };
       const drawIfCurrent = (ratings) => {
-        if (bindings.get(card) !== binding || !card.isConnected || card.querySelector(viewSelector) !== view)
+        if (!isCurrent())
           return;
-        if (prepare().signature !== signature)
-          return update(card);
         displayed = ratings;
         binding.redraw();
       };
@@ -585,7 +615,7 @@
       const refresh2 = request.refresh;
       if (refresh2)
         timer = setTimeout(() => {
-          if (bindings.get(card) === binding && card.isConnected)
+          if (isCurrent())
             cancel = refresh2(drawIfCurrent);
         }, 300);
     }
@@ -593,7 +623,7 @@
       for (const card of visible)
         update(card);
     }
-    const { visible, observe } = observeCards(update, detach);
+    const { visible, observe } = observeCards(update, detach, (card) => detailMovies.has(card));
     host.Listener.follow("full", (event) => {
       const detail = readDetailEvent(event);
       if (!detail)
