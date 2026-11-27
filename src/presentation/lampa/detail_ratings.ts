@@ -22,8 +22,8 @@ export function drawDetailRatings(row: HTMLElement, ratings: DisplayedRatings) {
       const name = row.ownerDocument.createElement('div');
       name.textContent = title;
       badge.append(number, name);
-      row.insertBefore(badge, next);
     }
+    if (!badge.parentNode || (next && badge.nextElementSibling !== next)) row.insertBefore(badge, next);
     const number = badge.firstElementChild;
     if (number && number.textContent !== value) number.textContent = value;
     next = badge;

@@ -1,7 +1,7 @@
 export type Card = HTMLElement & { card_data?: unknown };
 const selector = '.card:not(.card--collection)';
 const owners = selector + ', .full-start-new';
-const addedElements = owners + ', .card__view, .full-start-new__rate-line';
+const addedElements = owners + ', .card__view, .full-start-new__rate-line, .full-start__pg, .full-start__status';
 
 export function observeCards(update: (card: Card) => void, detach: (card: Card) => void, isKnownDetail: (card: Card) => boolean) {
   const visible = new Set<Card>();

@@ -158,3 +158,30 @@ test('malformed host events are ignored and valid later events still render', as
     assert.deepEqual(errors, []);
   } finally { await page.close(); }
 });
+
+test('ratings follow late certification metadata in the same detail row', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await page.addScriptTag({ path: bundle });
+    await page.evaluate(() => {
+      const row = document.createElement('div');
+      row.className = 'full-start-new__rate-line';
+      row.style.minHeight = '2em';
+      document.querySelector('.full-start-new__right')!.append(row);
+      document.dispatchEvent(new CustomEvent('full', {
+        detail: { type: 'complite', body: document.querySelector('.activity'), data: { movie: { imdb_rating: 8, kp_rating: 7 } } },
+      }));
+    });
+    const row = page.locator('.full-start-new__rate-line');
+    await row.locator('[data-lpr-source="imdb"]').waitFor({ timeout: 1500 });
+    await row.evaluate(element => {
+      const age = document.createElement('div');
+      age.className = 'full-start__pg';
+      age.textContent = '16+';
+      element.prepend(age);
+    });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.deepEqual(await row.locator(':scope > *').allTextContents(), ['8.0IMDb', '7.0KP', '16+']);
+  } finally { await page.close(); }
+});

@@ -377,8 +377,9 @@
         const name = row.ownerDocument.createElement("div");
         name.textContent = title;
         badge.append(number2, name);
-        row.insertBefore(badge, next);
       }
+      if (!badge.parentNode || next && badge.nextElementSibling !== next)
+        row.insertBefore(badge, next);
       const number = badge.firstElementChild;
       if (number && number.textContent !== value)
         number.textContent = value;
@@ -451,7 +452,7 @@
   // src/presentation/lampa/observe_cards.ts
   var selector = ".card:not(.card--collection)";
   var owners = selector + ", .full-start-new";
-  var addedElements = owners + ", .card__view, .full-start-new__rate-line";
+  var addedElements = owners + ", .card__view, .full-start-new__rate-line, .full-start__pg, .full-start__status";
   function observeCards(update, detach, isKnownDetail) {
     const visible = new Set;
     const observer = new IntersectionObserver((entries) => {
