@@ -1,8 +1,4 @@
-export interface Settings {
-  imdb: boolean;
-  kp: boolean;
-  enrich: boolean;
-}
+import type { DisplayPreferences } from '../../application/use_cases/display_poster_ratings';
 
 export interface SettingsHost {
   Noty?: { show(message: string): void };
@@ -18,7 +14,7 @@ export interface SettingsHost {
   };
 }
 
-export function settings(host: SettingsHost, change: () => void, clear: () => Promise<void>): () => Settings {
+export function settings(host: SettingsHost, change: () => void, clear: () => Promise<void>): () => DisplayPreferences {
   const component = 'poster_ratings';
   host.SettingsApi.addComponent({
     component, name: 'Poster ratings',
@@ -43,7 +39,7 @@ export function settings(host: SettingsHost, change: () => void, clear: () => Pr
       });
     },
   });
-  const enabled = (key: keyof Settings) => {
+  const enabled = (key: keyof DisplayPreferences) => {
     const value = host.Storage.field(component + '_' + key);
     return value !== false && value !== 'false';
   };

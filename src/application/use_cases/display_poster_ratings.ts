@@ -10,7 +10,7 @@ export interface DisplayedRatings {
   readonly kp: string | null;
 }
 
-interface Preferences {
+export interface DisplayPreferences {
   readonly imdb: boolean;
   readonly kp: boolean;
   readonly enrich: boolean;
@@ -24,6 +24,6 @@ export interface DisplayRequest {
 }
 
 export interface DisplayPosterRatings {
-  prepare(input: CardRatingsInput | null, options: Preferences): DisplayRequest;
+  prepare(input: CardRatingsInput | null, options: DisplayPreferences): DisplayRequest;
   clear(): Promise<void>;
 }
