@@ -24,6 +24,16 @@ Review responsibilities, runtime data validation, dependency injection and calls
 
 The integration suite exercises the distributed bundle in headless Chromium on offline default and Cardify detail fixtures. After installing dependencies, run `bunx playwright-core install chromium` once. Rebuild the bundle before testing changes to its source.
 
+## Architecture audit
+
+In each review, trace the affected workflow from its entry point through the use case and its ports. For a project-wide review, cover each production layer. Use the [module map](../migration/module-map.md) and the relevant [ADRs](../../adr/README.md) to check these points:
+
+- **Dependencies and wiring.** Run `bun run check:architecture` and `bun run typecheck`. Inspect the actual callers and bootstrap wiring. Presentation consumes the public display contract, the core owns its abstractions, and concrete adapters meet in bootstrap.
+- **Ownership.** Check where decisions and types live. Domain owns value invariants, application owns score selection and freshness, and adapters own host events, wire payloads and storage schemas. Verify DTO placement against the [layer guide](layers.md#ownership).
+- **Behavior at boundaries.** Apply the SOLID criteria below to the affected contracts. Trace the success and failure paths, including cancellation, stale results and persistence compatibility where applicable. Identify the tests that exercise those paths.
+
+Report the reviewed scope, automated results, manual findings and any unverified behavior. For a confirmed defect, follow the repository's TDD workflow and repeat the affected checks after the fix.
+
 ## SOLID review
 
 | Principle | Evidence to check in a change |
