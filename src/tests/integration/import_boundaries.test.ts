@@ -122,3 +122,16 @@ test('placement rules include isolated modules without imports or importers', ()
   assert.match(result.output, /src\/misc\/orphan\.ts/);
   assert.doesNotMatch(result.output, /src\/domain\/value_objects\/example\.ts/);
 });
+
+test('bootstrap wires registered production modules and rejects unregistered local helpers', () => {
+  const modules = {
+    'infrastructure/cub/source': 'export const source = 1;',
+    bootstrap: "export { source } from './infrastructure/cub/source';",
+  };
+  assert.equal(checkImports(modules).status, 0);
+  const result = checkImports({
+    ...modules, '../outside': 'export const value = 1;',
+    bootstrap: "export { value } from '../outside';",
+  });
+  assert.match(result.output, /boundary-bootstrap/);
+});

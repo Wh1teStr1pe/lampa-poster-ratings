@@ -8,7 +8,7 @@ const missing: CacheEntry = { ...emptyRatings, expires: 0 };
 const day = 86_400_000;
 
 export interface PosterRatings {
-  peek(media: MediaKey, direct?: Ratings): Ratings;
+  peek(media: MediaKey, direct?: Ratings, fallback?: Ratings): Ratings;
   fresh(media: MediaKey, direct: Ratings, enabled: { imdb: boolean; kp: boolean }): boolean;
   cached(media: MediaKey, direct?: Ratings): Promise<CacheEntry>;
   refresh(media: MediaKey, update: (ratings: Ratings) => void, observed?: CacheEntry): () => void;
@@ -49,7 +49,7 @@ export function createPosterRatings(repository: RatingsRepository, source: Ratin
       function updated(field: keyof Ratings) {
         const hostValue = latest?.lastCard?.[field];
         if (hostValue && (fillingMissing || hostValue !== prior?.lastCard?.[field])) return latest![field];
-        return scores[field] ?? (hostValue ? latest![field] : null);
+        return scores[field] ?? hostValue ?? null;
       }
       entry = {
         ...(latest?.lastCard && { lastCard: latest.lastCard }),
@@ -69,7 +69,10 @@ export function createPosterRatings(repository: RatingsRepository, source: Ratin
   }
 
   return {
-    peek(media, direct = emptyRatings) { return withCard(cache.peek(cacheKey(media)), direct); },
+    peek(media, direct = emptyRatings, fallback = direct) {
+      const entry = cache.peek(cacheKey(media));
+      return entry ? withCard(entry, direct) : fallback;
+    },
     fresh(media, direct, enabled) {
       const prior = cache.peek(cacheKey(media));
       if (!prior || prior.expires <= now() || changedCard(prior, direct)) return false;

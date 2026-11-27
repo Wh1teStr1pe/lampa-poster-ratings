@@ -13,3 +13,5 @@ DOM ownership is limited to plugin badges, marker classes and the injected style
 When adapting to a new theme, capture its relevant structure, exercise both single-score cases and the empty fallback, and check that reactions remain visible and clickable where the host displays them. See [browser and host verification](testing.md).
 
 Validate host event payloads before reading them. Lampa may rebuild the children of a view while retaining its identity. Reapply the last displayed scores on an update or removal of a plugin badge from a visible view, keeping its existing subscription and refresh timer. On reinsertion of a known detail header, resume observation and apply current preferences even when the host sends no new full event.
+
+A bound view retains its last displayed scores when the shared memory cache evicts its title. A new binding starts with its own input. A cache hit, including a successful empty result, takes precedence over the retained scores.

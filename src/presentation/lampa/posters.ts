@@ -58,9 +58,11 @@ export function present(host: LampaUi, service: DisplayPosterRatings) {
     detach(card);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let cancel: (() => void) | undefined;
+    let previous: DisplayedRatings | undefined;
     const binding = {
       signature, view, refreshing: Boolean(request.refresh),
-      redraw(displayed = request.current()) {
+      redraw(displayed = request.current(previous)) {
+        previous = displayed;
         if (detail) drawDetailRatings(view, displayed);
         else drawBadge(view, displayed);
       },

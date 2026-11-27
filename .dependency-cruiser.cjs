@@ -12,7 +12,8 @@ const allowed = {
   presentation: [displayContract, 'presentation/'],
 };
 
-const knownSource = '^src/(?:' + Object.keys(allowed).map(layer => layer + '/').join('|') + '|tests/|bootstrap\\.ts$)';
+const productionLayers = Object.keys(allowed).map(layer => layer + '/').join('|');
+const knownSource = '^src/(?:' + productionLayers + '|tests/|bootstrap\\.ts$)';
 
 const forbidden = Object.entries(allowed).map(([layer, targets]) => ({
   name: 'boundary-' + layer.replaceAll('/', '-'),
@@ -28,6 +29,12 @@ const forbidden = Object.entries(allowed).map(([layer, targets]) => ({
 module.exports = {
   forbidden: [
     ...forbidden,
+    {
+      name: 'boundary-bootstrap',
+      severity: 'error',
+      from: { path: '^src/bootstrap\\.ts$' },
+      to: { dependencyTypes: ['local', 'localmodule', 'aliased'], pathNot: '^src/(?:' + productionLayers + ')' },
+    },
     {
       name: 'self-contained-display-contract',
       severity: 'error',

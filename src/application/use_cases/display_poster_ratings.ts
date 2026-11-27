@@ -18,7 +18,8 @@ export interface DisplayPreferences {
 
 export interface DisplayRequest {
   readonly signature: string;
-  current(): DisplayedRatings;
+  // A bound view can retain its last observation if the shared memory entry was evicted.
+  current(previous?: DisplayedRatings): DisplayedRatings;
   cached?(): Promise<DisplayedRatings>;
   refresh?(draw: (ratings: DisplayedRatings) => void): () => void;
 }

@@ -241,3 +241,71 @@ test('a new visibility event revalidates an expired poster that kept its DOM bin
     assert.equal(await requests.evaluate(ids => ids.filter(id => id === 1).length), 2);
   } finally { await page.close(); }
 });
+
+test('a poster detached and reinserted as a collection restores its native vote', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await installLookupFixture(page);
+    const card = await page.locator('.card').first().elementHandle();
+    await card.evaluate(element => {
+      Object.assign(element, { card_data: { id: 1, kp_rating: 7 } });
+      element.firstElementChild!.innerHTML = '<span class="card__vote">90</span>';
+    });
+    await page.addScriptTag({ path: bundle });
+    await page.getByText('KP 7.0', { exact: true }).waitFor();
+    await card.evaluate(element => element.remove());
+    await card.evaluate(element => {
+      element.classList.add('card--collection');
+      Object.assign(element, { card_data: { id: 2 } });
+      document.querySelector('.activity')!.append(element);
+    });
+    const collection = page.locator('.card--collection');
+    await collection.locator('.card__vote').waitFor({ timeout: 1500 });
+    assert.equal(await collection.locator('.lampa-poster-ratings').count(), 0);
+  } finally { await page.close(); }
+});
+
+test('a visible disk-only poster survives memory eviction with CUB disabled', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.route('https://lampa.test/**', route => route.fulfill({ contentType: 'text/html', body: fixture }));
+    await page.goto('https://lampa.test/');
+    await page.evaluate(async () => {
+      const open = indexedDB.open('lampa-poster-ratings', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('ratings').createIndex('expires', 'expires');
+      await new Promise<void>((resolve, reject) => {
+        open.onsuccess = () => resolve();
+        open.onerror = () => reject(open.error);
+      });
+      const tx = open.result.transaction('ratings', 'readwrite');
+      const store = tx.objectStore('ratings');
+      for (let id = 1; id <= 1001; id++) store.put({ imdb: '8.0', kp: null, expires: Date.now() + 86400000 }, 'movie:' + id);
+      await new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
+      open.result.close();
+    });
+    const addPosters = ({ first, last }: { first: number; last: number }) => {
+      const fragment = document.createDocumentFragment();
+      for (let id = first; id <= last; id++) {
+        const card = Object.assign(document.createElement('div'), { className: 'card', card_data: { id } });
+        card.style.cssText = 'position:fixed;top:0;left:0;width:100px;height:40px';
+        card.innerHTML = '<div class="card__view"></div>';
+        fragment.append(card);
+      }
+      document.querySelector('.activity')!.append(fragment);
+    };
+    await page.evaluate(addPosters, { first: 1, last: 1 });
+    await page.addScriptTag({ path: bundle });
+    const badge = page.locator('.card').first().locator('.lampa-poster-ratings');
+    await badge.waitFor();
+    await page.evaluate(addPosters, { first: 2, last: 1001 });
+    await page.waitForFunction(() => document.querySelectorAll('.lampa-poster-ratings').length === 1001);
+    await page.locator('.card').first().evaluate(element => element.dispatchEvent(new Event('update')));
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+    await badge.waitFor({ timeout: 1500 });
+    assert.equal(await badge.textContent(), 'IMDb 8.0');
+  } finally { await page.close(); }
+});

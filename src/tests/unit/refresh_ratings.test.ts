@@ -206,3 +206,19 @@ test('unsubscribing one registration leaves another registration of the same cal
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(delivered, 1);
 });
+
+test('an expired CUB value falls back to the host score when CUB withdraws it', async () => {
+  let time = 0;
+  let scores: Ratings = { imdb: '8.5', kp: '7.5' };
+  const service = createPosterRatings({
+    async read() { return null; }, async write() {}, async clear() {},
+  }, { async fetch() { return scores; } }, () => time);
+  await service.cached(media, { imdb: '8.0', kp: '7.0' });
+  time += 7 * oneDay;
+  assert.equal((await refresh(service)).imdb, '8.5');
+  time += 7 * oneDay;
+  scores = { imdb: null, kp: '7.7' };
+  const refreshed = await refresh(service);
+  assert.equal(refreshed.imdb, '8.0');
+  assert.equal(refreshed.kp, '7.7');
+});

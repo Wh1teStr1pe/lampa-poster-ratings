@@ -39,7 +39,7 @@
         });
         const request = {
           signature: JSON.stringify([media && cacheKey(media), imdb, kp, options.imdb, options.kp, options.enrich]),
-          current: () => select(media ? lookup.peek(media, direct) : direct)
+          current: (previous) => select(media ? lookup.peek(media, direct, previous) : direct)
         };
         if (media && (options.imdb || options.kp) && !lookup.fresh(media, direct, options)) {
           const version = generation;
@@ -222,7 +222,7 @@
           const hostValue = latest?.lastCard?.[field];
           if (hostValue && (fillingMissing || hostValue !== prior?.lastCard?.[field]))
             return latest[field];
-          return scores[field] ?? (hostValue ? latest[field] : null);
+          return scores[field] ?? hostValue ?? null;
         };
         const scores = await source.fetch(media);
         const latest = cache.peek(key) ?? prior;
@@ -245,8 +245,9 @@
       return entry;
     }
     return {
-      peek(media, direct = emptyRatings) {
-        return withCard(cache.peek(cacheKey(media)), direct);
+      peek(media, direct = emptyRatings, fallback = direct) {
+        const entry = cache.peek(cacheKey(media));
+        return entry ? withCard(entry, direct) : fallback;
       },
       fresh(media, direct, enabled) {
         const prior = cache.peek(cacheKey(media));
@@ -574,7 +575,6 @@
   }
 
   // src/presentation/lampa/observe_cards.ts
-  var selector = ".card:not(.card--collection)";
   var owners = ".card, .full-start-new";
   var addedElements = owners + ", .card__view, .full-start-new__rate-line, .full-start__pg, .full-start__status";
   function observeCards(update, detach, isKnownDetail) {
@@ -600,7 +600,7 @@
     }
     const observe = (card) => observer.observe(card);
     function added(element) {
-      if (element.matches(selector) || isKnownDetail(element)) {
+      if (element.matches(".card") || isKnownDetail(element)) {
         observe(element);
         return;
       }
@@ -629,12 +629,11 @@
       }
       redraw.forEach(update);
     }).observe(document.body, { childList: true, subtree: true });
-    document.querySelectorAll(selector).forEach(observe);
+    document.querySelectorAll(".card").forEach(observe);
     for (const event of ["visible", "update"])
       document.addEventListener(event, ({ target }) => {
         if (target instanceof HTMLElement && target.matches(".card")) {
-          if (target.matches(selector))
-            observe(target);
+          observe(target);
           if (visible.has(target))
             queueMicrotask(() => update(target));
         }
@@ -710,11 +709,13 @@
       detach(card);
       let timer;
       let cancel;
+      let previous;
       const binding = {
         signature,
         view,
         refreshing: Boolean(request.refresh),
-        redraw(displayed = request.current()) {
+        redraw(displayed = request.current(previous)) {
+          previous = displayed;
           if (detail)
             drawDetailRatings(view, displayed);
           else

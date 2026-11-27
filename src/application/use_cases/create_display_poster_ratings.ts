@@ -17,7 +17,7 @@ export function createDisplayPosterRatings(lookup: PosterRatings): DisplayPoster
       });
       const request: DisplayRequest = {
         signature: JSON.stringify([media && cacheKey(media), imdb, kp, options.imdb, options.kp, options.enrich]),
-        current: () => select(media ? lookup.peek(media, direct) : direct),
+        current: previous => select(media ? lookup.peek(media, direct, previous) : direct),
       };
       if (media && (options.imdb || options.kp) && !lookup.fresh(media, direct, options)) {
         const version = generation;
