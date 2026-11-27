@@ -4,9 +4,15 @@ export interface Settings {
   enrich: boolean;
 }
 
+interface LampaEvent {
+  type: string;
+  data?: { movie?: unknown };
+  body?: HTMLElement | ArrayLike<HTMLElement>;
+}
+
 export interface LampaUi {
   Storage: { field(key: string): unknown };
-  Listener: { follow(event: string, callback: (event: {type: string}) => void): void };
+  Listener: { follow(event: string, callback: (event: LampaEvent) => void): void };
   SettingsApi: {
     addComponent(options: { component: string; name: string; icon: string }): void;
     addParam(options: {

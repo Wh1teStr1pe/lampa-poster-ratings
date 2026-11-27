@@ -2,6 +2,7 @@ import type { PosterRatings } from '../../application/use_cases/poster_ratings';
 import { selectRatings } from '../../domain/services/select_ratings';
 import { cacheKey, emptyRatings, type Ratings } from '../../domain/value_objects/ratings';
 import { badgeStyle, drawBadge } from './badge';
+import { detailStyle, drawDetailRatings } from './detail_ratings';
 import { readCard } from './read_card';
 import { settings, type LampaUi } from './settings';
 
@@ -9,10 +10,11 @@ type Card = HTMLElement & { card_data?: unknown };
 const selector = '.card:not(.card--collection)';
 
 export function present(host: LampaUi, service: PosterRatings) {
+  const detailMovies = new WeakMap<Card, unknown>();
   const visible = new Set<Card>();
   const bindings = new WeakMap<Card, { signature: string; view: HTMLElement; dispose(): void }>();
   const style = document.createElement('style');
-  style.textContent = badgeStyle;
+  style.textContent = badgeStyle + detailStyle;
   document.head.appendChild(style);
   const readOptions = settings(host, refresh, () => {
     void service.clear().then(() => {
@@ -28,12 +30,14 @@ export function present(host: LampaUi, service: PosterRatings) {
 
   function update(card: Card) {
     const activity = card.closest('.activity');
-    const view = card.querySelector<HTMLElement>('.card__view');
+    const detail = detailMovies.has(card);
+    const viewSelector = detail ? '.full-start-new__rate-line' : '.card__view';
+    const view = card.querySelector<HTMLElement>(viewSelector);
     if (!card.isConnected || !view || (activity && !activity.classList.contains('activity--active'))) {
       detach(card);
       return;
     }
-    const data = readCard(card.card_data);
+    const data = readCard(detail ? detailMovies.get(card) : card.card_data);
     const options = readOptions();
     const media = data?.media;
     const direct = data?.direct ?? emptyRatings;
@@ -49,10 +53,12 @@ export function present(host: LampaUi, service: PosterRatings) {
     };
     bindings.set(card, binding);
     const draw = (cached: Ratings) => {
-      if (bindings.get(card) === binding && card.isConnected && card.querySelector('.card__view') === view) {
-        const current = readCard(card.card_data);
+      if (bindings.get(card) === binding && card.isConnected && card.querySelector(viewSelector) === view) {
+        const current = readCard(detail ? detailMovies.get(card) : card.card_data);
         if (media && (!current?.media || cacheKey(current.media) !== cacheKey(media))) return;
-        drawBadge(view, selectRatings(current?.direct ?? emptyRatings, cached, options));
+        const ratings = selectRatings(current?.direct ?? emptyRatings, cached, options);
+        if (detail) drawDetailRatings(view, ratings);
+        else drawBadge(view, ratings);
       }
     };
     draw(media ? service.peek(media) : emptyRatings);
@@ -73,10 +79,10 @@ export function present(host: LampaUi, service: PosterRatings) {
       else { visible.delete(card); detach(card); }
     }
   });
-  function track(node: Node, action: (card: Card) => void) {
+  function track(node: Node, action: (card: Card) => void, match = selector) {
     if (!(node instanceof HTMLElement)) return;
-    if (node.matches(selector)) action(node);
-    node.querySelectorAll<Card>(selector).forEach(action);
+    if (node.matches(match)) action(node);
+    node.querySelectorAll<Card>(match).forEach(action);
   }
   const observe = (card: Card) => observer.observe(card);
   new MutationObserver(mutations => {
@@ -87,9 +93,19 @@ export function present(host: LampaUi, service: PosterRatings) {
         observer.unobserve(card);
         visible.delete(card);
         detach(card);
-      }));
+      }, selector + ', .full-start-new'));
     }
   }).observe(document.body, { childList: true, subtree: true });
+  host.Listener.follow('full', event => {
+    if (event.type !== 'complite' || !event.data?.movie) return;
+    const body = event.body instanceof HTMLElement ? event.body : event.body?.[0];
+    if (!(body instanceof HTMLElement)) return;
+    const header = body.matches('.full-start-new') ? body : body.querySelector<HTMLElement>('.full-start-new');
+    if (!header) return;
+    detailMovies.set(header, event.data.movie);
+    observe(header);
+    if (visible.has(header)) update(header);
+  });
   document.querySelectorAll<Card>(selector).forEach(observe);
   for (const event of ['visible', 'update']) document.addEventListener(event, ({ target }) => {
     if (target instanceof HTMLElement && target.matches(selector)) {

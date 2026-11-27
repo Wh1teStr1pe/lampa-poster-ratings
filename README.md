@@ -2,6 +2,8 @@
 
 A Lampa 3.x plugin that shows IMDb and Kinopoisk ratings on movie and series posters.
 
+On the full details page, the default theme replaces native scores when an enabled rating is available. Cardify shows the same ratings next to the age classification on the right. Both views share the poster cache and settings.
+
 ## Installation
 
 Host `poster-ratings.js` over HTTPS and add its direct URL in **Settings → Extensions**. Restart Lampa. If you previously used krajcik Interface Ratings, disable it to avoid duplicate badges.

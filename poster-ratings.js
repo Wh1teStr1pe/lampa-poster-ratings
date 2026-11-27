@@ -249,6 +249,36 @@
       view.classList.add("has-poster-ratings");
   }
 
+  // src/presentation/lampa/detail_ratings.ts
+  var detailStyle = ".lpr-detail-active > .rate--tmdb,.lpr-detail-active > .rate--imdb," + ".lpr-detail-active > .rate--kp{display:none!important}";
+  function drawDetailRatings(row, ratings) {
+    const age = row.querySelector(":scope > .full-start__pg, :scope > .full-start__status");
+    let next = age;
+    for (const [source, title] of [["kp", "KP"], ["imdb", "IMDb"]]) {
+      let badge = row.querySelector(':scope > [data-lpr-source="' + source + '"]');
+      const value = ratings[source];
+      if (!value) {
+        badge?.remove();
+        continue;
+      }
+      if (!badge) {
+        badge = row.ownerDocument.createElement("div");
+        badge.className = "full-start__rate";
+        badge.dataset.lprSource = source;
+        const number2 = row.ownerDocument.createElement("div");
+        const name = row.ownerDocument.createElement("div");
+        name.textContent = title;
+        badge.append(number2, name);
+        row.insertBefore(badge, next);
+      }
+      const number = badge.firstElementChild;
+      if (number && number.textContent !== value)
+        number.textContent = value;
+      next = badge;
+    }
+    row.classList.toggle("lpr-detail-active", Boolean(ratings.imdb || ratings.kp));
+  }
+
   // src/presentation/lampa/read_card.ts
   function readCard(raw) {
     if (!raw || typeof raw !== "object")
@@ -300,10 +330,11 @@
   // src/presentation/lampa/posters.ts
   var selector = ".card:not(.card--collection)";
   function present(host, service) {
+    const detailMovies = new WeakMap;
     const visible = new Set;
     const bindings = new WeakMap;
     const style = document.createElement("style");
-    style.textContent = badgeStyle;
+    style.textContent = badgeStyle + detailStyle;
     document.head.appendChild(style);
     const readOptions = settings(host, refresh, () => {
       service.clear().then(() => {
@@ -318,12 +349,14 @@
     }
     function update(card) {
       const activity = card.closest(".activity");
-      const view = card.querySelector(".card__view");
+      const detail = detailMovies.has(card);
+      const viewSelector = detail ? ".full-start-new__rate-line" : ".card__view";
+      const view = card.querySelector(viewSelector);
       if (!card.isConnected || !view || activity && !activity.classList.contains("activity--active")) {
         detach(card);
         return;
       }
-      const data = readCard(card.card_data);
+      const data = readCard(detail ? detailMovies.get(card) : card.card_data);
       const options = readOptions();
       const media = data?.media;
       const direct = data?.direct ?? emptyRatings;
@@ -344,11 +377,15 @@
       };
       bindings.set(card, binding);
       const draw = (cached) => {
-        if (bindings.get(card) === binding && card.isConnected && card.querySelector(".card__view") === view) {
-          const current = readCard(card.card_data);
+        if (bindings.get(card) === binding && card.isConnected && card.querySelector(viewSelector) === view) {
+          const current = readCard(detail ? detailMovies.get(card) : card.card_data);
           if (media && (!current?.media || cacheKey(current.media) !== cacheKey(media)))
             return;
-          drawBadge(view, selectRatings(current?.direct ?? emptyRatings, cached, options));
+          const ratings = selectRatings(current?.direct ?? emptyRatings, cached, options);
+          if (detail)
+            drawDetailRatings(view, ratings);
+          else
+            drawBadge(view, ratings);
         }
       };
       draw(media ? service.peek(media) : emptyRatings);
@@ -377,12 +414,12 @@
         }
       }
     });
-    function track(node, action) {
+    function track(node, action, match = selector) {
       if (!(node instanceof HTMLElement))
         return;
-      if (node.matches(selector))
+      if (node.matches(match))
         action(node);
-      node.querySelectorAll(selector).forEach(action);
+      node.querySelectorAll(match).forEach(action);
     }
     const observe = (card) => observer.observe(card);
     new MutationObserver((mutations) => {
@@ -394,9 +431,23 @@
           observer.unobserve(card);
           visible.delete(card);
           detach(card);
-        }));
+        }, selector + ", .full-start-new"));
       }
     }).observe(document.body, { childList: true, subtree: true });
+    host.Listener.follow("full", (event) => {
+      if (event.type !== "complite" || !event.data?.movie)
+        return;
+      const body = event.body instanceof HTMLElement ? event.body : event.body?.[0];
+      if (!(body instanceof HTMLElement))
+        return;
+      const header = body.matches(".full-start-new") ? body : body.querySelector(".full-start-new");
+      if (!header)
+        return;
+      detailMovies.set(header, event.data.movie);
+      observe(header);
+      if (visible.has(header))
+        update(header);
+    });
     document.querySelectorAll(selector).forEach(observe);
     for (const event of ["visible", "update"])
       document.addEventListener(event, ({ target }) => {
