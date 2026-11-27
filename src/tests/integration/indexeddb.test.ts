@@ -7,7 +7,7 @@ test('the repository round-trips entries across connections and clears committed
   const db = new IDBFactory();
   const first = indexedDbRatings(db);
   const second = indexedDbRatings(db);
-  const value = { imdb: '8.0', kp: null, expires: 1234 };
+  const value = { imdb: '8.0', kp: null, expires: 1234, retryAfter: 2345 };
   assert.equal(await first.read('movie:1'), null);
   await first.write('movie:1', value);
   assert.deepEqual(await second.read('movie:1'), value);

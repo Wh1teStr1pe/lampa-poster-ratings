@@ -2,6 +2,7 @@ import type { Ratings } from '../../domain/value_objects/ratings';
 
 export interface CacheEntry extends Ratings {
   readonly expires: number;
+  readonly retryAfter?: number;
   readonly partialCard?: true;
   readonly lastCard?: Ratings;
 }

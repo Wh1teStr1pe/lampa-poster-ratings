@@ -16,7 +16,7 @@ The plugin first reads ratings from the card. For visible titles on the active s
 
 Ratings from cards with a valid media key are shared across rows and restarts. The cache holds up to 1,000 titles in memory and 10,000 in IndexedDB. Reopening a poster preserves its existing refresh deadline.
 
-Complete results stay fresh for seven days. Missing or partial results become eligible for refresh after one day. A failed request preserves known scores and delays another attempt for five minutes. Refresh starts after a poster has been visible for 300 ms. Cached scores remain available while the plugin refreshes them. Settings include a cache reset.
+Complete results stay fresh for seven days. Missing or partial results become eligible for refresh after one day. A failed request preserves known scores and their original freshness deadline, and delays another attempt for five minutes. Refresh starts after a poster has been visible for 300 ms. Cached scores remain available while the plugin refreshes them. Settings include a cache reset.
 
 ## Development
 

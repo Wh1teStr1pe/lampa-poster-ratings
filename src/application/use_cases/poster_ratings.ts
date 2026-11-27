@@ -4,13 +4,14 @@ import type { RatingsSource } from '../ports/ratings_source';
 import { createRatingsCache } from './ratings_cache';
 import { shareRatingRequests } from './shared_rating_requests';
 
+const missing: CacheEntry = { ...emptyRatings, expires: 0 };
 const day = 86_400_000;
 
 export interface PosterRatings {
   peek(media: MediaKey, direct?: Ratings): Ratings;
   fresh(media: MediaKey, direct: Ratings, enabled: { imdb: boolean; kp: boolean }): boolean;
-  cached(media: MediaKey, direct?: Ratings): Promise<Ratings>;
-  refresh(media: MediaKey, update: (ratings: Ratings) => void): () => void;
+  cached(media: MediaKey, direct?: Ratings): Promise<CacheEntry>;
+  refresh(media: MediaKey, update: (ratings: Ratings) => void, observed?: CacheEntry): () => void;
   clear(): Promise<void>;
 }
 
@@ -29,10 +30,13 @@ function withCard(prior: CacheEntry | null | undefined, direct: Ratings): Rating
 export function createPosterRatings(repository: RatingsRepository, source: RatingsSource, now: () => number): PosterRatings {
   const cache = createRatingsCache(repository);
   let generation = 0;
-  const requests = shareRatingRequests(async (media, interested) => {
+  const requests = shareRatingRequests();
+
+  async function load(media: MediaKey, interested: () => boolean, observed?: CacheEntry) {
     const version = generation;
     const key = cacheKey(media);
-    const prior = await cache.read(key);
+    const prior = cache.peek(key) ?? observed ?? await cache.read(key);
+    if (prior?.retryAfter !== undefined && prior.retryAfter > now()) return prior;
     if (!interested() || (prior && !prior.partialCard && prior.expires > now())) return prior ?? emptyRatings;
 
     let entry: CacheEntry;
@@ -56,15 +60,13 @@ export function createPosterRatings(repository: RatingsRepository, source: Ratin
     } catch {
       const latest = cache.peek(key) ?? prior;
       entry = {
-        ...(latest?.lastCard && { lastCard: latest.lastCard }),
-        imdb: latest?.imdb ?? null,
-        kp: latest?.kp ?? null,
-        expires: now() + 300_000,
+        ...(latest ?? missing),
+        retryAfter: now() + 300_000,
       };
     }
     if (version === generation) cache.write(key, entry);
     return entry;
-  });
+  }
 
   return {
     peek(media, direct = emptyRatings) { return withCard(cache.peek(cacheKey(media)), direct); },
@@ -77,9 +79,9 @@ export function createPosterRatings(repository: RatingsRepository, source: Ratin
       const key = cacheKey(media);
       const version = generation;
       const stored = await cache.read(key);
-      if (version !== generation) return emptyRatings;
+      if (version !== generation) return missing;
       const prior = cache.peek(key) ?? stored;
-      if (!changedCard(prior, direct)) return prior ?? emptyRatings;
+      if (!changedCard(prior, direct)) return prior ?? missing;
       const ratings = withCard(prior, direct);
       const lastCard = {
         imdb: direct.imdb ?? prior?.lastCard?.imdb ?? null,
@@ -87,13 +89,20 @@ export function createPosterRatings(repository: RatingsRepository, source: Ratin
       };
       // A partial seed is immediately eligible for enrichment. Observing another
       // card must never postpone a scheduled CUB revalidation.
-      const partialCard = (!prior || prior.partialCard) && !(ratings.imdb && ratings.kp);
-      const entry: CacheEntry = { ...ratings, lastCard, expires: prior?.expires ?? now() + 7 * day,
-        ...(partialCard && { partialCard: true }) };
+      const firstScores = !prior || (prior.expires === 0 && !prior.imdb && !prior.kp);
+      const partialCard = (firstScores || prior?.partialCard) && !(ratings.imdb && ratings.kp);
+      const entry: CacheEntry = {
+        ...ratings, lastCard,
+        expires: firstScores ? now() + 7 * day : prior.expires,
+        ...(prior?.retryAfter !== undefined && { retryAfter: prior.retryAfter }),
+        ...(partialCard && { partialCard: true }),
+      };
       cache.write(key, entry);
       return entry;
     },
-    refresh: requests.subscribe,
+    refresh(media, update, observed) {
+      return requests.subscribe(media, update, interested => load(media, interested, observed));
+    },
     clear() {
       generation++;
       requests.clear();

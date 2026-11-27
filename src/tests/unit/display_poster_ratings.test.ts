@@ -103,3 +103,24 @@ test('a card with the only enabled score checks CUB on expiry or when its missin
   assert.deepEqual(await show(13, false), { imdb: '8.4', kp: null });
   assert.equal(calls, 2);
 });
+
+test('refresh reuses a cold disk lookup and prefers any newer in-memory entry', async () => {
+  let reads = 0;
+  let calls = 0;
+  const lookup = createPosterRatings({
+    async read() { reads++; return null; }, async write() {}, async clear() {},
+  }, { async fetch() { calls++; return { imdb: '8.0', kp: '7.2' }; } }, () => 100);
+  const display = createDisplayPosterRatings(lookup);
+  const options = { imdb: true, kp: true, enrich: true };
+  const card = { type: 'movie', id: 42, imdb: null, kp: null } as const;
+  const request = display.prepare(card, options);
+  await request.cached!();
+  assert.deepEqual(await new Promise(resolve => request.refresh!(resolve)), { imdb: '8.0', kp: '7.2' });
+  assert.equal(reads, 1);
+  const other = { ...card, id: 43 };
+  const blank = display.prepare(other, options);
+  await blank.cached!();
+  await display.prepare({ ...other, imdb: 8.5, kp: 7.9 }, options).cached!();
+  assert.deepEqual(await new Promise(resolve => blank.refresh!(resolve)), { imdb: '8.5', kp: '7.9' });
+  assert.equal(calls, 1);
+});

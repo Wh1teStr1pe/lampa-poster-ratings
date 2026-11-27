@@ -96,3 +96,85 @@ test('a failing subscriber does not block other subscribers or subsequent refres
   assert.equal((await refresh(service)).imdb, '8.2');
   assert.equal(calls, 1);
 });
+
+test('a failed lookup keeps its freshness deadline and retry window across card changes and restart', async () => {
+  let time = oneDay;
+  let stored: CacheEntry = { imdb: '8.1', kp: '7.9', expires: time };
+  let calls = 0;
+  const start = () => createPosterRatings({
+    async read() { return stored; },
+    async write(_key, entry) { stored = entry; },
+    async clear() {},
+  }, { async fetch() {
+    if (++calls === 1) throw new Error('offline');
+    return { imdb: '8.4', kp: '7.9' };
+  } }, () => time);
+  const enabled = { imdb: true, kp: true };
+  const direct = { imdb: '8.2', kp: null };
+  let service = start();
+  await refresh(service);
+  assert.equal(stored.expires, oneDay);
+  assert.equal(stored.retryAfter, oneDay + 300_000);
+  assert.equal(service.fresh(media, { imdb: null, kp: null }, enabled), false);
+  await service.cached(media, direct);
+  time += 299_999;
+  service = start();
+  assert.equal((await refresh(service)).imdb, '8.2');
+  assert.equal(calls, 1);
+  time++;
+  assert.equal((await refresh(service)).imdb, '8.4');
+  assert.equal(stored.retryAfter, undefined);
+  assert.equal(stored.expires, time + 7 * oneDay);
+});
+
+test('the first host scores after a cold failure get their own freshness deadline', async () => {
+  let time = 1000;
+  let calls = 0;
+  const service = createPosterRatings({
+    async read() { return null; }, async write() {}, async clear() {},
+  }, { async fetch() { calls++; throw new Error('offline'); } }, () => time);
+  const both = { imdb: true, kp: true };
+  const blank = { imdb: null, kp: null };
+  await refresh(service);
+  await service.cached(media, { imdb: '8.1', kp: null });
+  assert.equal(service.fresh(media, blank, { imdb: true, kp: false }), true);
+  assert.equal(service.fresh(media, blank, both), false);
+  await refresh(service);
+  assert.equal(calls, 1);
+  await service.cached(media, { imdb: null, kp: '7.9' });
+  time += 300_000;
+  assert.equal(service.fresh(media, blank, both), true);
+  await refresh(service);
+  assert.equal(calls, 1);
+  time = 1000 + 7 * oneDay;
+  assert.equal(service.fresh(media, blank, both), false);
+});
+
+test('a delayed persistent read cannot overwrite ratings refreshed during that read', async () => {
+  let confirmRead!: () => void;
+  let finishRead!: (value: CacheEntry) => void;
+  let finishFetch!: (value: Ratings) => void;
+  const started = new Promise<void>(resolve => { confirmRead = resolve; });
+  let startFetch!: () => void;
+  const fetching = new Promise<void>(resolve => { startFetch = resolve; });
+  let reads = 0;
+  const service = createPosterRatings({
+    async read() {
+      if (++reads === 1) return null;
+      return new Promise(resolve => { finishRead = resolve; confirmRead(); });
+    },
+    async write() {}, async clear() {},
+  }, { fetch() {
+    startFetch();
+    return new Promise(resolve => { finishFetch = resolve; });
+  } }, () => oneDay);
+  const remote = refresh(service);
+  await fetching;
+  const local = service.cached(media);
+  await started;
+  finishFetch({ imdb: '8.4', kp: '7.9' });
+  await remote;
+  finishRead({ imdb: '5.0', kp: null, expires: 0 });
+  assert.equal((await local).imdb, '8.4');
+  assert.equal(service.peek(media).imdb, '8.4');
+});

@@ -1,8 +1,9 @@
 import { cacheKey, type MediaKey, type Ratings } from '../../domain/value_objects/ratings';
 
 type Listener = (ratings: Ratings) => void;
+type Load = (interested: () => boolean) => Promise<Ratings>;
 interface Job {
-  media: MediaKey;
+  load: Load;
   listeners: Set<Listener>;
   running: boolean;
 }
@@ -15,13 +16,13 @@ async function notify(listener: Listener, ratings: Ratings) {
   }
 }
 
-export function shareRatingRequests(load: (media: MediaKey, interested: () => boolean) => Promise<Ratings>) {
+export function shareRatingRequests() {
   const jobs = new Map<string, Job>();
   let active = 0;
 
   async function run(key: string, job: Job) {
     try {
-      const ratings = await load(job.media, () => job.listeners.size > 0);
+      const ratings = await job.load(() => job.listeners.size > 0);
       for (const update of job.listeners) void notify(update, ratings);
     } finally {
       if (jobs.get(key) === job) jobs.delete(key);
@@ -41,9 +42,9 @@ export function shareRatingRequests(load: (media: MediaKey, interested: () => bo
   }
 
   return {
-    subscribe(media: MediaKey, update: Listener) {
+    subscribe(media: MediaKey, update: Listener, load: Load) {
       const key = cacheKey(media);
-      const job = jobs.get(key) ?? { media, listeners: new Set<Listener>(), running: false };
+      const job = jobs.get(key) ?? { load, listeners: new Set<Listener>(), running: false };
       job.listeners.add(update);
       jobs.set(key, job);
       pump();

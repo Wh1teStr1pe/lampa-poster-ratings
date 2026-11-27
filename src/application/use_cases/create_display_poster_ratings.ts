@@ -21,16 +21,16 @@ export function createDisplayPosterRatings(lookup: PosterRatings): DisplayPoster
       };
       if (media && (options.imdb || options.kp) && !lookup.fresh(media, direct, options)) {
         const version = generation;
-        let pending: Promise<Ratings> | undefined;
+        let pending: ReturnType<PosterRatings['cached']> | undefined;
         const read = () => pending ??= lookup.cached(media, direct);
         request.cached = async () => select(await read());
         if (options.enrich) request.refresh = draw => {
           let interested = true;
           let cancel: (() => void) | undefined;
-          void read().then(() => {
+          void read().then(observed => {
             if (!interested || version !== generation) return;
             if (lookup.fresh(media, direct, options)) draw(select(lookup.peek(media)));
-            else cancel = lookup.refresh(media, ratings => draw(select(ratings)));
+            else cancel = lookup.refresh(media, ratings => draw(select(ratings)), observed);
           });
           return () => { interested = false; cancel?.(); };
         };

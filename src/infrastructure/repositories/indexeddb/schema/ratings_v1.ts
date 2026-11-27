@@ -13,12 +13,14 @@ interface StoredRatingV1 {
   imdb: string | null;
   kp: string | null;
   expires: number;
+  retryAfter?: number;
   partialCard?: true;
   lastCard?: { imdb: string | null; kp: string | null };
 }
 
 export function encodeEntry(entry: CacheEntry): StoredRatingV1 {
   const stored: StoredRatingV1 = { imdb: entry.imdb, kp: entry.kp, expires: entry.expires };
+  if (entry.retryAfter !== undefined) stored.retryAfter = entry.retryAfter;
   if (entry.partialCard) stored.partialCard = true;
   if (entry.lastCard) stored.lastCard = { imdb: entry.lastCard.imdb, kp: entry.lastCard.kp };
   return stored;
@@ -31,6 +33,7 @@ export function decodeEntry(raw: unknown): CacheEntry | null {
   const lastCard = card && typeof card === 'object' && 'imdb' in card && 'kp' in card
     ? { imdb: score(card.imdb), kp: score(card.kp) } : undefined;
   return {
+    ...('retryAfter' in raw && typeof raw.retryAfter === 'number' && Number.isFinite(raw.retryAfter) && { retryAfter: raw.retryAfter }),
     ...('partialCard' in raw && raw.partialCard === true && { partialCard: true as const }),
     ...(lastCard && { lastCard }),
     expires: raw.expires,

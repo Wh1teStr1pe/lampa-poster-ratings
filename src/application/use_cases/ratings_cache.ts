@@ -28,6 +28,7 @@ export function createRatingsCache(repository: RatingsRepository) {
     const version = generation;
     const result = mutations.then(() => repository.read(key)).catch(() => null).then(entry => {
       if (version !== generation) return null;
+      if (reads.get(key) !== result) return memory.get(key) ?? null;
       if (entry) remember(key, entry);
       reads.delete(key);
       return entry;
@@ -40,6 +41,7 @@ export function createRatingsCache(repository: RatingsRepository) {
     peek: (key: string) => memory.get(key),
     read,
     write(key: string, entry: CacheEntry) {
+      reads.delete(key);
       remember(key, entry);
       // Background persistence is best effort; memory remains usable offline.
       void enqueue(() => repository.write(key, entry)).catch(() => {});

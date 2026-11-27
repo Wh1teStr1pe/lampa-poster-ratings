@@ -35,7 +35,7 @@ Presentation imports the public display contract. Application implementations de
 
 ## Vocabulary
 
-**Media key** combines a TMDB media kind and ID. **Direct score** comes from the current host card. **Enrichment** fetches a missing rating through CUB. **Cache entry** contains both scores and an expiry. **Display request** describes what a single view can render immediately and how it can receive later updates. **Cardify** is a Lampa theme with its own detail layout.
+**Media key** combines a TMDB media kind and ID. **Direct score** comes from the current host card. **Enrichment** fetches a missing rating through CUB. **Cache entry** contains both scores, their freshness deadline and an optional retry deadline. **Display request** describes what a single view can render immediately and how it can receive later updates. **Cardify** is a Lampa theme with its own detail layout.
 
 ## Documentation
 

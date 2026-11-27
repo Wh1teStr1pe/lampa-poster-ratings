@@ -50,13 +50,13 @@
             request.refresh = (draw) => {
               let interested = true;
               let cancel;
-              read().then(() => {
+              read().then((observed) => {
                 if (!interested || version !== generation)
                   return;
                 if (lookup.fresh(media, direct, options))
                   draw(select(lookup.peek(media)));
                 else
-                  cancel = lookup.refresh(media, (ratings) => draw(select(ratings)));
+                  cancel = lookup.refresh(media, (ratings) => draw(select(ratings)), observed);
               });
               return () => {
                 interested = false;
@@ -98,6 +98,8 @@
       const result = mutations.then(() => repository.read(key)).catch(() => null).then((entry) => {
         if (version !== generation)
           return null;
+        if (reads.get(key) !== result)
+          return memory.get(key) ?? null;
         if (entry)
           remember(key, entry);
         reads.delete(key);
@@ -110,6 +112,7 @@
       peek: (key) => memory.get(key),
       read,
       write(key, entry) {
+        reads.delete(key);
         remember(key, entry);
         enqueue(() => repository.write(key, entry)).catch(() => {});
       },
@@ -128,12 +131,12 @@
       await listener(ratings);
     } catch {}
   }
-  function shareRatingRequests(load) {
+  function shareRatingRequests() {
     const jobs = new Map;
     let active = 0;
     async function run(key, job) {
       try {
-        const ratings = await load(job.media, () => job.listeners.size > 0);
+        const ratings = await job.load(() => job.listeners.size > 0);
         for (const update of job.listeners)
           notify(update, ratings);
       } finally {
@@ -155,9 +158,9 @@
       }
     }
     return {
-      subscribe(media, update) {
+      subscribe(media, update, load) {
         const key = cacheKey(media);
-        const job = jobs.get(key) ?? { media, listeners: new Set, running: false };
+        const job = jobs.get(key) ?? { load, listeners: new Set, running: false };
         job.listeners.add(update);
         jobs.set(key, job);
         pump();
@@ -176,6 +179,7 @@
   }
 
   // src/application/use_cases/poster_ratings.ts
+  var missing = { ...emptyRatings, expires: 0 };
   var day = 86400000;
   function changedCard(prior, direct) {
     return Boolean(direct.imdb && direct.imdb !== prior?.lastCard?.imdb || direct.kp && direct.kp !== prior?.lastCard?.kp);
@@ -189,10 +193,13 @@
   function createPosterRatings(repository, source, now) {
     const cache = createRatingsCache(repository);
     let generation = 0;
-    const requests = shareRatingRequests(async (media, interested) => {
+    const requests = shareRatingRequests();
+    async function load(media, interested, observed) {
       const version = generation;
       const key = cacheKey(media);
-      const prior = await cache.read(key);
+      const prior = cache.peek(key) ?? observed ?? await cache.read(key);
+      if (prior?.retryAfter !== undefined && prior.retryAfter > now())
+        return prior;
       if (!interested() || prior && !prior.partialCard && prior.expires > now())
         return prior ?? emptyRatings;
       let entry;
@@ -215,16 +222,14 @@
       } catch {
         const latest = cache.peek(key) ?? prior;
         entry = {
-          ...latest?.lastCard && { lastCard: latest.lastCard },
-          imdb: latest?.imdb ?? null,
-          kp: latest?.kp ?? null,
-          expires: now() + 300000
+          ...latest ?? missing,
+          retryAfter: now() + 300000
         };
       }
       if (version === generation)
         cache.write(key, entry);
       return entry;
-    });
+    }
     return {
       peek(media, direct = emptyRatings) {
         return withCard(cache.peek(cacheKey(media)), direct);
@@ -240,26 +245,30 @@
         const version = generation;
         const stored = await cache.read(key);
         if (version !== generation)
-          return emptyRatings;
+          return missing;
         const prior = cache.peek(key) ?? stored;
         if (!changedCard(prior, direct))
-          return prior ?? emptyRatings;
+          return prior ?? missing;
         const ratings = withCard(prior, direct);
         const lastCard = {
           imdb: direct.imdb ?? prior?.lastCard?.imdb ?? null,
           kp: direct.kp ?? prior?.lastCard?.kp ?? null
         };
-        const partialCard = (!prior || prior.partialCard) && !(ratings.imdb && ratings.kp);
+        const firstScores = !prior || prior.expires === 0 && !prior.imdb && !prior.kp;
+        const partialCard = (firstScores || prior?.partialCard) && !(ratings.imdb && ratings.kp);
         const entry = {
           ...ratings,
           lastCard,
-          expires: prior?.expires ?? now() + 7 * day,
+          expires: firstScores ? now() + 7 * day : prior.expires,
+          ...prior?.retryAfter !== undefined && { retryAfter: prior.retryAfter },
           ...partialCard && { partialCard: true }
         };
         cache.write(key, entry);
         return entry;
       },
-      refresh: requests.subscribe,
+      refresh(media, update, observed) {
+        return requests.subscribe(media, update, (interested) => load(media, interested, observed));
+      },
       clear() {
         generation++;
         requests.clear();
@@ -327,6 +336,8 @@
   }
   function encodeEntry(entry) {
     const stored = { imdb: entry.imdb, kp: entry.kp, expires: entry.expires };
+    if (entry.retryAfter !== undefined)
+      stored.retryAfter = entry.retryAfter;
     if (entry.partialCard)
       stored.partialCard = true;
     if (entry.lastCard)
@@ -339,6 +350,7 @@
     const card = "lastCard" in raw && raw.lastCard;
     const lastCard = card && typeof card === "object" && "imdb" in card && "kp" in card ? { imdb: score(card.imdb), kp: score(card.kp) } : undefined;
     return {
+      ..."retryAfter" in raw && typeof raw.retryAfter === "number" && Number.isFinite(raw.retryAfter) && { retryAfter: raw.retryAfter },
       ..."partialCard" in raw && raw.partialCard === true && { partialCard: true },
       ...lastCard && { lastCard },
       expires: raw.expires,
