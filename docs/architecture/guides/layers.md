@@ -1,6 +1,6 @@
 # Layers and dependency injection
 
-The standalone JavaScript entry is the starting point for migration. Place new TypeScript source under the following paths.
+The source entry is `src/bootstrap.ts`. Bun bundles it into the standalone browser script at the repository root.
 
 | Location | Responsibility | Allowed internal dependencies |
 | --- | --- | --- |
@@ -9,9 +9,10 @@ The standalone JavaScript entry is the starting point for migration. Place new T
 | `src/application/use_cases/` | Coordinate retrieval, shared in-flight requests and cache updates | Use cases, ports, domain |
 | `src/infrastructure/repositories/` | Implement persistent storage and map IndexedDB records to application types | Infrastructure, ports, domain |
 | `src/infrastructure/cub/` | Validate CUB responses and map missing or invalid data to the source contract | Infrastructure, ports, domain |
-| `src/presentation/lampa/` | Read cards, observe visibility, render badges and register Lampa settings | Presentation, use cases, ports, domain |
+| `src/presentation/lampa/` | Read cards, observe visibility, render badges and register Lampa settings | Presentation, use cases, domain |
 | `src/bootstrap.ts` | Construct concrete adapters, inject them into use cases and register the UI | All production layers |
-| `src/tests/` | Exercise rules, use cases, adapter contracts and integration behavior | Production code and test helpers |
+| `src/tests/unit/` | Exercise one rule, mapper or use case with controlled dependencies | Production code and test helpers |
+| `src/tests/integration/` | Exercise components together and verify adapter contracts | Production code and test helpers |
 
 ### Ownership
 

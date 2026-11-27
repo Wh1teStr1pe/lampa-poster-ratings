@@ -1,305 +1,437 @@
 (() => {
-    'use strict';
+  // src/domain/value_objects/ratings.ts
+  var emptyRatings = { imdb: null, kp: null };
+  function score(raw) {
+    if (typeof raw !== "number" && typeof raw !== "string")
+      return null;
+    const text = String(raw).trim().replace(",", ".");
+    if (!/^\d+(?:\.\d+)?$/.test(text))
+      return null;
+    const value = Number(text);
+    return value >= 1 && value <= 10 ? value.toFixed(1) : null;
+  }
+  function mediaKey(type, raw) {
+    if (typeof raw !== "string" && typeof raw !== "number")
+      return null;
+    const id = String(raw);
+    return /^[1-9]\d*$/.test(id) ? { type, id } : null;
+  }
+  function cacheKey(media) {
+    return media.type + ":" + media.id;
+  }
 
-    const Lampa = window.Lampa;
-    if (!Lampa || window.lampaPosterRatingsLoaded) return;
-    window.lampaPosterRatingsLoaded = true;
-
-    const component = 'poster_ratings';
-    const selector = '.card:not(.card--collection)';
-    const week = 7 * 24 * 60 * 60 * 1000;
-    const retryDelay = 5 * 60 * 1000;
-    const badgeClass = 'lampa-poster-ratings';
-    const memory = new Map();
-    const jobs = new Map();
-    const visible = new Set();
-    const badges = new WeakMap();
-    let options;
-    let database;
+  // src/application/use_cases/poster_ratings.ts
+  var day = 86400000;
+  function createPosterRatings(repository, source, now) {
+    const memory = new Map;
+    const reads = new Map;
+    const jobs = new Map;
     let active = 0;
-    let frame = 0;
-    let started = false;
-
-    function rating(value) {
-        if (typeof value !== 'string' && typeof value !== 'number') return null;
-        if (!/^\d+(?:[.,]\d+)?$/.test(String(value).trim())) return null;
-        const number = Number(String(value).replace(',', '.'));
-        return number >= 1 && number <= 10 ? number.toFixed(1) : null;
+    let generation = 0;
+    let mutations = Promise.resolve();
+    function mutate(action) {
+      mutations = mutations.then(action).catch(() => {});
+      return mutations;
     }
-
-    function ratings(data) {
-        return { imdb: rating(data?.imdb_rating), kp: rating(data?.kp_rating) };
+    function remember(key, entry) {
+      memory.delete(key);
+      memory.set(key, entry);
+      const oldest = memory.keys().next();
+      if (memory.size > 1000 && !oldest.done)
+        memory.delete(oldest.value);
     }
-
-    function identity(data) {
-        if (!data || data.profile_path || data.known_for_department ||
-            data.episode_number != null ||
-            (data.media_type && !['movie', 'tv'].includes(data.media_type)) ||
-            (data.source && !['cub', 'tmdb'].includes(data.source))) return null;
-
-        const id = String(data.tmdb_id || data.id || '');
-        if (!/^[1-9]\d*$/.test(id)) return null;
-        const type = data.media_type || (data.first_air_date || data.original_name || data.name ? 'tv' : 'movie');
-        return { id, type, key: type + ':' + id };
+    function read(key) {
+      const hit = memory.get(key);
+      if (hit)
+        return Promise.resolve(hit);
+      const pending = reads.get(key);
+      if (pending)
+        return pending;
+      const version = generation;
+      const result = mutations.then(() => repository.read(key)).catch(() => null).then((entry) => {
+        if (version !== generation)
+          return null;
+        if (entry)
+          remember(key, entry);
+        reads.delete(key);
+        return entry;
+      });
+      reads.set(key, result);
+      return result;
     }
-
-    function openCache() {
-        return new Promise((resolve) => {
-            if (!window.indexedDB) return resolve(null);
-            const request = window.indexedDB.open('lampa-poster-ratings', 1);
-            request.onupgradeneeded = () => {
-                const store = request.result.createObjectStore('ratings');
-                store.createIndex('expires', 'expires');
-            };
-            request.onsuccess = () => {
-                const db = request.result;
-                db.onversionchange = () => db.close();
-                const index = db.transaction('ratings', 'readwrite').objectStore('ratings').index('expires');
-                const expired = index.openCursor(IDBKeyRange.upperBound(Date.now()));
-                expired.onsuccess = () => {
-                    const cursor = expired.result;
-                    if (cursor) {
-                        cursor.delete();
-                        cursor.continue();
-                    }
-                };
-                resolve(db);
-            };
-            request.onerror = request.onblocked = () => resolve(null);
-        }).catch(() => null);
-    }
-
-    async function readCache(key) {
-        const db = await (database ??= openCache());
-        if (!db) return null;
-        return new Promise((resolve) => {
-            const request = db.transaction('ratings').objectStore('ratings').get(key);
-            request.onsuccess = () => resolve(request.result?.expires > Date.now() ? request.result : null);
-            request.onerror = () => resolve(null);
-        }).catch(() => null);
-    }
-
-    async function saveCache(key, entry) {
-        const db = await (database ??= openCache());
-        if (!db) return;
-        try {
-            db.transaction('ratings', 'readwrite').objectStore('ratings').put(entry, key);
-        } catch {
-            // An unavailable database falls back to the in-memory cache.
+    async function run(key, job) {
+      const version = generation;
+      try {
+        const prior = await read(key);
+        if (!job.listeners.size || version !== generation)
+          return;
+        let entry = prior;
+        if (!entry || entry.expires <= now()) {
+          try {
+            const scores = await source.fetch(job.media);
+            entry = { ...scores, expires: now() + (scores.imdb && scores.kp ? 7 * day : day) };
+          } catch {
+            entry = { ...prior ?? emptyRatings, expires: now() + 300000 };
+          }
+          if (version !== generation)
+            return;
+          remember(key, entry);
+          const snapshot = entry;
+          mutate(() => repository.write(key, snapshot));
         }
-    }
-
-    function fetchRatings(item) {
-        const domain = Lampa.Manifest?.cub_domain;
-        const apiKey = Lampa.TMDB?.key?.();
-        if (!domain || !/^[a-z0-9]+(?:[.-][a-z0-9]+)+$/i.test(domain) || !apiKey) return Promise.resolve(null);
-
-        const url = 'https://tmdb.' + domain + '/3/' + item.type + '/' + item.id +
-            '?api_key=' + encodeURIComponent(apiKey);
-        return new Promise((resolve) => {
-            const request = new Lampa.Reguest();
-            const done = (value) => {
-                clearTimeout(timer);
-                resolve(value);
-            };
-            const timer = setTimeout(() => {
-                done(null);
-                request.clear?.();
-            }, 6000);
-            request.timeout?.(5000);
-            try {
-                request.native(url, (data) => {
-                    done(String(data?.id) === item.id ? ratings(data) : null);
-                }, () => done(null), null, { dataType: 'json' });
-            } catch {
-                done(null);
-            }
-        }).catch(() => null);
-    }
-
-    function cached(key) {
-        const entry = memory.get(key);
-        return entry?.expires > Date.now() ? entry : null;
-    }
-
-    function isVisible(card) {
-        if (!card.isConnected || !visible.has(card)) return false;
-        const activity = card.closest('.activity');
-        return !activity || activity.classList.contains('activity--active');
-    }
-
-    function needsRatings(card, item) {
-        if (!isVisible(card) || identity(card.card_data)?.key !== item.key) return false;
-        const direct = ratings(card.card_data);
-        return (options.imdb && !direct.imdb) || (options.kp && !direct.kp);
-    }
-
-    async function load(job) {
-        let entry = await readCache(job.item.key);
-        if (!entry && options.enrich &&
-            [...job.cards].some((card) => needsRatings(card, job.item))) {
-            const result = await fetchRatings(job.item);
-            entry = { ...(result || {}), expires: Date.now() + (result ? week : retryDelay) };
-            if (result) void saveCache(job.item.key, entry);
-        }
-        if (entry) {
-            memory.delete(job.item.key);
-            memory.set(job.item.key, entry);
-            if (memory.size > 1000) memory.delete(memory.keys().next().value);
-        }
-        jobs.delete(job.item.key);
+        for (const update of job.listeners)
+          update(entry);
+      } finally {
+        if (jobs.get(key) === job)
+          jobs.delete(key);
         active--;
-        for (const card of job.cards) {
-            if (isVisible(card)) render(card, false);
-        }
         pump();
+      }
     }
-
     function pump() {
-        if (!options.enrich) return;
-        for (const [key, job] of jobs) {
-            if (job.running) continue;
-            if (![...job.cards].some((card) => needsRatings(card, job.item))) {
-                jobs.delete(key);
-                continue;
-            }
-            if (active >= 2) continue;
-            job.running = true;
-            active++;
-            void load(job);
-        }
+      for (const [key, job] of jobs) {
+        if (active >= 2)
+          break;
+        if (job.running)
+          continue;
+        job.running = true;
+        active++;
+        run(key, job);
+      }
     }
-
-    function render(card, enqueue = true) {
-        const view = card.querySelector('.card__view');
-        if (!view) return;
-        const data = card.card_data;
-        const item = identity(data);
-        const direct = ratings(data);
-        const entry = item && cached(item.key);
-        const imdb = options.imdb && (direct.imdb || entry?.imdb);
-        const kp = options.kp && (direct.kp || entry?.kp);
-        const labels = data && card.matches(selector) && !data.profile_path &&
-            !data.known_for_department && (data.episode_number == null) &&
-            (!data.media_type || ['movie', 'tv'].includes(data.media_type))
-            ? [imdb && 'IMDb ' + imdb, kp && 'KP ' + kp].filter(Boolean)
-            : [];
-        let badge = badges.get(view);
-        if (labels.length) {
-            if (!badge) {
-                badge = document.createElement('span');
-                badge.className = badgeClass;
-                view.appendChild(badge);
-                badges.set(view, badge);
-            }
-            const label = labels.join(' · ');
-            if (badge.textContent !== label) badge.textContent = label;
-        } else if (badge) {
-            badge.remove();
-            badges.delete(view);
-        }
-        if (!enqueue || !item || !options.enrich || entry ||
-            !((options.imdb && !imdb) || (options.kp && !kp))) return;
-
-        if (!jobs.has(item.key)) jobs.set(item.key, { item, cards: new Set(), running: false });
-        jobs.get(item.key).cards.add(card);
-    }
-
-    function scheduleRender() {
-        if (frame) return;
-        frame = requestAnimationFrame(() => {
-            frame = 0;
-            for (const card of visible) {
-                if (!card.isConnected) visible.delete(card);
-                else if (isVisible(card)) render(card);
-            }
-            pump();
-        });
-    }
-
-    function refreshOptions() {
-        const enabled = (key) => {
-            const value = Lampa.Storage.field(component + '_' + key);
-            return value !== false && value !== 'false';
+    return {
+      peek(media) {
+        return memory.get(cacheKey(media)) ?? emptyRatings;
+      },
+      async cached(media) {
+        return await read(cacheKey(media)) ?? emptyRatings;
+      },
+      refresh(media, update) {
+        const key = cacheKey(media);
+        const job = jobs.get(key) ?? { media, listeners: new Set, running: false };
+        job.listeners.add(update);
+        jobs.set(key, job);
+        pump();
+        return () => {
+          job.listeners.delete(update);
+          if (!job.running && !job.listeners.size && jobs.get(key) === job)
+            jobs.delete(key);
         };
-        options = { imdb: enabled('imdb'), kp: enabled('kp'), enrich: enabled('enrich') };
-        if (!options.enrich || (!options.imdb && !options.kp)) {
-            for (const [key, job] of jobs) {
-                if (!job.running) jobs.delete(key);
-            }
-        }
-        scheduleRender();
-    }
+      },
+      clear() {
+        generation++;
+        for (const job of jobs.values())
+          job.listeners.clear();
+        jobs.clear();
+        reads.clear();
+        memory.clear();
+        return mutate(() => repository.clear());
+      }
+    };
+  }
 
-    function start() {
-        if (started) return;
-        started = true;
-        Lampa.SettingsApi.addComponent({
-            component,
-            name: 'Poster ratings',
-            icon: '<svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>',
+  // src/infrastructure/cub/ratings_source.ts
+  function cubRatings(domain, apiKey, createRequest) {
+    return {
+      async fetch(media) {
+        const host = domain();
+        const key = apiKey();
+        if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)+$/i.test(host) || !key)
+          throw new Error("CUB unavailable");
+        const url = "https://tmdb." + host + "/3/" + media.type + "/" + media.id + "?api_key=" + encodeURIComponent(key);
+        const request = createRequest();
+        return new Promise((resolve, reject) => {
+          const fail = () => {
+            clearTimeout(timer);
+            reject(new Error("CUB lookup failed"));
+          };
+          const timer = setTimeout(() => {
+            fail();
+            request.clear?.();
+          }, 6000);
+          try {
+            request.timeout?.(5000);
+            request.native(url, (raw) => {
+              clearTimeout(timer);
+              if (!raw || typeof raw !== "object" || !("id" in raw) || String(raw.id) !== media.id)
+                return fail();
+              resolve({ imdb: score("imdb_rating" in raw && raw.imdb_rating), kp: score("kp_rating" in raw && raw.kp_rating) });
+            }, fail, null, { dataType: "json" });
+          } catch {
+            fail();
+          }
         });
-        for (const [key, name] of [
-            ['imdb', 'Show IMDb'],
-            ['kp', 'Show Kinopoisk'],
-            ['enrich', 'Fetch missing ratings through CUB'],
-        ]) {
-            Lampa.SettingsApi.addParam({
-                component,
-                param: { name: component + '_' + key, type: 'trigger', default: true },
-                field: { name },
-                onChange: () => setTimeout(refreshOptions, 0),
-            });
-        }
-        refreshOptions();
+      }
+    };
+  }
 
-        const style = document.createElement('style');
-        style.textContent = '.' + badgeClass + '{position:absolute;z-index:2;top:.35em;right:.35em;' +
-            'padding:.25em .4em;background:#171717;color:#fff;border-radius:.25em;' +
-            'font-size:.85em;line-height:1.2;white-space:nowrap;pointer-events:none}';
-        document.head.appendChild(style);
-
-        const observer = new IntersectionObserver((entries) => {
-            for (const { target, isIntersecting } of entries) {
-                if (isIntersecting) visible.add(target);
-                else visible.delete(target);
-            }
-            scheduleRender();
-        });
-
-        function track(node, method) {
-            if (node.nodeType !== 1) return;
-            if (node.matches(selector)) method(node);
-            node.querySelectorAll(selector).forEach(method);
-        }
-
-        const observe = (card) => observer.observe(card);
-        const unobserve = (card) => {
-            if (card.isConnected) return;
-            observer.unobserve(card);
-            visible.delete(card);
+  // src/infrastructure/repositories/indexeddb_ratings.ts
+  function indexedDbRatings(factory) {
+    let connection;
+    function open() {
+      if (!factory)
+        return Promise.reject(new Error("IndexedDB unavailable"));
+      return connection ??= new Promise((resolve, reject) => {
+        const request = factory.open("lampa-poster-ratings", 1);
+        request.onupgradeneeded = () => {
+          request.result.createObjectStore("ratings").createIndex("expires", "expires");
         };
-        new MutationObserver((mutations) => {
-            for (const mutation of mutations) {
-                mutation.removedNodes.forEach((node) => track(node, unobserve));
-                mutation.addedNodes.forEach((node) => track(node, observe));
-            }
-        }).observe(document.body, { childList: true, subtree: true });
-
-        document.querySelectorAll(selector).forEach(observe);
-        Lampa.Listener.follow('activity', ({ type }) => {
-            if (type === 'start') scheduleRender();
-        });
-        document.addEventListener('visible', ({ target }) => {
-            if (target.matches?.(selector)) {
-                observer.observe(target);
-                if (visible.has(target)) scheduleRender();
-            }
-        }, true);
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => reject(new Error("IndexedDB blocked"));
+        request.onsuccess = () => {
+          const db = request.result;
+          db.onversionchange = () => {
+            db.close();
+            connection = undefined;
+          };
+          resolve(db);
+        };
+      }).catch((error) => {
+        connection = undefined;
+        throw error;
+      });
     }
+    async function change(action) {
+      const db = await open();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("ratings", "readwrite");
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+        action(tx.objectStore("ratings"));
+      });
+    }
+    return {
+      async read(key) {
+        const db = await open();
+        return new Promise((resolve, reject) => {
+          const request = db.transaction("ratings").objectStore("ratings").get(key);
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            const raw = request.result;
+            if (!raw || typeof raw !== "object" || !("expires" in raw) || typeof raw.expires !== "number" || !Number.isFinite(raw.expires))
+              return resolve(null);
+            resolve({ expires: raw.expires, imdb: score("imdb" in raw && raw.imdb), kp: score("kp" in raw && raw.kp) });
+          };
+        });
+      },
+      write: (key, entry) => change((store) => store.put(entry, key)),
+      clear: () => change((store) => store.clear())
+    };
+  }
 
-    if (window.appready) start();
-    else Lampa.Listener.follow('app', ({ type }) => {
-        if (type === 'ready') start();
+  // src/domain/services/select_ratings.ts
+  function selectRatings(card, cached, enabled) {
+    return {
+      imdb: enabled.imdb ? card.imdb ?? cached.imdb : null,
+      kp: enabled.kp ? card.kp ?? cached.kp : null
+    };
+  }
+
+  // src/presentation/lampa/badge.ts
+  var badgeStyle = ".has-poster-ratings > .card__vote{display:none!important}" + ".lampa-poster-ratings{position:absolute;z-index:2;top:.35em;right:.35em;padding:.25em .4em;" + "background:#171717;color:white;border-radius:.25em;font-size:.85em;line-height:1.2;white-space:nowrap;pointer-events:none}";
+  function drawBadge(view, ratings) {
+    const label = [ratings.imdb && "IMDb " + ratings.imdb, ratings.kp && "KP " + ratings.kp].filter(Boolean).join(" · ");
+    let badge = view.querySelector(":scope > .lampa-poster-ratings");
+    if (!label) {
+      badge?.remove();
+      if (view.classList.contains("has-poster-ratings"))
+        view.classList.remove("has-poster-ratings");
+      return;
+    }
+    if (!badge) {
+      badge = view.ownerDocument.createElement("span");
+      badge.className = "lampa-poster-ratings";
+      view.appendChild(badge);
+    }
+    if (badge.textContent !== label)
+      badge.textContent = label;
+    if (!view.classList.contains("has-poster-ratings"))
+      view.classList.add("has-poster-ratings");
+  }
+
+  // src/presentation/lampa/read_card.ts
+  function readCard(raw) {
+    if (!raw || typeof raw !== "object")
+      return null;
+    const data = raw;
+    if (data.profile_path || data.known_for_department || data.episode_number != null || data.media_type && data.media_type !== "movie" && data.media_type !== "tv")
+      return null;
+    const type = data.media_type === "tv" || !data.media_type && (data.original_name || data.first_air_date || data.name) ? "tv" : "movie";
+    const trusted = !data.source || data.source === "cub" || data.source === "tmdb";
+    return {
+      media: mediaKey(type, data.tmdb_id ?? (trusted ? data.id : null)),
+      direct: { imdb: score(data.imdb_rating), kp: score(data.kp_rating) }
+    };
+  }
+
+  // src/presentation/lampa/settings.ts
+  function settings(host, change, clear) {
+    const component = "poster_ratings";
+    host.SettingsApi.addComponent({
+      component,
+      name: "Poster ratings",
+      icon: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>'
     });
+    for (const [key, name] of [
+      ["imdb", "Show IMDb"],
+      ["kp", "Show Kinopoisk"],
+      ["enrich", "Fetch missing ratings through CUB"]
+    ]) {
+      host.SettingsApi.addParam({
+        component,
+        param: { name: component + "_" + key, type: "trigger", default: true },
+        field: { name },
+        onChange: () => setTimeout(change, 0)
+      });
+    }
+    host.SettingsApi.addParam({
+      component,
+      param: { name: component + "_clear", type: "button" },
+      field: { name: "Clear cached ratings" },
+      onChange: clear
+    });
+    const enabled = (key) => {
+      const value = host.Storage.field(component + "_" + key);
+      return value !== false && value !== "false";
+    };
+    return () => ({ imdb: enabled("imdb"), kp: enabled("kp"), enrich: enabled("enrich") });
+  }
+
+  // src/presentation/lampa/posters.ts
+  var selector = ".card:not(.card--collection)";
+  function present(host, service) {
+    const visible = new Set;
+    const bindings = new WeakMap;
+    const style = document.createElement("style");
+    style.textContent = badgeStyle;
+    document.head.appendChild(style);
+    const readOptions = settings(host, refresh, () => {
+      service.clear().then(() => {
+        for (const card of visible)
+          detach(card);
+        refresh();
+      });
+    });
+    function detach(card) {
+      bindings.get(card)?.dispose();
+      bindings.delete(card);
+    }
+    function update(card) {
+      const activity = card.closest(".activity");
+      const view = card.querySelector(".card__view");
+      if (!card.isConnected || !view || activity && !activity.classList.contains("activity--active")) {
+        detach(card);
+        return;
+      }
+      const data = readCard(card.card_data);
+      const options = readOptions();
+      const media = data?.media;
+      const direct = data?.direct ?? emptyRatings;
+      const signature = JSON.stringify([media && cacheKey(media), direct.imdb, direct.kp, options.imdb, options.kp, options.enrich]);
+      const old = bindings.get(card);
+      if (old?.signature === signature && old.view === view)
+        return;
+      detach(card);
+      let timer;
+      let cancel;
+      const binding = {
+        signature,
+        view,
+        dispose() {
+          clearTimeout(timer);
+          cancel?.();
+        }
+      };
+      bindings.set(card, binding);
+      const draw = (cached) => {
+        if (bindings.get(card) === binding && card.isConnected && card.querySelector(".card__view") === view) {
+          const current = readCard(card.card_data);
+          if (media && (!current?.media || cacheKey(current.media) !== cacheKey(media)))
+            return;
+          drawBadge(view, selectRatings(current?.direct ?? emptyRatings, cached, options));
+        }
+      };
+      draw(media ? service.peek(media) : emptyRatings);
+      if (!media || (!options.imdb || direct.imdb) && (!options.kp || direct.kp))
+        return;
+      service.cached(media).then(draw);
+      if (options.enrich)
+        timer = setTimeout(() => {
+          if (bindings.get(card) === binding && card.isConnected)
+            cancel = service.refresh(media, draw);
+        }, 300);
+    }
+    function refresh() {
+      for (const card of visible)
+        update(card);
+    }
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const card = entry.target;
+        if (entry.isIntersecting && card.isConnected) {
+          visible.add(card);
+          update(card);
+        } else {
+          visible.delete(card);
+          detach(card);
+        }
+      }
+    });
+    function track(node, action) {
+      if (!(node instanceof HTMLElement))
+        return;
+      if (node.matches(selector))
+        action(node);
+      node.querySelectorAll(selector).forEach(action);
+    }
+    const observe = (card) => observer.observe(card);
+    new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        mutation.addedNodes.forEach((node) => track(node, observe));
+        mutation.removedNodes.forEach((node) => track(node, (card) => {
+          if (card.isConnected)
+            return;
+          observer.unobserve(card);
+          visible.delete(card);
+          detach(card);
+        }));
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+    document.querySelectorAll(selector).forEach(observe);
+    for (const event of ["visible", "update"])
+      document.addEventListener(event, ({ target }) => {
+        if (target instanceof HTMLElement && target.matches(selector)) {
+          observe(target);
+          if (visible.has(target))
+            queueMicrotask(() => update(target));
+        }
+      }, true);
+    host.Listener.follow("activity", ({ type }) => {
+      if (type === "start" || type === "archive")
+        requestAnimationFrame(refresh);
+    });
+  }
+
+  // src/bootstrap.ts
+  function bootstrap(host) {
+    if (window.lampaPosterRatingsLoaded)
+      return;
+    window.lampaPosterRatingsLoaded = true;
+    const source = cubRatings(() => host.Manifest?.cub_domain ?? "", () => host.TMDB?.key?.() ?? "", () => new host.Reguest);
+    let factory;
+    try {
+      factory = window.indexedDB;
+    } catch {}
+    present(host, createPosterRatings(indexedDbRatings(factory), source, Date.now));
+  }
+  var host = window.Lampa;
+  if (host) {
+    if (window.appready)
+      bootstrap(host);
+    else
+      host.Listener.follow("app", ({ type }) => {
+        if (type === "ready")
+          bootstrap(host);
+      });
+  }
 })();

@@ -6,7 +6,7 @@ const allowed = {
   'application/ports': ['domain/', 'application/ports/'],
   'application/use_cases': ['domain/', 'application/ports/', 'application/use_cases/'],
   infrastructure: ['domain/', 'application/ports/', 'infrastructure/'],
-  presentation: ['domain/', 'application/ports/', 'application/use_cases/', 'presentation/'],
+  presentation: ['domain/', 'application/use_cases/', 'presentation/'],
 };
 
 const forbidden = Object.entries(allowed).map(([layer, targets]) => ({

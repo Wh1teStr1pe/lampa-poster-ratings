@@ -2,10 +2,16 @@
   "name": "lampa-poster-ratings",
   "private": true,
   "scripts": {
-    "check:architecture": "sh scripts/check-imports.sh"
+    "check:architecture": "sh scripts/check-imports.sh",
+    "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.json && tsc -p tsconfig.tests.json",
+    "test": "bun test src/tests",
+    "build": "bun build src/bootstrap.ts --target browser --format iife --outfile poster-ratings.js"
   },
   "devDependencies": {
+    "@types/node": "24",
     "dependency-cruiser": "18.9.0",
+    "fake-indexeddb": "6.2.8",
+    "happy-dom": "21.0.4",
     "typescript": "6"
   }
 }

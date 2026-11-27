@@ -7,3 +7,9 @@
 - Use Lampa's DOM and settings API for presentation and IndexedDB for persistent ratings.
 - Read the [layer guide](docs/architecture/guides/layers.md) before placing new code. Wire dependencies explicitly in `src/bootstrap.ts`.
 - Run the [architecture check](docs/architecture/guides/checks.md) when changing imports or boundaries. Use Conventional Commits.
+
+## Test-driven development
+
+- Use TDD for every feature and bug fix. First run a behavioral test and observe it fail for the intended reason. Implement the smallest change that passes, then refactor with the tests green.
+- Place isolated tests of rules and use cases in `src/tests/unit/`. Place tests that exercise collaborating production components or real adapter contracts in `src/tests/integration/`.
+- For a regression, reproduce the failure through the affected entry point. Run both suites before committing.

@@ -12,8 +12,10 @@ In **Settings → Poster ratings**, you can toggle IMDb, Kinopoisk and retrieval
 
 The plugin first reads ratings from the card. For visible CUB and TMDB cards on the active screen, it requests missing ratings through CUB. Duplicate cards share one request. Up to two requests run concurrently.
 
-The current standalone plugin caches successful responses, including empty results, in IndexedDB for seven days. A temporary error allows another attempt after five minutes.
+Complete results stay fresh for seven days. Missing or partial results become eligible for refresh after one day. A failed request preserves known scores and delays another attempt for five minutes. Refresh starts after a poster has been visible for 300 ms. Cached scores remain available while the plugin refreshes them. Settings include a cache reset.
 
 ## Development
+
+Install dependencies with `bun install --frozen-lockfile`. Run `bun run typecheck`, `bun test`, and `bun run build`. The build updates `poster-ratings.js`.
 
 See the [layer guide](docs/architecture/guides/layers.md) and the [import checks and setup instructions](docs/architecture/guides/checks.md).
