@@ -43,3 +43,30 @@ test('technology adapters cannot import each other in either direction', () => {
   assert.match(result.output, /boundary-infrastructure-cub/);
   assert.match(result.output, /boundary-infrastructure-repositories/);
 });
+
+test('an unregistered adapter cannot depend on a registered adapter', () => {
+  const result = checkImports({
+    'infrastructure/cub/response': 'export interface Response { id: number }',
+    'infrastructure/new_adapter/glue': "export type { Response } from '../cub/response';",
+  });
+  assert.ok(result.status !== null && result.status > 0, result.output);
+  assert.match(result.output, /unknown-importer/);
+});
+
+test('project directories containing node_modules in their names are still checked', () => {
+  const result = checkImports({
+    'infrastructure/cub/source': "export * from './my_node_modules/probe';",
+    'infrastructure/cub/my_node_modules/probe': "export * from '../../repositories/schema/v1';",
+    'infrastructure/repositories/schema/v1': 'export const version = 1;',
+  });
+  assert.ok(result.status !== null && result.status > 0, result.output);
+  assert.match(result.output, /boundary-infrastructure-cub/);
+});
+
+test('presentation cannot directly import a shared application DTO', () => {
+  const result = checkImports({
+    'application/dto/result': 'export interface Result { count: number }',
+    'presentation/lampa/probe': "export type { Result } from '../../application/dto/result';",
+  });
+  assert.match(result.output, /boundary-presentation/);
+});

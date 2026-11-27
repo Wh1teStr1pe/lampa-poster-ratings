@@ -11,6 +11,8 @@ const allowed = {
   presentation: ['domain/', 'application/use_cases/', 'presentation/'],
 };
 
+const knownSource = '^src/(?:' + Object.keys(allowed).map(layer => layer + '/').join('|') + '|tests/|bootstrap\\.ts$)';
+
 const forbidden = Object.entries(allowed).map(([layer, targets]) => ({
   name: 'boundary-' + layer.replaceAll('/', '-'),
   severity: 'error',
@@ -32,12 +34,18 @@ module.exports = {
       to: { dependencyTypes: ['core', 'npm', 'npm-dev', 'npm-optional', 'npm-peer', 'npm-bundled', 'npm-no-pkg'] },
     },
     {
+      name: 'unknown-importer',
+      severity: 'error',
+      from: { path: '^src/', pathNot: knownSource },
+      to: {},
+    },
+    {
       name: 'import-known-source-location',
       severity: 'error',
       from: {},
       to: {
         path: '^src/',
-        pathNot: '^src/(?:' + Object.keys(allowed).map(layer => layer + '/').join('|') + '|tests/|bootstrap\\.ts$)',
+        pathNot: knownSource,
       },
     },
     {
@@ -60,7 +68,7 @@ module.exports = {
     },
   ],
   options: {
-    doNotFollow: { path: 'node_modules' },
+    doNotFollow: { path: '(^|/)node_modules(/|$)' },
     tsPreCompilationDeps: true,
     ...(existsSync('tsconfig.json') && { tsConfig: { fileName: 'tsconfig.json' } }),
   },
