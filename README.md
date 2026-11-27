@@ -1,15 +1,19 @@
 # Lampa Poster Ratings
 
-Плагин для Lampa 3.x добавляет оценки IMDb и Кинопоиска на постеры фильмов и сериалов.
+A Lampa 3.x plugin that shows IMDb and Kinopoisk ratings on movie and series posters.
 
-## Установка
+## Installation
 
-Разместите `poster-ratings.js` по HTTPS и добавьте прямую ссылку на файл в разделе **Настройки → Расширения**. Перезапустите Лампу. Если раньше использовали krajcik Interface ratings, отключите его, чтобы на постерах остался один набор плашек.
+Host `poster-ratings.js` over HTTPS and add its direct URL in **Settings → Extensions**. Restart Lampa. If you previously used krajcik Interface Ratings, disable it to avoid duplicate badges.
 
-В разделе **Настройки → Оценки на постерах** можно отдельно выключить IMDb, Кинопоиск или загрузку недостающих оценок через CUB.
+In **Settings → Poster ratings**, you can toggle IMDb, Kinopoisk and retrieval of missing ratings through CUB independently.
 
-## Источники оценок
+## Data sources
 
-Плагин сначала берёт оценки из данных карточки Лампы. Недостающие оценки для карточек CUB и TMDB запрашиваются через CUB, когда постер виден на активном экране. На один фильм или сериал в очереди приходится одна задача, одновременно выполняются до двух запросов.
+The plugin first reads ratings from the card. For visible CUB and TMDB cards on the active screen, it requests missing ratings through CUB. Duplicate cards share one request. Up to two requests run concurrently.
 
-Успешные ответы, включая ответы без оценок, хранятся в IndexedDB семь дней. При временной ошибке повторный запрос для этой карточки возможен через пять минут. Если оценка недоступна, плашка с ней отсутствует.
+The current standalone plugin caches successful responses, including empty results, in IndexedDB for seven days. A temporary error allows another attempt after five minutes.
+
+## Development
+
+See the [layer guide](docs/architecture/guides/layers.md) and the [import checks and setup instructions](docs/architecture/guides/checks.md).

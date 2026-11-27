@@ -1,0 +1,11 @@
+{
+  "name": "lampa-poster-ratings",
+  "private": true,
+  "scripts": {
+    "check:architecture": "sh scripts/check-imports.sh"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "18.9.0",
+    "typescript": "6"
+  }
+}

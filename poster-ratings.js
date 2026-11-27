@@ -182,7 +182,7 @@
         const labels = data && card.matches(selector) && !data.profile_path &&
             !data.known_for_department && (data.episode_number == null) &&
             (!data.media_type || ['movie', 'tv'].includes(data.media_type))
-            ? [imdb && 'IMDb ' + imdb, kp && 'КП ' + kp].filter(Boolean)
+            ? [imdb && 'IMDb ' + imdb, kp && 'KP ' + kp].filter(Boolean)
             : [];
         let badge = badges.get(view);
         if (labels.length) {
@@ -236,13 +236,13 @@
         started = true;
         Lampa.SettingsApi.addComponent({
             component,
-            name: 'Оценки на постерах',
+            name: 'Poster ratings',
             icon: '<svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>',
         });
         for (const [key, name] of [
-            ['imdb', 'Показывать IMDb'],
-            ['kp', 'Показывать Кинопоиск'],
-            ['enrich', 'Загружать недостающие оценки через CUB'],
+            ['imdb', 'Show IMDb'],
+            ['kp', 'Show Kinopoisk'],
+            ['enrich', 'Fetch missing ratings through CUB'],
         ]) {
             Lampa.SettingsApi.addParam({
                 component,
