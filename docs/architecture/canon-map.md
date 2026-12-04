@@ -9,15 +9,15 @@ This plugin applies the architecture proposed for the reference project in its 1
 | D4 Generic `pkg` utilities | *Not applicable yet:* no domain-free code has two consumers | |
 | D5 Value objects | Score, MediaKey, Ratings, SourceSelection, Freshness, RetryWindow, RatingsPolicy | `src/domain/value_objects/` |
 | D5a Shared model crate | *Not applicable:* a single product consumes the model | |
-| D5b Entities and domain services | The `RatedTitle` entity, one per media key; stateless services for merging, lifetime and catalog identity | `src/domain/entities/`, `src/domain/services/`, ADR [0014](../adr/0014-rated-title-entity.md) |
-| D6 Requests, edit policy, ports | Ports are owned by the application. *Not applicable:* request enums and an edit policy; the only user mutation is cache reset | `src/application/ports/` |
+| D5b Entities and domain services | The `RatedTitle` entity, one per media key; its methods change only its own instance. Domain services are reserved for rules spanning several entities; there are none, so single-entity rules live in the entity and its value objects | `src/domain/entities/`, ADRs [0014](../adr/0014-rated-title-entity.md), [0020](../adr/0020-strict-ddd-roles.md) |
+| D6 Requests, edit policy, ports | Ports are owned by the application and grouped by kind like the adapters: `external`, `repositories`, `system`. *Not applicable:* request enums and an edit policy; the only user mutation is cache reset | `src/application/ports/`, ADR [0022](../adr/0022-ports-by-kind.md) |
 | D6a Edit service, session, undo | The title store is the single writer, and the cache epoch orders resets. *Not applicable:* undo | `src/application/session/` |
 | D7 Infrastructure adapters | CUB, IndexedDB and browser system adapters; no adapter imports another | `src/infrastructure/` |
 | D8 Presentation | Stricter than the canon: presentation sees only the import-free contract and never reads the domain | ADR [0015](../adr/0015-application-structure.md) |
-| D9 Bootstrap | `src/bootstrap.ts` is the only composition root; factories, no container | ADR [0006](../adr/0006-lampa-and-bootstrap.md) |
+| D9 Bootstrap | `composePosterRatings` builds the graph; `src/bootstrap.ts` only picks adapters. Factories, narrow roles, no container | ADRs [0006](../adr/0006-lampa-and-bootstrap.md), [0021](../adr/0021-composition-and-narrow-roles.md) |
 | D10 Dynamic dispatch | Dependencies are passed to `createX` factories as interfaces | |
 | D11 Serialization at the boundary | The domain has no storage format; `schema/ratings_v1.ts` encodes and decodes titles | `src/infrastructure/repositories/indexeddb/schema/` |
-| D12 Placement rules | [Layer guide](guides/layers.md#where-code-belongs) | |
+| D12 Placement rules | [Layer guide](guides/layers.md#where-code-belongs); use cases grouped by context in `use_cases/<context>/` and returning response models | ADR [0020](../adr/0020-strict-ddd-roles.md) |
 | D13 Limits and constants | Each limit lives with its owner | ADR [0017](../adr/0017-constants-and-policies.md) |
 | D14 Errors | `RatingsSourceError` and `RatingsStorageError` with `kind` and `code()` | ADR [0016](../adr/0016-typed-errors-and-diagnostics.md) |
 | D15 Logging | Only use cases and the title store report recovered failures through the `Diagnostics` port | ADR [0016](../adr/0016-typed-errors-and-diagnostics.md) |

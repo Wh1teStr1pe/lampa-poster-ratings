@@ -1,4 +1,4 @@
-import { RatingsSourceError, type RatingsSource } from '../../application/ports/ratings_source';
+import { RatingsSourceError, type RatingsSource } from '../../../application/ports/external/ratings_source';
 import { cubDetailUrl, isCubHost, tmdbLanguage } from './cub_detail_url';
 import { requestJson, type CubRequest } from './cub_request';
 import { cubSources, decodeCubTitle } from './cub_title_payload';

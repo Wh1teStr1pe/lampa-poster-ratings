@@ -1,8 +1,8 @@
 import { RatedTitle } from '../../domain/entities/rated_title';
 import { mediaKeyId, type MediaKey } from '../../domain/value_objects/media_key';
-import type { Cancel } from '../ports/cancel';
-import { diagnosticFor, type Diagnostics } from '../ports/diagnostics';
-import type { RatedTitleRepository, TitleReadResult } from '../ports/title_repository';
+import type { Cancel } from '../ports/system/cancel';
+import { diagnosticFor, type Diagnostics } from '../ports/system/diagnostics';
+import type { RatedTitleRepository, TitleReadResult } from '../ports/repositories/title_repository';
 import type { EpochTickets } from './cache_epoch';
 import type { PersistenceOrder } from './persistence_order';
 import type { TitleMemory } from './title_memory';

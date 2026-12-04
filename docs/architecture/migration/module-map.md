@@ -6,22 +6,22 @@ Use this index to find the owner before changing code. Paths are relative to `sr
 |---|---|
 | Composition root and host start | `bootstrap.ts` |
 | Scores, sources, ratings, media keys, selection | `domain/value_objects/score.ts`, `rating_source.ts`, `ratings.ts`, `media_key.ts`, `source_selection.ts` |
-| Freshness, retry window and their durations | `domain/value_objects/lifetime.ts`, `ratings_policy.ts`, `domain/services/lifetime_policy.ts` |
-| Merging card and lookup scores | `domain/services/ratings_merge.ts` |
-| Which card ID is a TMDB ID | `domain/services/catalog_identity.ts` |
+| Card observations | `domain/value_objects/card_observation.ts` |
+| Freshness, retry window and their durations | `domain/value_objects/lifetime.ts`, `ratings_policy.ts` |
 | A title's ratings and their transitions | `domain/entities/rated_title.ts` |
-| Ports and their errors | `application/ports/ratings_source.ts`, `title_repository.ts`, `clock.ts`, `scheduler.ts`, `diagnostics.ts` |
-| Memory, ordered storage, request sharing, reset epoch, view delivery | `application/session/title_store.ts`, `refresh_queue.ts`, `cache_epoch.ts`, `listener_delivery.ts` |
-| Scenarios | `application/use_cases/show_poster_ratings.ts`, `observe_card.ts`, `refresh_title_ratings.ts`, `clear_ratings_cache.ts`, `track_poster_ratings.ts` |
-| Shared query | `application/dto/poster_query.ts` |
+| Ports by kind and their errors | `application/ports/external/ratings_source.ts`, `repositories/title_repository.ts`, `system/{clock,scheduler,diagnostics,cancel}.ts`, `port_error.ts` |
+| Memory, unreadable marks, write order, title store, request sharing, reset epoch, view delivery | `application/session/title_memory.ts`, `unreadable_titles.ts`, `persistence_order.ts`, `title_store.ts`, `refresh_queue.ts`, `cache_epoch.ts`, `listener_delivery.ts` |
+| Scenarios | `application/use_cases/ratings/show_poster_ratings.ts`, `observe_card.ts`, `refresh_title_ratings.ts`, `clear_ratings_cache.ts`, `track_poster_ratings.ts` |
+| Shared request and response models | `application/dto/poster_query.ts`, `title_ratings.ts` |
 | Public contract and its implementation | `application/contracts/poster_ratings.ts`, `application/facade/poster_ratings_service.ts`, `application/mappers/*` |
-| CUB transport and decoding | `infrastructure/cub/ratings_source.ts`, `cub_title_payload.ts` |
-| IndexedDB transactions and stored record v1 | `infrastructure/repositories/indexeddb/indexeddb_title_repository.ts`, `schema/ratings_v1.ts` |
+| Object graph | `application/composition/compose_poster_ratings.ts` |
+| CUB query, transport and decoding | `infrastructure/external/cub/cub_detail_url.ts`, `cub_request.ts`, `cub_title_payload.ts`, `ratings_source.ts` |
+| IndexedDB connection, eviction and stored record v1 | `infrastructure/repositories/indexeddb/indexeddb_connection.ts`, `stored_titles_limit.ts`, `indexeddb_title_repository.ts`, `schema/ratings_v1.ts` |
 | Browser clock, timers and console | `infrastructure/system/*` |
-| Lampa globals, events, card payloads, view locations and visibility | `presentation/lampa/host/*` |
-| Badge and detail view models, DOM drawing, styles | `presentation/lampa/presenters/*`, `presentation/lampa/views/*` |
+| Lampa globals, readiness, CUB settings, events, markup, cards and visibility | `presentation/lampa/host/*` |
+| Badge and detail view models, DOM drawing, styles, plugin markers | `presentation/lampa/presenters/*`, `presentation/lampa/views/*` |
 | Settings screen | `presentation/lampa/settings/settings_screen.ts` |
 | Binding cards to the service | `presentation/lampa/controllers/poster_controller.ts` |
-| Executable specifications and shared fakes | `tests/unit/`, `tests/integration/`, `tests/support/`, browser HTML in `tests/integration/fixtures/` |
+| Executable specifications and shared fakes | `tests/unit/{domain,application,presentation}/`, `tests/integration/` (with `application/` for the composed graph), `tests/support/`, browser HTML in `tests/integration/fixtures/` |
 
-The move to this structure kept the database name, version, store, keys and fields, and the settings keys.
+The moves to this structure kept the database name, version, store, keys and fields, and the settings keys.

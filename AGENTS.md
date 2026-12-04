@@ -9,7 +9,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the a
 - Use Lampa's DOM and settings API for presentation and IndexedDB for persistent ratings.
 - Record changes to architectural boundaries in an ADR and update the relevant guide, import rules and tests.
 - Presentation may depend on its own layer and `application/contracts/` only. Domain rules belong in the domain; scenarios belong in use cases.
-- Read the [layer guide](docs/architecture/guides/layers.md) before placing new code. Wire dependencies explicitly in `src/bootstrap.ts`.
+- Read the [layer guide](docs/architecture/guides/layers.md) before placing new code. Wire use cases in `application/composition/` and pick adapters in `src/bootstrap.ts`.
 - Follow the [type ownership rules](docs/architecture/guides/layers.md#where-code-belongs) for use-case DTOs, port contracts, external payloads and versioned storage schemas.
 - Run the [architecture check](docs/architecture/guides/checks.md) when changing imports or boundaries. Use Conventional Commits.
 - Include an [architecture audit](docs/architecture/guides/checks.md#architecture-audit) in every code review, including follow-up reviews after fixes. Report its findings alongside the behavioral test results.
@@ -24,10 +24,13 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the a
 6. A failure crossing a port is typed and has a `code()`.
 7. A recovered failure is reported once, where it is handled.
 
-Do not name modules `common`, `helpers` or `utils`, raise an architecture threshold, call `Date.now()` or timers in domain or application code, or write a rated title anywhere but the title store.
+Do not name modules `common`, `helpers` or `utils`, raise an architecture threshold, use time, timers, logging or browser globals in domain or application code, return an entity from a use case, add a domain service for a single entity, or write a rated title anywhere but the title store.
 
 ## Test-driven development
 
 - Use TDD for every feature and bug fix. First run a behavioral test and observe it fail for the intended reason. Implement the smallest change that passes, then refactor with the tests green.
+- For a bug fix, first write a test that reproduces the bug as the user sees it. For a feature, first write tests for the requested behavior.
+- If no honest test is possible, say so in the report and the commit. Do not write a weak test that would pass without the change.
+- In the commit message of a feature or fix, state how the test failed before the change (`Red before: ...`) and that it passes after.
 - Place isolated tests of rules and use cases in `src/tests/unit/`. Place tests that exercise collaborating production components or real adapter contracts in `src/tests/integration/`.
 - For a regression, reproduce the failure through the affected entry point. Run both suites before committing.

@@ -1,4 +1,4 @@
-import type { Scheduler } from '../../application/ports/scheduler';
+import type { Scheduler } from '../../application/ports/system/scheduler';
 
 // A scheduler on a manual clock: delayed work runs only when the test advances time past its delay.
 export function manualScheduler() {

@@ -1,4 +1,4 @@
-import { PortError } from './port_error';
+import { PortError } from '../port_error';
 
 export interface DiagnosticEvent {
   // A stable machine-readable code, for example "ratings_storage.timeout".

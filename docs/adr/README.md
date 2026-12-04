@@ -17,9 +17,12 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0011 · Check imports at commit time](0011-executable-checks.md) | D23, D26 | Accepted; amended by 0019 |
 | [0012 · Preserve installed data across module changes](0012-compatible-migration.md) | D24 | Accepted |
 | [0013 · Keep architecture and contributor instructions in the repository](0013-documentation-ownership.md) | D1, D28 | Accepted |
-| [0014 · Model a rated title as an entity](0014-rated-title-entity.md) | D5, D5b | Accepted |
+| [0014 · Model a rated title as an entity](0014-rated-title-entity.md) | D5, D5b | Accepted; transition style superseded by 0020 |
 | [0015 · Structure the application around scenarios and a public contract](0015-application-structure.md) | D6, D8, D12 | Accepted |
 | [0016 · Type failures at ports and report them once](0016-typed-errors-and-diagnostics.md) | D14, D15 | Accepted |
 | [0017 · Keep each limit with its owner](0017-constants-and-policies.md) | D13 | Accepted |
 | [0018 · Run the view lifecycle in the application](0018-clock-scheduler-lifecycle.md) | D10, D20 | Accepted |
 | [0019 · Check the full layer matrix and module size](0019-architecture-checks.md) | D23, D26, D27 | Accepted |
+| [0020 · Apply the DDD roles strictly](0020-strict-ddd-roles.md) | D5b, D12 | Accepted |
+| [0021 · Compose once and give each collaborator a narrow role](0021-composition-and-narrow-roles.md) | D9, D25 | Accepted |
+| [0022 · Group ports and adapters by kind and keep the core pure](0022-ports-by-kind.md) | D6, D7, D14 | Accepted |

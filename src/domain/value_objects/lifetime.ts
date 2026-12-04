@@ -19,6 +19,6 @@ export interface RetryWindow {
   readonly notBefore: number;
 }
 
-export function blocks(window: RetryWindow | null, now: number): boolean {
-  return window !== null && window.notBefore > now;
+export function blocks(retry: RetryWindow | null, now: number): boolean {
+  return retry !== null && retry.notBefore > now;
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { MediaKey } from '../../domain/value_objects/media_key';
-import { cubRatings, type CubRequest } from '../../infrastructure/cub/ratings_source';
+import { cubRatings, type CubRequest } from '../../infrastructure/external/cub/ratings_source';
 
 const connection = (createRequest: () => CubRequest) =>
   ({ domain: () => 'cub.example', apiKey: () => 'test', language: () => 'ru', createRequest });

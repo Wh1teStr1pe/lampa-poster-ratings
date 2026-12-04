@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RatingsSourceError } from '../../../application/ports/ratings_source';
-import { RatingsStorageError } from '../../../application/ports/title_repository';
+import { RatingsSourceError } from '../../../application/ports/external/ratings_source';
+import { RatingsStorageError } from '../../../application/ports/repositories/title_repository';
 import type { TitleRatings } from '../../../application/dto/title_ratings';
 import { memoryCapacity } from '../../../application/session/title_memory';
 import { RatedTitle } from '../../../domain/entities/rated_title';

@@ -1,4 +1,4 @@
-import type { Scheduler } from '../../application/ports/scheduler';
+import type { Scheduler } from '../../application/ports/system/scheduler';
 
 export const browserScheduler: Scheduler = {
   after(ms, run) {

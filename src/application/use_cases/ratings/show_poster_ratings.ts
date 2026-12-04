@@ -1,6 +1,6 @@
-import type { PosterQuery } from '../dto/poster_query';
-import { titleRatingsOf, type TitleRatings } from '../dto/title_ratings';
-import type { TitleLookup } from '../session/title_store';
+import type { PosterQuery } from '../../dto/poster_query';
+import { titleRatingsOf, type TitleRatings } from '../../dto/title_ratings';
+import type { TitleLookup } from '../../session/title_store';
 
 // The ratings a view can draw at once, from memory only.
 export type ShowPosterRatings = (query: PosterQuery) => TitleRatings;

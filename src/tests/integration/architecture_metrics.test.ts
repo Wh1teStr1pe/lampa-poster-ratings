@@ -59,3 +59,23 @@ test('entity methods change their own instance instead of returning a new one', 
   }
   assert.deepEqual(copies, []);
 });
+
+// Time, timers, randomness, logging and browser globals reach the core only through ports.
+const forbiddenInCore = ['Date', 'setTimeout', 'setInterval', 'clearTimeout', 'queueMicrotask', 'requestAnimationFrame',
+  'Math.random', 'console', 'window', 'document', 'globalThis', 'indexedDB', 'fetch', 'XMLHttpRequest', 'localStorage'];
+
+test('domain and application code reach time, logging and the browser only through ports', () => {
+  const found: string[] = [];
+  for (const file of production.filter(path => /^src\/(?:domain|application)\//.test(relative(root, path)))) {
+    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    const visit = (node: ts.Node): void => {
+      const declares = 'name' in node.parent && (node.parent as { name?: ts.Node }).name === node;
+      const text = ts.isIdentifier(node) && !declares && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) ? node.text
+        : ts.isPropertyAccessExpression(node) ? node.getText(source) : null;
+      if (text && forbiddenInCore.includes(text)) found.push(relative(root, file) + ': ' + text);
+      node.forEachChild(visit);
+    };
+    source.forEachChild(visit);
+  }
+  assert.deepEqual(found, []);
+});

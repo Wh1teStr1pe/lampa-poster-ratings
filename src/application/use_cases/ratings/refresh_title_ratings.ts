@@ -1,15 +1,15 @@
-import { RatedTitle } from '../../domain/entities/rated_title';
-import type { MediaKey } from '../../domain/value_objects/media_key';
-import type { Ratings } from '../../domain/value_objects/ratings';
-import type { RatingsPolicy } from '../../domain/value_objects/ratings_policy';
-import { titleRatingsOf, type TitleRatings } from '../dto/title_ratings';
-import type { Cancel } from '../ports/cancel';
-import type { Clock } from '../ports/clock';
-import { diagnosticFor, type Diagnostics } from '../ports/diagnostics';
-import type { RatingsSource } from '../ports/ratings_source';
-import type { EpochTickets } from '../session/cache_epoch';
-import type { Listener, RefreshSubscriptions } from '../session/refresh_queue';
-import type { TitleRecords } from '../session/title_store';
+import { RatedTitle } from '../../../domain/entities/rated_title';
+import type { MediaKey } from '../../../domain/value_objects/media_key';
+import type { Ratings } from '../../../domain/value_objects/ratings';
+import type { RatingsPolicy } from '../../../domain/value_objects/ratings_policy';
+import { titleRatingsOf, type TitleRatings } from '../../dto/title_ratings';
+import type { Cancel } from '../../ports/system/cancel';
+import type { Clock } from '../../ports/system/clock';
+import { diagnosticFor, type Diagnostics } from '../../ports/system/diagnostics';
+import type { RatingsSource } from '../../ports/external/ratings_source';
+import type { EpochTickets } from '../../session/cache_epoch';
+import type { Listener, RefreshSubscriptions } from '../../session/refresh_queue';
+import type { TitleRecords } from '../../session/title_store';
 
 // Looks a title up when its ratings are due, and delivers the resulting ratings.
 export type RefreshTitleRatings = (media: MediaKey, listener: Listener<TitleRatings>) => Cancel;

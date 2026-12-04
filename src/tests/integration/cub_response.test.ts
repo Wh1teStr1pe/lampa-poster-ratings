@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cubRatings, type CubRequest } from '../../infrastructure/cub/ratings_source';
+import { cubRatings, type CubRequest } from '../../infrastructure/external/cub/ratings_source';
 
 const cubRatingsOf = (domain: () => string, apiKey: () => string, language: () => unknown, createRequest: () => CubRequest) =>
   cubRatings({ domain, apiKey, language, createRequest });

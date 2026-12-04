@@ -1,5 +1,5 @@
 import { mediaKeyId, type MediaKey } from '../../domain/value_objects/media_key';
-import type { Cancel } from '../ports/cancel';
+import type { Cancel } from '../ports/system/cancel';
 import type { EpochTickets } from './cache_epoch';
 import { deliver } from './listener_delivery';
 

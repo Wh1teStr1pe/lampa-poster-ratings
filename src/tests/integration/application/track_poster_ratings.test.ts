@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { CardRatingsInput, DisplayPreferences, DisplayedRatings, PosterRatingsService } from '../../../application/contracts/poster_ratings';
-import { visibilityDelayMs } from '../../../application/use_cases/track_poster_ratings';
+import { visibilityDelayMs } from '../../../application/use_cases/ratings/track_poster_ratings';
 import { createCore } from '../../support/core';
 import { entryRepository, memoryRepository } from '../../support/entry_repository';
 import { manualScheduler, settle } from '../../support/manual_scheduler';

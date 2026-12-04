@@ -1,5 +1,5 @@
 import { composePosterRatings } from './application/composition/compose_poster_ratings';
-import { cubRatings } from './infrastructure/cub/ratings_source';
+import { cubRatings } from './infrastructure/external/cub/ratings_source';
 import { indexedDbTitleRepository } from './infrastructure/repositories/indexeddb/indexeddb_title_repository';
 import { browserScheduler } from './infrastructure/system/browser_scheduler';
 import { consoleDiagnostics } from './infrastructure/system/console_diagnostics';

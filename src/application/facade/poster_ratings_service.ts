@@ -1,8 +1,8 @@
 import type { PosterRatingsService } from '../contracts/poster_ratings';
 import { toDisplayedRatings } from '../mappers/displayed_ratings_mapper';
 import { querySignature, toPosterQuery } from '../mappers/poster_query_mapper';
-import type { ClearRatingsCache } from '../use_cases/clear_ratings_cache';
-import type { TrackPosterRatings } from '../use_cases/track_poster_ratings';
+import type { ClearRatingsCache } from '../use_cases/ratings/clear_ratings_cache';
+import type { TrackPosterRatings } from '../use_cases/ratings/track_poster_ratings';
 
 export interface FacadeOptions {
   // Catalogs whose own IDs are TMDB IDs.

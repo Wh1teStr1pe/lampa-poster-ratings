@@ -34,13 +34,13 @@ test('two use cases can import a shared application DTO', () => {
 
 test('technology adapters cannot import each other in either direction', () => {
   const result = checkImports({
-    'infrastructure/cub/response': 'export interface Response { id: number }',
+    'infrastructure/external/cub/response': 'export interface Response { id: number }',
     'infrastructure/repositories/indexeddb/schema/v1': 'export interface Stored { id: string }',
-    'infrastructure/cub/probe': "export type { Stored } from '../repositories/indexeddb/schema/v1';",
-    'infrastructure/repositories/indexeddb/probe': "export type { Response } from '../../cub/response';",
+    'infrastructure/external/cub/probe': "export type { Stored } from '../../repositories/indexeddb/schema/v1';",
+    'infrastructure/repositories/indexeddb/probe': "export type { Response } from '../../external/cub/response';",
   });
   assert.ok(result.status !== null && result.status > 0, result.output);
-  assert.match(result.output, /boundary-infrastructure-cub/);
+  assert.match(result.output, /boundary-infrastructure-external-cub/);
   assert.match(result.output, /boundary-infrastructure-repositories/);
 });
 
@@ -54,22 +54,22 @@ test('another storage adapter cannot import the IndexedDB storage schema', () =>
 
 test('an unregistered adapter cannot depend on a registered adapter', () => {
   const result = checkImports({
-    'infrastructure/cub/response': 'export interface Response { id: number }',
-    'infrastructure/new_adapter/glue': "export type { Response } from '../cub/response';",
+    'infrastructure/external/cub/response': 'export interface Response { id: number }',
+    'infrastructure/new_adapter/glue': "export type { Response } from '../external/cub/response';",
   });
   assert.ok(result.status !== null && result.status > 0, result.output);
-  assert.match(result.output, /unknown-importer: src\/infrastructure\/new_adapter\/glue.ts → src\/infrastructure\/cub\/response.ts/);
+  assert.match(result.output, /unknown-importer: src\/infrastructure\/new_adapter\/glue.ts → src\/infrastructure\/external\/cub\/response.ts/);
   assert.doesNotMatch(result.output, /resolve-imports/);
 });
 
 test('project directories containing node_modules in their names are still checked', () => {
   const result = checkImports({
-    'infrastructure/cub/source': "export * from './my_node_modules/probe';",
-    'infrastructure/cub/my_node_modules/probe': "export * from '../../repositories/indexeddb/schema/v1';",
+    'infrastructure/external/cub/source': "export * from './my_node_modules/probe';",
+    'infrastructure/external/cub/my_node_modules/probe': "export * from '../../../repositories/indexeddb/schema/v1';",
     'infrastructure/repositories/indexeddb/schema/v1': 'export const version = 1;',
   });
   assert.ok(result.status !== null && result.status > 0, result.output);
-  assert.match(result.output, /boundary-infrastructure-cub/);
+  assert.match(result.output, /boundary-infrastructure-external-cub/);
 });
 
 test('presentation cannot directly import a shared application DTO', () => {
@@ -129,9 +129,9 @@ test('views draw view models and cannot read the contract, and the host cannot r
 
 test('session state cannot depend on use cases, and ports cannot depend on sessions', () => {
   const result = checkImports({
-    'application/use_cases/show': 'export const show = 1;',
-    'application/session/store': "export { show } from '../use_cases/show';",
-    'application/ports/clock': "export * from '../session/store';",
+    'application/use_cases/ratings/show': 'export const show = 1;',
+    'application/session/store': "export { show } from '../use_cases/ratings/show';",
+    'application/ports/system/clock': "export * from '../../session/store';",
   });
   assert.match(result.output, /boundary-application-session/);
   assert.match(result.output, /boundary-application-ports/);
@@ -148,8 +148,8 @@ test('placement rules include isolated modules without imports or importers', ()
 
 test('bootstrap wires registered production modules and rejects unregistered local helpers', () => {
   const modules = {
-    'infrastructure/cub/source': 'export const source = 1;',
-    bootstrap: "export { source } from './infrastructure/cub/source';",
+    'infrastructure/external/cub/source': 'export const source = 1;',
+    bootstrap: "export { source } from './infrastructure/external/cub/source';",
   };
   assert.equal(checkImports(modules).status, 0);
   const result = checkImports({
@@ -190,10 +190,10 @@ test('production modules cannot be named common, helpers or utils', () => {
 
 test('use cases cannot write rated titles past the title store', () => {
   const result = checkImports({
-    'application/ports/title_repository': 'export interface RatedTitleRepository { clear(): Promise<void> }',
-    'application/session/title_store': "export type { RatedTitleRepository } from '../ports/title_repository';",
-    'application/use_cases/bypass': "export type { RatedTitleRepository } from '../ports/title_repository';",
+    'application/ports/repositories/title_repository': 'export interface RatedTitleRepository { clear(): Promise<void> }',
+    'application/session/title_store': "export type { RatedTitleRepository } from '../ports/repositories/title_repository';",
+    'application/use_cases/ratings/bypass': "export type { RatedTitleRepository } from '../../ports/repositories/title_repository';",
   });
-  assert.match(result.output, /repository-only-through-title-store: src\/application\/use_cases\/bypass.ts/);
+  assert.match(result.output, /repository-only-through-title-store: src\/application\/use_cases\/ratings\/bypass.ts/);
   assert.doesNotMatch(result.output, /title_store.ts →/);
 });

@@ -1,7 +1,7 @@
-import type { MediaKey } from '../../domain/value_objects/media_key';
-import type { RatingSource } from '../../domain/value_objects/rating_source';
-import type { Ratings } from '../../domain/value_objects/ratings';
-import { PortError } from './port_error';
+import type { MediaKey } from '../../../domain/value_objects/media_key';
+import type { RatingSource } from '../../../domain/value_objects/rating_source';
+import type { Ratings } from '../../../domain/value_objects/ratings';
+import { PortError } from '../port_error';
 
 export type RatingsSourceErrorKind = 'not_configured' | 'timeout' | 'transport' | 'mismatch' | 'malformed';
 

@@ -1,4 +1,4 @@
-import type { MediaKey } from '../../domain/value_objects/media_key';
+import type { MediaKey } from '../../../domain/value_objects/media_key';
 
 // CUB adds IMDb and Kinopoisk scores to the TMDB detail query that Lampa itself sends.
 // Other query shapes are usually redirected to plain TMDB, which has no such scores.

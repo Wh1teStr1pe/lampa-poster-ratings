@@ -1,6 +1,6 @@
 # 0014. Model a rated title as an entity
 
-Status: Accepted
+Status: Accepted, transition style superseded by [0020](0020-strict-ddd-roles.md)
 Date: 2026-12-04
 
 ## Context

@@ -1,4 +1,4 @@
-import { RatingsStorageError, type RatedTitleRepository } from '../../application/ports/title_repository';
+import { RatingsStorageError, type RatedTitleRepository } from '../../application/ports/repositories/title_repository';
 import { mediaKeyId } from '../../domain/value_objects/media_key';
 import { flatten, titleFrom, type FlatEntry } from './builders';
 

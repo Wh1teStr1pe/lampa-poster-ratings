@@ -1,4 +1,4 @@
-import { RatingsStorageError } from '../../../application/ports/title_repository';
+import { RatingsStorageError } from '../../../application/ports/repositories/title_repository';
 import { createVersionOne, databaseName, databaseVersion, ratingsStore } from './schema/ratings_v1';
 
 export const storageBudgetMs = 500;

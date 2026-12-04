@@ -20,7 +20,7 @@ const allowed = {
   'application/facade': [contracts, 'application/mappers/', 'application/dto/', 'application/use_cases/', 'application/facade/'],
   'application/composition': ['domain/value_objects/', contracts, 'application/facade/', 'application/dto/', 'application/ports/', 'application/session/', 'application/use_cases/', 'application/composition/'],
   'application/contracts': [],
-  'infrastructure/cub': ['domain/value_objects/', 'application/ports/', 'infrastructure/cub/'],
+  'infrastructure/external/cub': ['domain/value_objects/', 'application/ports/', 'infrastructure/external/cub/'],
   'infrastructure/repositories/indexeddb': ['domain/value_objects/', 'domain/entities/', 'application/ports/', 'infrastructure/repositories/indexeddb/'],
   'infrastructure/system': ['application/ports/', 'infrastructure/system/'],
   'presentation/lampa/host': [contracts, host],
@@ -58,7 +58,7 @@ module.exports = {
       name: 'repository-only-through-title-store',
       severity: 'error',
       from: { path: '^src/application/', pathNot: '^src/application/(?:session/title_store|ports/|composition/)' },
-      to: { path: '^src/application/ports/title_repository' },
+      to: { path: '^src/application/ports/repositories/' },
     },
     {
       // Name a module after its responsibility, not after its kind.

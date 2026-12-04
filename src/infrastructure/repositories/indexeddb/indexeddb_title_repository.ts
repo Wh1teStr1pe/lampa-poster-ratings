@@ -1,4 +1,4 @@
-import type { RatedTitleRepository } from '../../../application/ports/title_repository';
+import type { RatedTitleRepository } from '../../../application/ports/repositories/title_repository';
 import { RatedTitle } from '../../../domain/entities/rated_title';
 import { indexedDbConnection } from './indexeddb_connection';
 import { decodeTitle, encodeTitle, storageKey } from './schema/ratings_v1';

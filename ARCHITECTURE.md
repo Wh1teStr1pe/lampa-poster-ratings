@@ -15,6 +15,7 @@ The plugin shows IMDb and Kinopoisk ratings on Lampa posters and detail pages. I
 
 ```text
 presentation   ─► application/contracts ◄─ application/facade ─► use_cases ─► session ─► ports ─► domain
+composition    ─► facade, use_cases, session, ports
 infrastructure ─► application/ports ─► domain
 domain:           entities ─► services ─► value_objects
 bootstrap      ─► every production layer
@@ -22,40 +23,41 @@ bootstrap      ─► every production layer
 
 ```text
 src/
-  bootstrap.ts                            composition root: builds the object graph, installs the UI
+  bootstrap.ts                            composition root: picks adapters, starts the UI
   domain/
-    value_objects/                        Score, MediaKey, Ratings, SourceSelection, lifetime, RatingsPolicy
-    services/                             ratings merge, lifetime policy, catalog identity
-    entities/                             RatedTitle: one title's ratings and their state transitions
+    value_objects/                        Score, MediaKey, Ratings, CardObservation, SourceSelection, lifetime, RatingsPolicy
+    services/                             rules spanning several entities (none yet)
+    entities/                             RatedTitle: one title's ratings; methods change the title itself
   application/
     contracts/                            the public, import-free contract that presentation uses
     facade/                               implements the contract on top of the use cases
-    mappers/                              contract shapes to and from domain values
-    dto/                                  PosterQuery, shared by several use cases
-    use_cases/                            show, observe, refresh, clear and track
-    session/                              title store, refresh queue and cache epoch
-    ports/                                RatingsSource, RatedTitleRepository, Clock, Scheduler, Diagnostics
+    mappers/                              contract shapes to and from application models
+    dto/                                  PosterQuery request and TitleRatings response models
+    use_cases/ratings/                    show, observe, refresh, clear and track
+    session/                              title memory, unreadable marks, write order, title store, refresh queue, epoch
+    ports/{external,repositories,system}/ RatingsSource, RatedTitleRepository, Clock, Scheduler, Diagnostics
+    composition/                          builds the object graph from ports
   infrastructure/
-    cub/                                  CUB requests and payload decoding
-    repositories/indexeddb/               IndexedDB repository and its versioned schema
+    external/cub/                         CUB query shape, transport and payload decoding
+    repositories/indexeddb/               connection, eviction and the versioned schema
     system/                               clock, scheduler and diagnostics of the browser
   presentation/lampa/
-    host/                                 Lampa globals, events, card payloads and visibility
+    host/                                 Lampa globals, readiness, events, markup, card payloads and visibility
     presenters/                           view models for posters and detail rows
-    views/                                DOM drawing and styles
+    views/                                DOM drawing, styles and plugin markers
     settings/                             the plugin's settings screen
     controllers/                          binds visible cards to the ratings service
   tests/{unit,integration,support}/       executable specifications and shared fakes
 ```
 
-Presentation sees only `application/contracts`. Use cases depend on the domain and on ports, never on a technology. Each adapter implements one port and cannot import another adapter. Only bootstrap knows every concrete class. The [layer guide](docs/architecture/guides/layers.md) lists every allowed edge, and dependency-cruiser rejects any other.
+Presentation sees only `application/contracts`. Use cases depend on the domain and on ports, never on a technology, and return response models, never entities. Each adapter implements one port and cannot import another adapter. Only bootstrap knows every concrete class, and `composePosterRatings` is the only place that wires the application. The [layer guide](docs/architecture/guides/layers.md) lists every allowed edge, and dependency-cruiser rejects any other.
 
 ## Invariants
 
-- A rated title is changed only through its own transitions, and only the title store writes it. [Domain](docs/architecture/guides/domain.md)
+- A rated title is changed only through its own methods, which change that instance, and only the title store persists it. [Domain](docs/architecture/guides/domain.md)
 - A score missing from a lookup is unknown and never erases a known score. A failed lookup keeps known scores and their freshness.
 - A cache reset advances one epoch. Work started in an earlier epoch cannot write to the cache or reach a view. [Concurrency](docs/architecture/guides/threading.md)
-- A stored record that could not be read is not overwritten while its title stays in memory; eviction or a reset makes the next load read storage again.
+- A stored record that could not be read is not overwritten until a later read succeeds or the cache is reset.
 - The plugin changes only its own badges, marker classes and stylesheet in the host DOM. [Rendering](docs/architecture/guides/rendering.md)
 - IndexedDB v1 records and saved settings stay readable across releases. [Migration](docs/architecture/migration/plan.md)
 

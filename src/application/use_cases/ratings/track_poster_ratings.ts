@@ -1,14 +1,14 @@
-import type { MediaKey } from '../../domain/value_objects/media_key';
-import { noRatings } from '../../domain/value_objects/ratings';
-import { selectsAny } from '../../domain/value_objects/source_selection';
-import type { PosterQuery } from '../dto/poster_query';
-import { selectSources, type TitleRatings } from '../dto/title_ratings';
-import type { Cancel } from '../ports/cancel';
-import type { Clock } from '../ports/clock';
-import type { Scheduler } from '../ports/scheduler';
-import type { EpochTickets } from '../session/cache_epoch';
-import { deliver } from '../session/listener_delivery';
-import type { TitleHolds, TitleLookup } from '../session/title_store';
+import type { MediaKey } from '../../../domain/value_objects/media_key';
+import { noRatings } from '../../../domain/value_objects/ratings';
+import { selectsAny } from '../../../domain/value_objects/source_selection';
+import type { PosterQuery } from '../../dto/poster_query';
+import { selectSources, type TitleRatings } from '../../dto/title_ratings';
+import type { Cancel } from '../../ports/system/cancel';
+import type { Clock } from '../../ports/system/clock';
+import type { Scheduler } from '../../ports/system/scheduler';
+import type { EpochTickets } from '../../session/cache_epoch';
+import { deliver } from '../../session/listener_delivery';
+import type { TitleHolds, TitleLookup } from '../../session/title_store';
 import type { ObserveCard } from './observe_card';
 import type { RefreshTitleRatings } from './refresh_title_ratings';
 import type { ShowPosterRatings } from './show_poster_ratings';
@@ -112,4 +112,3 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
     };
   };
 }
-

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IDBFactory, forceCloseDatabase } from 'fake-indexeddb';
-import type { RatedTitleRepository } from '../../application/ports/title_repository';
+import type { RatedTitleRepository } from '../../application/ports/repositories/title_repository';
 import type { MediaKey } from '../../domain/value_objects/media_key';
 import { indexedDbTitleRepository } from '../../infrastructure/repositories/indexeddb/indexeddb_title_repository';
 import { flatten, titleFrom, type FlatEntry } from '../support/builders';

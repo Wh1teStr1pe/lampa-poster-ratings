@@ -1,10 +1,11 @@
 import type { RatedTitle } from '../../domain/entities/rated_title';
-import type { Cancel } from '../ports/cancel';
+import type { Cancel } from '../ports/system/cancel';
 
 export const memoryCapacity = 1000;
 
 // Recently used titles by media key ID. Beyond the capacity the least recently stored
-// title leaves first, unless a visible view holds it.
+// title leaves first, unless a visible view holds it. The title just stored never leaves
+// at once; while views hold the older titles, memory may exceed its capacity.
 export interface TitleMemory {
   get(id: string): RatedTitle | undefined;
   put(id: string, title: RatedTitle): void;
@@ -16,10 +17,10 @@ export function createTitleMemory(capacity = memoryCapacity): TitleMemory {
   const titles = new Map<string, RatedTitle>();
   const holds = new Map<string, number>();
 
-  function evict() {
+  function evict(keep?: string) {
     for (const id of titles.keys()) {
       if (titles.size <= capacity) return;
-      if (!holds.has(id)) titles.delete(id);
+      if (id !== keep && !holds.has(id)) titles.delete(id);
     }
   }
 
@@ -28,7 +29,7 @@ export function createTitleMemory(capacity = memoryCapacity): TitleMemory {
     put(id, title) {
       titles.delete(id);
       titles.set(id, title);
-      evict();
+      evict(id);
     },
     hold(id) {
       holds.set(id, (holds.get(id) ?? 0) + 1);

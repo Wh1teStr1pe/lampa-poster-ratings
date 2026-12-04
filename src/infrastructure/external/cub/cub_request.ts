@@ -1,4 +1,4 @@
-import { RatingsSourceError } from '../../application/ports/ratings_source';
+import { RatingsSourceError } from '../../../application/ports/external/ratings_source';
 
 // Lampa's request object, which routes through the native Android bridge.
 export interface CubRequest {

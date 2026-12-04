@@ -1,4 +1,4 @@
-import type { Diagnostics } from '../../application/ports/diagnostics';
+import type { Diagnostics } from '../../application/ports/system/diagnostics';
 
 // Background failures are expected on a TV box, so they go to the debug log only.
 export const consoleDiagnostics: Diagnostics = {

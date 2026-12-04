@@ -1,8 +1,8 @@
 import { composePosterRatings } from '../../application/composition/compose_poster_ratings';
-import type { DiagnosticEvent } from '../../application/ports/diagnostics';
-import type { RatingsSource } from '../../application/ports/ratings_source';
-import type { Scheduler } from '../../application/ports/scheduler';
-import type { RatedTitleRepository } from '../../application/ports/title_repository';
+import type { DiagnosticEvent } from '../../application/ports/system/diagnostics';
+import type { RatingsSource } from '../../application/ports/external/ratings_source';
+import type { Scheduler } from '../../application/ports/system/scheduler';
+import type { RatedTitleRepository } from '../../application/ports/repositories/title_repository';
 import type { TitleRatings } from '../../application/dto/title_ratings';
 import type { MediaKey } from '../../domain/value_objects/media_key';
 import { ratingSources } from '../../domain/value_objects/rating_source';

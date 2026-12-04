@@ -230,11 +230,11 @@
   function createTitleMemory(capacity = memoryCapacity) {
     const titles = new Map;
     const holds = new Map;
-    function evict() {
+    function evict(keep) {
       for (const id of titles.keys()) {
         if (titles.size <= capacity)
           return;
-        if (!holds.has(id))
+        if (id !== keep && !holds.has(id))
           titles.delete(id);
       }
     }
@@ -243,7 +243,7 @@
       put(id, title) {
         titles.delete(id);
         titles.set(id, title);
-        evict();
+        evict(id);
       },
       hold(id) {
         holds.set(id, (holds.get(id) ?? 0) + 1);
@@ -288,8 +288,8 @@
   function isFresh(freshness, now) {
     return freshness.expiresAt > now;
   }
-  function blocks(window2, now) {
-    return window2 !== null && window2.notBefore > now;
+  function blocks(retry, now) {
+    return retry !== null && retry.notBefore > now;
   }
 
   // src/domain/entities/rated_title.ts
@@ -379,7 +379,7 @@
     }
   }
 
-  // src/application/ports/diagnostics.ts
+  // src/application/ports/system/diagnostics.ts
   function diagnosticFor(error, fallbackCode) {
     if (!(error instanceof PortError))
       return { code: fallbackCode };
@@ -466,7 +466,7 @@
     };
   }
 
-  // src/application/use_cases/clear_ratings_cache.ts
+  // src/application/use_cases/ratings/clear_ratings_cache.ts
   function createClearRatingsCache(epoch, queue, titles) {
     return () => {
       epoch.advance();
@@ -483,7 +483,7 @@
     return Object.fromEntries(ratingSources.map((source) => [source, selection[source] ? ratings[source] : null]));
   }
 
-  // src/application/use_cases/observe_card.ts
+  // src/application/use_cases/ratings/observe_card.ts
   function createObserveCard(titles, epoch, clock, policy) {
     return async (media, card) => {
       const ticket = epoch.ticket();
@@ -497,7 +497,7 @@
     };
   }
 
-  // src/application/use_cases/refresh_title_ratings.ts
+  // src/application/use_cases/ratings/refresh_title_ratings.ts
   function createRefreshTitleRatings(deps) {
     const { titles, source, epoch, clock, policy, diagnostics } = deps;
     function fail(title, code, error) {
@@ -535,7 +535,7 @@
     return (media, listener) => deps.queue.subscribe(media, listener, (interested) => lookup(media, interested));
   }
 
-  // src/application/use_cases/show_poster_ratings.ts
+  // src/application/use_cases/ratings/show_poster_ratings.ts
   function createShowPosterRatings(titles) {
     return (query) => {
       const title = query.media && titles.peek(query.media);
@@ -548,7 +548,7 @@
     return ratingSources.some((source) => selection[source]);
   }
 
-  // src/application/use_cases/track_poster_ratings.ts
+  // src/application/use_cases/ratings/track_poster_ratings.ts
   var visibilityDelayMs = 300;
   function createInterest() {
     const stops = [];
@@ -654,13 +654,13 @@
     return { service, titles, observe, refresh, show, clear };
   }
 
-  // src/application/ports/ratings_source.ts
+  // src/application/ports/external/ratings_source.ts
   class RatingsSourceError extends PortError {
     port = "ratings_source";
     name = "RatingsSourceError";
   }
 
-  // src/infrastructure/cub/cub_detail_url.ts
+  // src/infrastructure/external/cub/cub_detail_url.ts
   var details = "append_to_response=content_ratings,release_dates,external_ids,keywords,alternative_titles,images";
   function tmdbLanguage(language) {
     return typeof language === "string" && /^[a-z]{2}(?:[-_][a-z]{2})?$/i.test(language) ? language : "en";
@@ -673,7 +673,7 @@
     return "https://tmdb." + host + "/3/" + media.type + "/" + media.id + "?api_key=" + encodeURIComponent(apiKey) + "&" + details + "&include_image_language=" + imageLanguages.join(",") + "&language=" + language;
   }
 
-  // src/infrastructure/cub/cub_request.ts
+  // src/infrastructure/external/cub/cub_request.ts
   var hostTimeoutMs = 5000;
   var deadlineMs = 6000;
   function requestJson(request, url) {
@@ -700,7 +700,7 @@
     });
   }
 
-  // src/infrastructure/cub/cub_title_payload.ts
+  // src/infrastructure/external/cub/cub_title_payload.ts
   var cubFields = { imdb: "imdb_rating", kp: "kp_rating" };
   var cubSources = Object.keys(cubFields);
   function decodeCubTitle(raw, expected) {
@@ -712,7 +712,7 @@
     return ratingsFrom((source) => (source in cubFields) ? parseScore(fields[cubFields[source]]) : null);
   }
 
-  // src/infrastructure/cub/ratings_source.ts
+  // src/infrastructure/external/cub/ratings_source.ts
   function cubRatings(connection) {
     return {
       provides: cubSources,
@@ -743,7 +743,7 @@
     };
   }
 
-  // src/application/ports/title_repository.ts
+  // src/application/ports/repositories/title_repository.ts
   class RatingsStorageError extends PortError {
     port = "ratings_storage";
     name = "RatingsStorageError";

@@ -1,11 +1,11 @@
-import { RatedTitle } from '../../domain/entities/rated_title';
-import type { MediaKey } from '../../domain/value_objects/media_key';
-import type { Ratings } from '../../domain/value_objects/ratings';
-import type { RatingsPolicy } from '../../domain/value_objects/ratings_policy';
-import { titleRatingsOf, type TitleRatings } from '../dto/title_ratings';
-import type { Clock } from '../ports/clock';
-import type { EpochTickets } from '../session/cache_epoch';
-import type { TitleRecords } from '../session/title_store';
+import { RatedTitle } from '../../../domain/entities/rated_title';
+import type { MediaKey } from '../../../domain/value_objects/media_key';
+import type { Ratings } from '../../../domain/value_objects/ratings';
+import type { RatingsPolicy } from '../../../domain/value_objects/ratings_policy';
+import { titleRatingsOf, type TitleRatings } from '../../dto/title_ratings';
+import type { Clock } from '../../ports/system/clock';
+import type { EpochTickets } from '../../session/cache_epoch';
+import type { TitleRecords } from '../../session/title_store';
 
 // Loads a title and records the scores its card shows. Returns the title's ratings.
 export type ObserveCard = (media: MediaKey, card: Ratings) => Promise<TitleRatings>;

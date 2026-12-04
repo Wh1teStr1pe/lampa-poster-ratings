@@ -1,7 +1,7 @@
-import { parseMediaKey, type MediaKey } from '../../domain/value_objects/media_key';
-import type { RatingSource } from '../../domain/value_objects/rating_source';
-import { ratingsFrom, type Ratings } from '../../domain/value_objects/ratings';
-import { parseScore } from '../../domain/value_objects/score';
+import { parseMediaKey, type MediaKey } from '../../../domain/value_objects/media_key';
+import type { RatingSource } from '../../../domain/value_objects/rating_source';
+import { ratingsFrom, type Ratings } from '../../../domain/value_objects/ratings';
+import { parseScore } from '../../../domain/value_objects/score';
 
 // The sources CUB supplies and the response field of each.
 export const cubFields = { imdb: 'imdb_rating', kp: 'kp_rating' } as const satisfies Partial<Record<RatingSource, string>>;

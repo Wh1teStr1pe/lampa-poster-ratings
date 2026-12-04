@@ -9,7 +9,7 @@ Adapters rejected with plain errors, and recovered failures disappeared silently
 
 ## Decision
 
-Ports define `RatingsSourceError` (`not_configured`, `timeout`, `transport`, `mismatch`, `malformed`) and `RatingsStorageError` (`unavailable`, `timeout`, `aborted`), each with `code()`. A repository read reports a storage failure as `unavailable` instead of rejecting, and the title store reports it once per title as `ratings_storage.read_unavailable`. The code that recovers from a failure reports it once through the `Diagnostics` port. Presentation receives values, not exceptions; only an explicit cache reset rejects, so settings can tell the user. A failure after a lookup returned is a defect, reported as `ratings_lookup.failed` without a retry window.
+Ports define `RatingsSourceError` (`not_configured`, `timeout`, `transport`, `mismatch`, `malformed`) and `RatingsStorageError` (`unavailable`, `timeout`, `aborted`), each with `code()`. A repository read reports a storage failure as `unavailable` instead of rejecting, and the title store reports it once per title as `ratings_storage.read_unavailable`. The code that recovers from a failure reports it once through the `Diagnostics` port. Presentation receives values, not exceptions; only an explicit cache reset rejects, so settings can tell the user. A failure after a lookup returned is a defect, reported as `ratings_lookup.failed`; it still opens a retry window so it cannot repeat on every view.
 
 ## Alternatives
 
