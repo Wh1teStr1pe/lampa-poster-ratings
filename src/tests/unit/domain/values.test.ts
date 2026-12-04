@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveMediaKey } from '../../../domain/services/catalog_identity';
-import { parseMediaKey, mediaKeyId } from '../../../domain/value_objects/media_key';
-import { hasSelected, isComplete, pick } from '../../../domain/value_objects/ratings';
+import { defaultRatingsPolicy, lookupFreshness, policyFor } from '../../../domain/value_objects/ratings_policy';
+import { mediaKeyFromCatalog as resolveMediaKey, parseMediaKey, mediaKeyId } from '../../../domain/value_objects/media_key';
+import { hasAllOf, hasSelected, pick } from '../../../domain/value_objects/ratings';
 import { parseScore } from '../../../domain/value_objects/score';
 import { scores } from '../../support/builders';
 
@@ -18,17 +18,26 @@ test('a media key needs a positive decimal TMDB ID and keeps films and series ap
 });
 
 test('ratings report completeness and the selected sources', () => {
-  assert.equal(isComplete(scores(8, 7)), true);
-  assert.equal(isComplete(scores(8)), false);
+  assert.equal(hasAllOf(scores(8, 7), ['imdb', 'kp']), true);
+  assert.equal(hasAllOf(scores(8), ['imdb', 'kp']), false);
+  assert.equal(hasAllOf(scores(8), ['imdb']), true);
   assert.equal(hasSelected(scores(8), { imdb: true, kp: false }), true);
   assert.equal(hasSelected(scores(8), { imdb: true, kp: true }), false);
   assert.deepEqual(pick(scores(8, 7), { imdb: false, kp: true }), scores(null, 7));
 });
 
+const tmdbCatalogs = ['cub', 'tmdb'];
+
 test('a foreign catalog may supply an explicit TMDB ID but never use its own ID', () => {
-  assert.deepEqual(resolveMediaKey({ type: 'tv', tmdbId: 42, catalogId: 99, catalog: 'other' }), { type: 'tv', id: '42' });
-  assert.equal(resolveMediaKey({ type: 'movie', tmdbId: null, catalogId: 99, catalog: 'other' }), null);
+  assert.deepEqual(resolveMediaKey({ type: 'tv', tmdbId: 42, catalogId: 99, catalog: 'other' }, tmdbCatalogs), { type: 'tv', id: '42' });
+  assert.equal(resolveMediaKey({ type: 'movie', tmdbId: null, catalogId: 99, catalog: 'other' }, tmdbCatalogs), null);
   for (const catalog of [null, '', 'cub', 'tmdb']) {
-    assert.deepEqual(resolveMediaKey({ type: 'movie', tmdbId: null, catalogId: 99, catalog }), { type: 'movie', id: '99' });
+    assert.deepEqual(resolveMediaKey({ type: 'movie', tmdbId: null, catalogId: 99, catalog }, tmdbCatalogs), { type: 'movie', id: '99' });
   }
+});
+
+test('a lookup is complete relative to the sources its provider supplies', () => {
+  const imdbOnly = policyFor(['imdb']);
+  assert.equal(lookupFreshness(imdbOnly, scores(8), 0).expiresAt, imdbOnly.completeLookupMs);
+  assert.equal(lookupFreshness(defaultRatingsPolicy, scores(8), 0).expiresAt, defaultRatingsPolicy.incompleteLookupMs);
 });

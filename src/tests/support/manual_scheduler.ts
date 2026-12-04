@@ -1,23 +1,23 @@
 import type { Scheduler } from '../../application/ports/scheduler';
 
-// A scheduler that runs delayed work only when the test asks it to.
+// A scheduler on a manual clock: delayed work runs only when the test advances time past its delay.
 export function manualScheduler() {
-  let tasks: { run: () => void; cancelled: boolean }[] = [];
+  let now = 0;
+  let tasks: { due: number; run: () => void; cancelled: boolean }[] = [];
   const scheduler: Scheduler = {
-    after(_ms, run) {
-      const task = { run, cancelled: false };
+    after(ms, run) {
+      const task = { due: now + ms, run, cancelled: false };
       tasks.push(task);
       return () => { task.cancelled = true; };
     },
   };
-  return {
-    scheduler,
-    runDue() {
-      const due = tasks;
-      tasks = [];
-      for (const task of due) if (!task.cancelled) task.run();
-    },
-  };
+  function advance(ms: number) {
+    now += ms;
+    const due = tasks.filter(task => task.due <= now);
+    tasks = tasks.filter(task => task.due > now);
+    for (const task of due) if (!task.cancelled) task.run();
+  }
+  return { scheduler, advance, runDue: () => advance(Number.MAX_SAFE_INTEGER / 2) };
 }
 
 export async function settle(rounds = 8) {

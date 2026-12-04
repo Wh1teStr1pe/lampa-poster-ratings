@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { IDBFactory } from 'fake-indexeddb';
-import type { RatedTitleRepository } from '../../application/ports/title_repository';
+import { RatingsStorageError, type RatedTitleRepository } from '../../application/ports/title_repository';
 import type { MediaKey } from '../../domain/value_objects/media_key';
 import { indexedDbTitleRepository } from '../../infrastructure/repositories/indexeddb/indexeddb_title_repository';
 import { flatten, titleFrom, type FlatEntry } from '../support/builders';
@@ -12,6 +12,10 @@ const implementations: Record<string, { working(): RatedTitleRepository; failing
   IndexedDB: {
     working: () => indexedDbTitleRepository(new IDBFactory()),
     failing: () => indexedDbTitleRepository(undefined),
+  },
+  'IndexedDB with a throwing factory': {
+    working: () => indexedDbTitleRepository(new IDBFactory()),
+    failing: () => indexedDbTitleRepository({ open() { throw new DOMException('denied', 'SecurityError'); } } as unknown as IDBFactory),
   },
   'test fake': {
     working: () => memoryRepository().repository,
@@ -46,7 +50,7 @@ for (const [name, { working: create, failing }] of Object.entries(implementation
   test(name + ' reports a failed read as unavailable and rejects failed writes and resets', async () => {
     const repository = failing();
     assert.deepEqual(await repository.find(film), { status: 'unavailable' });
-    await assert.rejects(repository.save(titleFrom(film, full)));
-    await assert.rejects(repository.clear());
+    await assert.rejects(repository.save(titleFrom(film, full)), RatingsStorageError);
+    await assert.rejects(repository.clear(), RatingsStorageError);
   });
 }

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { CardRatingsInput, DisplayPreferences, DisplayedRatings, PosterRatingsService } from '../../../application/contracts/poster_ratings';
+import { visibilityDelayMs } from '../../../application/use_cases/track_poster_ratings';
 import { createCore } from '../../support/core';
 import { entryRepository, memoryRepository } from '../../support/entry_repository';
 import { manualScheduler, settle } from '../../support/manual_scheduler';
@@ -228,4 +229,20 @@ test('a plan signature changes with each card score and preference and only with
     signature(base, { ...preferences, imdb: false }),
   ];
   assert.equal(new Set([reference, ...variants]).size, variants.length + 1);
+});
+
+test('a visible view waits exactly the visibility delay before looking the title up', async () => {
+  const timers = manualScheduler();
+  let calls = 0;
+  const core = createCore(entryRepository(), { async fetch() { calls++; return { imdb: '8.0', kp: null }; } }, () => 0, timers.scheduler);
+  core.service.prepare(card('movie', 8, null, null), { imdb: true, kp: true, enrich: true })
+    .start({ show: () => {}, isCurrent: () => true });
+  await settle();
+  timers.advance(visibilityDelayMs - 1);
+  await settle();
+  assert.equal(calls, 0);
+  timers.advance(1);
+  await settle();
+  assert.equal(calls, 1);
+  assert.equal(visibilityDelayMs, 300);
 });

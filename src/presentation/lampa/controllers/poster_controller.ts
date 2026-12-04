@@ -1,7 +1,7 @@
 import type { PosterRatingsService, PosterTracking } from '../../../application/contracts/poster_ratings';
 import { followDetailPages, followScreenChanges } from '../host/host_event';
 import type { LampaHost } from '../host/lampa_host';
-import { activeRatingsView, detailHeader, isCollection } from '../host/lampa_views';
+import { activeRatingsView, cardPayload, detailHeader } from '../host/lampa_views';
 import { observeCards, type Card } from '../host/observe_cards';
 import { readCard } from '../host/read_card';
 import { presentDetailRatings } from '../presenters/detail_ratings_presenter';
@@ -9,7 +9,8 @@ import { presentPosterBadge } from '../presenters/poster_badge_presenter';
 import { registerSettings } from '../settings/settings_screen';
 import { drawBadge } from '../views/badge_view';
 import { drawDetailRatings } from '../views/detail_ratings_view';
-import { badgeStyle, detailStyle, ownedSelector } from '../views/styles';
+import { ownedSelector } from '../views/plugin_markers';
+import { installStyles } from '../views/styles';
 
 interface Binding {
   readonly signature: string;
@@ -18,12 +19,10 @@ interface Binding {
 }
 
 // Binds visible posters and detail headers to the ratings service.
-export function present(host: LampaHost, service: PosterRatingsService) {
+export function present(host: LampaHost, service: PosterRatingsService, document: Document) {
   const detailMovies = new WeakMap<Card, unknown>();
   const bindings = new WeakMap<Card, Binding>();
-  const style = document.createElement('style');
-  style.textContent = badgeStyle + detailStyle;
-  document.head.appendChild(style);
+  installStyles(document);
   const readPreferences = registerSettings(host, refresh, async () => {
     try {
       await service.clear();
@@ -47,9 +46,7 @@ export function present(host: LampaHost, service: PosterRatingsService) {
       return;
     }
     const prepare = () => {
-      const data = detail ? detailMovies.get(card) : card.card_data;
-      const input = !detail && isCollection(card) ? null : readCard(data);
-      return service.prepare(input, readPreferences());
+      return service.prepare(readCard(cardPayload(card, detailMovies.get(card), detail)), readPreferences());
     };
     const plan = prepare();
     const old = bindings.get(card);

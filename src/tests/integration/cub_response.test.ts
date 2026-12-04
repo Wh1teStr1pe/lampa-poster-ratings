@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cubRatings, type CubRequest } from '../../infrastructure/cub/ratings_source';
+
+const cubRatingsOf = (domain: () => string, apiKey: () => string, language: () => unknown, createRequest: () => CubRequest) =>
+  cubRatings({ domain, apiKey, language, createRequest });
 import type { MediaKey } from '../../domain/value_objects/media_key';
 
 function lookup(payload: unknown) {
-  const source = cubRatings(() => 'cub.example', () => 'test', () => 'ru', () => ({
+  const source = cubRatingsOf(() => 'cub.example', () => 'test', () => 'ru', () => ({
     native(_url, success) { success(payload); },
   }));
   return source.fetch({ type: 'movie', id: '42' });
@@ -12,7 +15,7 @@ function lookup(payload: unknown) {
 
 function requestedUrl(language: unknown, media: MediaKey = { type: 'movie', id: '42' }) {
   let url = '';
-  const source = cubRatings(() => 'cub.example', () => 'k y', () => language, () => ({
+  const source = cubRatingsOf(() => 'cub.example', () => 'k y', () => language, () => ({
     native(target, success) { url = target; success({ id: media.id }); },
   }));
   return source.fetch(media).then(() => url);
@@ -46,14 +49,16 @@ test('CUB rejects malformed or different IDs even if coercion would match the mo
 
 test('CUB reports a missing host, a host failure and a thrown request as typed failures', async () => {
   const fetch = (domain: string, request: Partial<CubRequest>) =>
-    cubRatings(() => domain, () => 'test', () => 'ru', () => ({ native() {}, ...request })).fetch({ type: 'movie', id: '42' });
+    cubRatingsOf(() => domain, () => 'test', () => 'ru', () => ({ native() {}, ...request })).fetch({ type: 'movie', id: '42' });
   await assert.rejects(fetch('', {}), { kind: 'not_configured' });
   await assert.rejects(fetch('cub.example', { native(_url, _success, failure) { failure(); } }), { kind: 'transport' });
   await assert.rejects(fetch('cub.example', { native() { throw new Error('bridge'); } }), { kind: 'transport' });
-  const failingHost = cubRatings(() => 'cub.example', () => 'test', () => 'ru', () => { throw new TypeError('Reguest is not a constructor'); });
+  const failingHost = cubRatingsOf(() => 'cub.example', () => 'test', () => 'ru', () => { throw new TypeError('Reguest is not a constructor'); });
   await assert.rejects(failingHost.fetch({ type: 'movie', id: '42' }), { name: 'RatingsSourceError', kind: 'transport' });
-  const missingDomain = cubRatings(() => { throw new TypeError('no manifest'); }, () => 'test', () => 'ru', () => ({ native() {} }));
+  const missingDomain = cubRatingsOf(() => { throw new TypeError('no manifest'); }, () => 'test', () => 'ru', () => ({ native() {} }));
   await assert.rejects(missingDomain.fetch({ type: 'movie', id: '42' }), { name: 'RatingsSourceError', kind: 'not_configured' });
+  const missingLanguage = cubRatingsOf(() => 'cub.example', () => 'test', () => { throw new TypeError('no storage'); }, () => ({ native() {} }));
+  await assert.rejects(missingLanguage.fetch({ type: 'movie', id: '42' }), { name: 'RatingsSourceError', kind: 'not_configured' });
 });
 
 test('CUB accepts matching string and number IDs and distinguishes missing scores from failures', async () => {

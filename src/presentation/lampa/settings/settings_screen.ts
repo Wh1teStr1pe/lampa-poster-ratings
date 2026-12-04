@@ -4,7 +4,7 @@ import type { LampaHost } from '../host/lampa_host';
 const component = 'poster_ratings';
 
 // Registers the plugin's settings and returns a reader for the current preferences.
-export function registerSettings(host: LampaHost, change: () => void, clear: () => Promise<void>): () => DisplayPreferences {
+export function registerSettings(host: Pick<LampaHost, 'SettingsApi' | 'Storage' | 'Noty'>, change: () => void, clear: () => Promise<void>): () => DisplayPreferences {
   host.SettingsApi.addComponent({
     component, name: 'Poster ratings',
     icon: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>',

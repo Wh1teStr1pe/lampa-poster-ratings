@@ -1,14 +1,14 @@
-import type { CacheEpoch } from '../session/cache_epoch';
-import type { RefreshQueue } from '../session/refresh_queue';
-import type { TitleStore } from '../session/title_store';
+import type { EpochReset } from '../session/cache_epoch';
+import type { RefreshReset } from '../session/refresh_queue';
+import type { TitleReset } from '../session/title_store';
 
 // Forgets every rated title. Rejects if the persistent cache could not be cleared.
 export type ClearRatingsCache = () => Promise<void>;
 
-export function createClearRatingsCache(epoch: CacheEpoch, queue: RefreshQueue, store: TitleStore): ClearRatingsCache {
+export function createClearRatingsCache(epoch: EpochReset, queue: RefreshReset, titles: TitleReset): ClearRatingsCache {
   return () => {
     epoch.advance();
     queue.clear();
-    return store.clear();
+    return titles.clear();
   };
 }

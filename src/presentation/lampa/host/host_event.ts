@@ -1,3 +1,5 @@
+import type { LampaHost } from './lampa_host';
+
 interface LampaEvent {
   type: string;
   data?: unknown;
@@ -8,7 +10,7 @@ export function isLampaEvent(value: unknown): value is LampaEvent {
   return typeof value === 'object' && value !== null && 'type' in value && typeof value.type === 'string';
 }
 
-export function readDetailEvent(value: unknown) {
+function readDetailEvent(value: unknown) {
   if (!isLampaEvent(value) || value.type !== 'complite') return null;
   const { data, body } = value;
   if (!data || typeof data !== 'object' || !('movie' in data) || !data.movie || typeof data.movie !== 'object') return null;
@@ -20,8 +22,10 @@ export function readDetailEvent(value: unknown) {
   return { element, movie: data.movie };
 }
 
-interface EventSource {
-  Listener: { follow(event: string, callback: (event: unknown) => void): void };
+type EventSource = Pick<LampaHost, 'Listener'>;
+
+export function isAppReady(event: unknown): boolean {
+  return isLampaEvent(event) && event.type === 'ready';
 }
 
 // Calls back with each detail page Lampa finishes drawing.

@@ -37,3 +37,25 @@ test('production modules stay short enough to have one responsibility', () => {
     .filter(module => module.lines > maxProductionLines);
   assert.deepEqual(long, []);
 });
+
+test('entity methods change their own instance instead of returning a new one', () => {
+  const copies: string[] = [];
+  for (const file of production.filter(path => relative(root, path).startsWith('src/domain/entities/'))) {
+    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    source.forEachChild(node => {
+      if (!ts.isClassDeclaration(node) || !node.name) return;
+      const entity = node.name.text;
+      for (const member of node.members) {
+        if (!ts.isMethodDeclaration(member) || member.modifiers?.some(m => m.kind === ts.SyntaxKind.StaticKeyword)) continue;
+        const name = member.name.getText(source);
+        if (member.type?.getText(source) === entity) copies.push(entity + '.' + name + ' returns ' + entity);
+        const visit = (child: ts.Node): void => {
+          if (ts.isNewExpression(child) && child.expression.getText(source) === entity) copies.push(entity + '.' + name + ' creates ' + entity);
+          child.forEachChild(visit);
+        };
+        member.body?.forEachChild(visit);
+      }
+    });
+  }
+  assert.deepEqual(copies, []);
+});

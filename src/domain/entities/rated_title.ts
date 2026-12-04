@@ -1,33 +1,33 @@
-import { blocks, isFresh, never, type Freshness, type RetryWindow } from '../value_objects/lifetime';
+import { hasNewScore, overlay, remember, type CardObservation } from '../value_objects/card_observation';
+import { blocks, isFresh, isNever, never, type Freshness, type RetryWindow } from '../value_objects/lifetime';
 import type { MediaKey } from '../value_objects/media_key';
-import { hasSelected, isComplete, isEmpty, noRatings, type Ratings } from '../value_objects/ratings';
-import type { RatingsPolicy } from '../value_objects/ratings_policy';
+import { hasSelected, isEmpty, noRatings, ratingsFrom, type Ratings } from '../value_objects/ratings';
+import { cardSeedFreshness, failedLookupRetry, isCompleteFor, lookupFreshness, type RatingsPolicy } from '../value_objects/ratings_policy';
 import type { SourceSelection } from '../value_objects/source_selection';
-import { cardSeedFreshness, failedLookupRetry, lookupFreshness } from '../services/lifetime_policy';
-import { hasNewCardScore, mergeLookup, overlayCard, rememberCard } from '../services/ratings_merge';
 
 export interface RatedTitleState {
   readonly key: MediaKey;
   readonly ratings: Ratings;
   readonly freshness: Freshness;
   readonly retry: RetryWindow | null;
-  // Scores came from a card that lacked a source; a lookup may fill the gap at once.
+  // Scores came from a card that lacked a source a lookup can supply; a lookup may fill the gap at once.
   readonly partialCard: boolean;
-  readonly lastCard: Ratings | null;
+  readonly lastCard: CardObservation | null;
 }
 
 // What a lookup needs to know about the title at the moment it started.
 export interface LookupBaseline {
-  readonly card: Ratings | null;
+  readonly card: CardObservation | null;
   readonly partialCard: boolean;
   readonly freshness: Freshness;
 }
 
 export type LookupVerdict = 'backoff' | 'fresh' | 'due';
 
-// The plugin's knowledge about the ratings of one TMDB title. Transitions return a new title.
+// The plugin's knowledge about the ratings of one TMDB title. Its transitions change the title itself;
+// each replaces the whole state at once, so a snapshot never changes afterwards.
 export class RatedTitle {
-  private constructor(private readonly state: RatedTitleState) {}
+  private constructor(private state: RatedTitleState) {}
 
   static unseen(key: MediaKey): RatedTitle {
     return new RatedTitle({ key, ratings: noRatings, freshness: never, retry: null, partialCard: false, lastCard: null });
@@ -44,13 +44,9 @@ export class RatedTitle {
     return this.state;
   }
 
-  // The scores to show for a card, letting a new card score replace a known one.
-  displayWith(card: Ratings): Ratings {
-    return overlayCard(this.state.ratings, this.state.lastCard, card);
-  }
-
-  hasNewCard(card: Ratings): boolean {
-    return hasNewCardScore(this.state.lastCard, card);
+  // The scores for a card, letting a new card score replace a known one.
+  withCard(card: Ratings): Ratings {
+    return overlay(this.state.ratings, this.state.lastCard, card);
   }
 
   // Whether a lookup should run now.
@@ -61,7 +57,7 @@ export class RatedTitle {
 
   // Whether a view of this card can skip loading and refreshing.
   satisfies(card: Ratings, selection: SourceSelection, now: number): boolean {
-    if (!isFresh(this.state.freshness, now) || this.hasNewCard(card)) return false;
+    if (!isFresh(this.state.freshness, now) || hasNewScore(this.state.lastCard, card)) return false;
     return !this.state.partialCard || hasSelected(this.state.ratings, selection);
   }
 
@@ -69,39 +65,43 @@ export class RatedTitle {
     return { card: this.state.lastCard, partialCard: this.state.partialCard, freshness: this.state.freshness };
   }
 
-  observeCard(card: Ratings, now: number, policy: RatingsPolicy): RatedTitle {
-    if (!this.hasNewCard(card)) return this;
-    const ratings = this.displayWith(card);
+  // Records the scores a card shows. Returns whether the title changed.
+  observeCard(card: Ratings, now: number, policy: RatingsPolicy): boolean {
+    if (!hasNewScore(this.state.lastCard, card)) return false;
+    const ratings = this.withCard(card);
     // The first scores of a title seed it. A later card never postpones a scheduled lookup.
-    const firstScores = this.state.freshness.expiresAt === never.expiresAt && isEmpty(this.state.ratings);
-    return new RatedTitle({
+    const firstScores = isNever(this.state.freshness) && isEmpty(this.state.ratings);
+    this.state = {
       ...this.state,
       ratings,
-      lastCard: rememberCard(this.state.lastCard, card),
+      lastCard: remember(this.state.lastCard, card),
       freshness: firstScores ? cardSeedFreshness(policy, now) : this.state.freshness,
-      partialCard: (firstScores || this.state.partialCard) && !isComplete(ratings),
-    });
+      partialCard: (firstScores || this.state.partialCard) && !isCompleteFor(policy, ratings),
+    };
+    return true;
   }
 
-  completeLookup(lookup: Ratings, baseline: LookupBaseline, now: number, policy: RatingsPolicy): RatedTitle {
-    return new RatedTitle({
+  // A card score observed while the lookup was in flight wins. An omitted lookup score
+  // is unknown, so it never erases a known score.
+  completeLookup(lookup: Ratings, baseline: LookupBaseline, now: number, policy: RatingsPolicy): void {
+    const fillingMissing = baseline.partialCard && isFresh(baseline.freshness, now);
+    const { ratings: latest, lastCard } = this.state;
+    this.state = {
       key: this.state.key,
-      ratings: mergeLookup({
-        latest: this.state.ratings,
-        latestCard: this.state.lastCard,
-        baselineCard: baseline.card,
-        fillingMissing: baseline.partialCard && isFresh(baseline.freshness, now),
-        lookup,
+      ratings: ratingsFrom(source => {
+        const hostValue = lastCard?.[source] ?? null;
+        if (hostValue !== null && (fillingMissing || hostValue !== baseline.card?.[source])) return latest[source];
+        return lookup[source] ?? latest[source] ?? hostValue;
       }),
       freshness: lookupFreshness(policy, lookup, now),
       retry: null,
       partialCard: false,
-      lastCard: this.state.lastCard,
-    });
+      lastCard,
+    };
   }
 
   // A failed lookup keeps every known score and its freshness, and waits before the next one.
-  failLookup(now: number, policy: RatingsPolicy): RatedTitle {
-    return new RatedTitle({ ...this.state, retry: failedLookupRetry(policy, now) });
+  failLookup(now: number, policy: RatingsPolicy): void {
+    this.state = { ...this.state, retry: failedLookupRetry(policy, now) };
   }
 }

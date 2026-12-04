@@ -1,17 +1,12 @@
 import type { RatedTitle } from '../../domain/entities/rated_title';
 import type { MediaKey } from '../../domain/value_objects/media_key';
+import { PortError } from './port_error';
 
 export type RatingsStorageErrorKind = 'unavailable' | 'timeout' | 'aborted';
 
-export class RatingsStorageError extends Error {
-  constructor(readonly kind: RatingsStorageErrorKind, readonly reason?: unknown) {
-    super('Ratings storage failed: ' + kind);
-    this.name = 'RatingsStorageError';
-  }
-
-  code(): string {
-    return 'ratings_storage.' + this.kind;
-  }
+export class RatingsStorageError extends PortError<RatingsStorageErrorKind> {
+  protected readonly port = 'ratings_storage';
+  override readonly name = 'RatingsStorageError';
 }
 
 export type TitleReadResult =
@@ -24,7 +19,7 @@ export type TitleReadResult =
 export interface RatedTitleRepository {
   // Never rejects: a storage failure yields 'unavailable'.
   find(key: MediaKey): Promise<TitleReadResult>;
-  // Resolves after commit and rejects with a RatingsStorageError. The application orders writes and resets.
+  // Resolve after commit. Any failure rejects with a RatingsStorageError.
   save(title: RatedTitle): Promise<void>;
   clear(): Promise<void>;
 }

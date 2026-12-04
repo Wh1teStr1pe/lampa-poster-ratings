@@ -1,45 +1,53 @@
 import { mediaKeyId, type MediaKey } from '../../domain/value_objects/media_key';
-import type { Ratings } from '../../domain/value_objects/ratings';
-import type { Cancel } from '../ports/scheduler';
-import type { CacheEpoch } from './cache_epoch';
+import type { Cancel } from '../ports/cancel';
+import type { EpochTickets } from './cache_epoch';
 import { deliver } from './listener_delivery';
 
 export const concurrentLookups = 2;
 
-export type RatingsListener = (ratings: Ratings) => void;
+export type Listener<T> = (value: T) => unknown;
 // Runs one lookup. `interested` reports whether any view still waits for it.
-export type LookupJob = (interested: () => boolean) => Promise<Ratings>;
+export type LookupJob<T> = (interested: () => boolean) => Promise<T>;
 
-interface Job {
-  readonly run: LookupJob;
-  readonly listeners: Set<RatingsListener>;
+interface Job<T> {
+  readonly run: LookupJob<T>;
+  readonly listeners: Set<Listener<T>>;
   running: boolean;
 }
 
 // Deduplicates lookups by title, runs a bounded number at once and delivers each
-// result to every view that still waits for it.
-export interface RefreshQueue {
-  subscribe(media: MediaKey, listener: RatingsListener, run: LookupJob): Cancel;
+// result to every view that still waits for it. A title's lookup is the job of its
+// first subscriber; later subscribers of the same title share it.
+export interface RefreshSubscriptions<T> {
+  subscribe(media: MediaKey, listener: Listener<T>, run: LookupJob<T>): Cancel;
+}
+
+// Only a cache reset drops every queued lookup and listener.
+export interface RefreshReset {
   clear(): void;
 }
 
-export function createRefreshQueue(epoch: CacheEpoch): RefreshQueue {
-  const jobs = new Map<string, Job>();
+export type RefreshQueue<T> = RefreshSubscriptions<T> & RefreshReset;
+
+export function createRefreshQueue<T>(epoch: EpochTickets): RefreshQueue<T> {
+  const jobs = new Map<string, Job<T>>();
   let active = 0;
 
-  async function execute(id: string, job: Job) {
+  async function execute(id: string, job: Job<T>) {
     const ticket = epoch.ticket();
-    let ratings: Ratings | undefined;
+    let delivered = false;
+    let value: T | undefined;
     try {
-      ratings = await job.run(() => job.listeners.size > 0);
+      value = await job.run(() => job.listeners.size > 0);
+      delivered = true;
     } catch {
       // A lookup job reports its own failures; its views keep what they show.
     } finally {
       if (jobs.get(id) === job) jobs.delete(id);
-      if (ratings) {
+      if (delivered) {
         for (const listener of job.listeners) {
           if (!ticket.valid()) break;
-          void deliver(listener, ratings);
+          void deliver(listener, value as T);
         }
       }
       job.listeners.clear();
@@ -61,9 +69,9 @@ export function createRefreshQueue(epoch: CacheEpoch): RefreshQueue {
   return {
     subscribe(media, listener, run) {
       const id = mediaKeyId(media);
-      const job = jobs.get(id) ?? { run, listeners: new Set<RatingsListener>(), running: false };
+      const job = jobs.get(id) ?? { run, listeners: new Set<Listener<T>>(), running: false };
       // A separate wrapper lets the same callback hold two independent registrations.
-      const registration: RatingsListener = ratings => listener(ratings);
+      const registration: Listener<T> = value => listener(value);
       job.listeners.add(registration);
       jobs.set(id, job);
       pump();

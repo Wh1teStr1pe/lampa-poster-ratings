@@ -8,14 +8,14 @@ export interface DetailScoreViewModel {
 }
 
 export interface DetailRatingsViewModel {
-  // In insertion order: each score is placed before the previous one, ahead of the age label.
+  // In display order.
   readonly scores: readonly DetailScoreViewModel[];
   // Hides the native scores of the row.
   readonly replacesNative: boolean;
 }
 
 export function presentDetailRatings(ratings: DisplayedRatings): DetailRatingsViewModel {
-  const order: readonly LabelledSource[] = ['kp', 'imdb'];
+  const order: readonly LabelledSource[] = ['imdb', 'kp'];
   return {
     scores: order.map(source => {
       const value = ratings[source];

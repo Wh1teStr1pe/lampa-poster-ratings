@@ -1,12 +1,14 @@
-import type { RatedTitle } from '../../domain/entities/rated_title';
-import { pick, type Ratings } from '../../domain/value_objects/ratings';
+import type { MediaKey } from '../../domain/value_objects/media_key';
+import { noRatings } from '../../domain/value_objects/ratings';
 import { selectsAny } from '../../domain/value_objects/source_selection';
 import type { PosterQuery } from '../dto/poster_query';
+import { selectSources, type TitleRatings } from '../dto/title_ratings';
+import type { Cancel } from '../ports/cancel';
 import type { Clock } from '../ports/clock';
-import type { Cancel, Scheduler } from '../ports/scheduler';
-import type { CacheEpoch } from '../session/cache_epoch';
+import type { Scheduler } from '../ports/scheduler';
+import type { EpochTickets } from '../session/cache_epoch';
 import { deliver } from '../session/listener_delivery';
-import type { TitleStore } from '../session/title_store';
+import type { TitleHolds, TitleLookup } from '../session/title_store';
 import type { ObserveCard } from './observe_card';
 import type { RefreshTitleRatings } from './refresh_title_ratings';
 import type { ShowPosterRatings } from './show_poster_ratings';
@@ -14,9 +16,10 @@ import type { ShowPosterRatings } from './show_poster_ratings';
 // A poster must stay visible this long before its ratings are refreshed.
 export const visibilityDelayMs = 300;
 
+// The output boundary of this use case, implemented by a view.
 export interface RatingsView {
   // A returned promise is awaited; a rejected drawing is isolated like a thrown one.
-  show(ratings: Ratings): unknown;
+  show(ratings: TitleRatings): unknown;
   // Whether the view still shows this query. The view may rebind itself when it does not.
   isCurrent(): boolean;
 }
@@ -37,8 +40,8 @@ export interface TrackPlan {
 export type TrackPosterRatings = (query: PosterQuery) => TrackPlan;
 
 export interface TrackDependencies {
-  readonly store: TitleStore;
-  readonly epoch: CacheEpoch;
+  readonly titles: TitleLookup & TitleHolds;
+  readonly epoch: EpochTickets;
   readonly clock: Clock;
   readonly scheduler: Scheduler;
   readonly show: ShowPosterRatings;
@@ -46,56 +49,67 @@ export interface TrackDependencies {
   readonly refresh: RefreshTitleRatings;
 }
 
+// Cancellable steps of one view; cancelling stops every step started so far.
+function createInterest() {
+  const stops: Cancel[] = [];
+  let active = true;
+  return {
+    get active() { return active; },
+    add(stop: Cancel) { if (active) stops.push(stop); else stop(); },
+    cancel() { active = false; stops.splice(0).forEach(stop => stop()); },
+  };
+}
+
 export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRatings {
-  const { store, epoch, clock, scheduler } = deps;
+  const { titles, epoch, clock, scheduler } = deps;
+
+  // A view needs no work when memory already satisfies its card and selection.
+  function settled(query: PosterQuery, media: MediaKey) {
+    return titles.peek(media)?.satisfies(query.card, query.selection, clock.now()) === true;
+  }
+
   return query => {
     const { media, card, selection } = query;
-    const settled = media === null || !selectsAny(selection) || store.peek(media)?.satisfies(card, selection, clock.now()) === true;
-    const refreshes = !settled && query.enrich;
+    const idle = media === null || !selectsAny(selection) || settled(query, media);
+    const refreshes = !idle && query.enrich;
     const ticket = epoch.ticket();
 
     return {
       refreshes,
       start(view) {
-        let previous: Ratings | null = null;
         let pending = refreshes;
-        let cancelDelay: Cancel | undefined;
-        let cancelRefresh: Cancel | undefined;
-        const draw = (ratings: Ratings) => { previous = ratings; return view.show(ratings); };
-        const drawIfCurrent = (ratings: Ratings) => view.isCurrent() ? draw(ratings) : undefined;
+        const interest = createInterest();
+        const drawIfCurrent = (ratings: TitleRatings) => view.isCurrent() ? view.show(ratings) : undefined;
         const tracking: Tracking = {
           get pending() { return pending; },
-          redraw() { void deliver(draw, deps.show(query, previous)); },
-          dispose() { cancelDelay?.(); cancelRefresh?.(); },
+          redraw() { void deliver(ratings => view.show(ratings), deps.show(query)); },
+          dispose() { interest.cancel(); },
         };
+        // The title stays in memory while the view shows it.
+        if (media) interest.add(titles.hold(media));
         tracking.redraw();
-        if (settled || media === null) return tracking;
-
-        let observed: Promise<RatedTitle> | undefined;
-        const read = () => observed ??= deps.observe(media, card);
         // Work from before a cache reset must neither seed the new cache nor reach the view.
-        if (ticket.valid()) {
-          void read().then(title => {
-            if (ticket.valid()) return deliver(drawIfCurrent, pick(title.ratings, selection));
-          });
-        }
+        if (idle || media === null || !ticket.valid()) return tracking;
+
+        let observed: Promise<TitleRatings> | undefined;
+        const read = () => observed ??= deps.observe(media, card);
+        void read().then(ratings => {
+          if (ticket.valid()) return deliver(drawIfCurrent, selectSources(ratings, selection));
+        });
         if (!refreshes) return tracking;
 
-        const refreshed = (ratings: Ratings) => { pending = false; return drawIfCurrent(ratings); };
-        cancelDelay = scheduler.after(visibilityDelayMs, () => {
+        const refreshed = (ratings: TitleRatings) => { pending = false; return drawIfCurrent(selectSources(ratings, selection)); };
+        interest.add(scheduler.after(visibilityDelayMs, () => {
           if (!view.isCurrent() || !ticket.valid()) return;
-          let interested = true;
-          let unsubscribe: Cancel | undefined;
-          cancelRefresh = () => { interested = false; unsubscribe?.(); };
-          void read().then(title => {
-            if (!interested || !ticket.valid()) return;
-            const known = store.peek(media);
-            if (known?.satisfies(card, selection, clock.now())) void deliver(refreshed, pick(known.ratings, selection));
-            else unsubscribe = deps.refresh(media, ratings => refreshed(pick(ratings, selection)), title);
+          void read().then(() => {
+            if (!interest.active || !ticket.valid()) return;
+            if (settled(query, media)) void deliver(refreshed, deps.show({ ...query, card: noRatings }));
+            else interest.add(deps.refresh(media, refreshed));
           });
-        });
+        }));
         return tracking;
       },
     };
   };
 }
+

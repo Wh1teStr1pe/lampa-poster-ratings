@@ -18,6 +18,7 @@ const allowed = {
   'application/use_cases': ['domain/', 'application/ports/', 'application/dto/', 'application/session/', 'application/use_cases/'],
   'application/mappers': ['domain/value_objects/', 'domain/services/', contracts, 'application/dto/', 'application/mappers/'],
   'application/facade': [contracts, 'application/mappers/', 'application/dto/', 'application/use_cases/', 'application/facade/'],
+  'application/composition': ['domain/value_objects/', contracts, 'application/facade/', 'application/dto/', 'application/ports/', 'application/session/', 'application/use_cases/', 'application/composition/'],
   'application/contracts': [],
   'infrastructure/cub': ['domain/value_objects/', 'application/ports/', 'infrastructure/cub/'],
   'infrastructure/repositories/indexeddb': ['domain/value_objects/', 'domain/entities/', 'application/ports/', 'infrastructure/repositories/indexeddb/'],
@@ -56,7 +57,7 @@ module.exports = {
       // The title store is the single writer of rated titles.
       name: 'repository-only-through-title-store',
       severity: 'error',
-      from: { path: '^src/application/', pathNot: '^src/application/(?:session/title_store|ports/)' },
+      from: { path: '^src/application/', pathNot: '^src/application/(?:session/title_store|ports/|composition/)' },
       to: { path: '^src/application/ports/title_repository' },
     },
     {

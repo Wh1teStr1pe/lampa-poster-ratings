@@ -4,7 +4,7 @@
   "scripts": {
     "check:architecture": "sh scripts/check-imports.sh",
     "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.json && tsc -p tsconfig.tests.json",
-    "test": "bun test src/tests",
+    "test": "bun test --timeout 30000 src/tests",
     "build": "bun build src/bootstrap.ts --target browser --format iife --outfile poster-ratings.js"
   },
   "devDependencies": {

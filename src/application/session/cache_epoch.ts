@@ -4,10 +4,17 @@ export interface EpochTicket {
   valid(): boolean;
 }
 
-export interface CacheEpoch {
-  advance(): void;
+// What ordinary work needs: a ticket to check later.
+export interface EpochTickets {
   ticket(): EpochTicket;
 }
+
+// Only a cache reset starts a new epoch.
+export interface EpochReset {
+  advance(): void;
+}
+
+export type CacheEpoch = EpochTickets & EpochReset;
 
 export function createCacheEpoch(): CacheEpoch {
   let epoch = 0;

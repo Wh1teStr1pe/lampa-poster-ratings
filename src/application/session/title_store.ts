@@ -1,57 +1,61 @@
-import type { RatedTitle } from '../../domain/entities/rated_title';
+import { RatedTitle } from '../../domain/entities/rated_title';
 import { mediaKeyId, type MediaKey } from '../../domain/value_objects/media_key';
-import type { Diagnostics } from '../ports/diagnostics';
-import { RatingsStorageError, type RatedTitleRepository } from '../ports/title_repository';
-import type { CacheEpoch } from './cache_epoch';
+import type { Cancel } from '../ports/cancel';
+import { diagnosticFor, type Diagnostics } from '../ports/diagnostics';
+import type { RatedTitleRepository, TitleReadResult } from '../ports/title_repository';
+import type { EpochTickets } from './cache_epoch';
+import type { PersistenceOrder } from './persistence_order';
+import type { TitleMemory } from './title_memory';
+import type { UnreadableTitles } from './unreadable_titles';
 
-export const memoryCapacity = 1000;
-
-const unavailable = { status: 'unavailable' } as const;
-
-// The single writer of rated titles: an identity map over the repository that
-// orders persistent mutations and resets.
-export interface TitleStore {
+// Roles of the title store. Each collaborator receives only the role it needs.
+export interface TitleLookup {
   peek(key: MediaKey): RatedTitle | undefined;
-  // Null when the title is absent, its record is unreadable, or a reset intervened.
+}
+
+// A visible view keeps its title in memory until it releases the hold.
+export interface TitleHolds {
+  hold(key: MediaKey): Cancel;
+}
+
+export interface TitleRecords extends TitleLookup {
+  // An unseen title when storage has no record, so the next load needs no read.
+  // Null when the record is unreadable or a reset intervened.
   load(key: MediaKey): Promise<RatedTitle | null>;
   save(title: RatedTitle): void;
+}
+
+export interface TitleReset {
   clear(): Promise<void>;
 }
 
-function failureCode(error: unknown) {
-  return error instanceof RatingsStorageError ? error.code() : 'ratings_storage.failed';
+export type TitleStore = TitleRecords & TitleHolds & TitleReset;
+
+export interface TitleStoreParts {
+  readonly repository: RatedTitleRepository;
+  readonly epoch: EpochTickets;
+  readonly memory: TitleMemory;
+  readonly unreadable: UnreadableTitles;
+  readonly order: PersistenceOrder;
+  readonly diagnostics: Diagnostics;
 }
 
-export function createTitleStore(repository: RatedTitleRepository, epoch: CacheEpoch, diagnostics: Diagnostics): TitleStore {
-  const memory = new Map<string, RatedTitle>();
+const unavailable: TitleReadResult = { status: 'unavailable' };
+
+// The single writer of rated titles: coalesces reads, keeps titles in memory and
+// persists them in order, holding back writes over records it could not read.
+export function createTitleStore(parts: TitleStoreParts): TitleStore {
+  const { repository, epoch, memory, unreadable, order, diagnostics } = parts;
   const reads = new Map<string, Promise<RatedTitle | null>>();
-  const writes = new Map<string, Promise<void>>();
-  // Titles whose stored record could not be read stay in memory only, so a fallback
-  // built without that record cannot replace it. Eviction forgets the mark and the
-  // next load reads storage again.
-  const unread = new Set<string>();
-  let mutations: Promise<void> = Promise.resolve();
-  let reset = mutations;
 
-  function remember(id: string, title: RatedTitle) {
-    memory.delete(id);
-    memory.set(id, title);
-    const oldest = memory.keys().next();
-    if (memory.size > memoryCapacity && !oldest.done) {
-      memory.delete(oldest.value);
-      unread.delete(oldest.value);
-    }
-  }
-
-  function enqueue(action: () => Promise<void>) {
-    const result = mutations.then(action);
-    // A failed operation must not block later operations or hide its own error.
-    mutations = result.catch(() => {});
-    return result;
+  function recordRead(id: string, found: TitleReadResult) {
+    if (found.status !== 'unavailable') unreadable.readable(id);
+    else if (unreadable.mark(id)) diagnostics.report({ code: 'ratings_storage.read_unavailable' });
   }
 
   return {
     peek: key => memory.get(mediaKeyId(key)),
+    hold: key => memory.hold(mediaKeyId(key)),
     load(key) {
       const id = mediaKeyId(key);
       const hit = memory.get(id);
@@ -59,17 +63,15 @@ export function createTitleStore(repository: RatedTitleRepository, epoch: CacheE
       const pending = reads.get(id);
       if (pending) return pending;
       const ticket = epoch.ticket();
-      const result = (writes.get(id) ?? reset).then(() => repository.find(key)).catch(() => unavailable).then(found => {
+      const result = order.readable(id).then(() => repository.find(key)).catch(() => unavailable).then(found => {
         if (!ticket.valid()) return null;
         if (reads.get(id) !== result) return memory.get(id) ?? null;
         reads.delete(id);
-        if (found.status === 'unavailable') {
-          if (!unread.has(id)) diagnostics.report({ code: 'ratings_storage.read_unavailable' });
-          unread.add(id);
-        } else unread.delete(id);
-        if (found.status !== 'found') return null;
-        remember(id, found.title);
-        return found.title;
+        recordRead(id, found);
+        if (found.status === 'unavailable') return null;
+        const title = found.status === 'found' ? found.title : RatedTitle.unseen(key);
+        memory.put(id, title);
+        return title;
       });
       reads.set(id, result);
       return result;
@@ -77,22 +79,17 @@ export function createTitleStore(repository: RatedTitleRepository, epoch: CacheE
     save(title) {
       const id = mediaKeyId(title.key);
       reads.delete(id);
-      remember(id, title);
-      if (unread.has(id)) return;
+      memory.put(id, title);
+      if (unreadable.has(id)) return;
       // Background persistence is best effort; memory remains usable offline.
-      enqueue(() => repository.save(title)).catch(error => diagnostics.report({ code: failureCode(error) }));
-      const settled = mutations;
-      writes.set(id, settled);
-      void settled.then(() => { if (writes.get(id) === settled) writes.delete(id); });
+      order.write(id, () => repository.save(title))
+        .catch(error => diagnostics.report(diagnosticFor(error, 'ratings_storage.failed')));
     },
     clear() {
       memory.clear();
       reads.clear();
-      writes.clear();
-      unread.clear();
-      const result = enqueue(() => repository.clear());
-      reset = mutations;
-      return result;
+      unreadable.clear();
+      return order.reset(() => repository.clear());
     },
   };
 }

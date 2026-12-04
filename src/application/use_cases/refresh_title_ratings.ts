@@ -1,62 +1,63 @@
 import { RatedTitle } from '../../domain/entities/rated_title';
-import { mediaKeyId, type MediaKey } from '../../domain/value_objects/media_key';
+import type { MediaKey } from '../../domain/value_objects/media_key';
 import type { Ratings } from '../../domain/value_objects/ratings';
 import type { RatingsPolicy } from '../../domain/value_objects/ratings_policy';
+import { titleRatingsOf, type TitleRatings } from '../dto/title_ratings';
+import type { Cancel } from '../ports/cancel';
 import type { Clock } from '../ports/clock';
-import type { Diagnostics } from '../ports/diagnostics';
-import { RatingsSourceError, type RatingsSource } from '../ports/ratings_source';
-import type { Cancel } from '../ports/scheduler';
-import type { CacheEpoch } from '../session/cache_epoch';
-import type { RatingsListener, RefreshQueue } from '../session/refresh_queue';
-import type { TitleStore } from '../session/title_store';
+import { diagnosticFor, type Diagnostics } from '../ports/diagnostics';
+import type { RatingsSource } from '../ports/ratings_source';
+import type { EpochTickets } from '../session/cache_epoch';
+import type { Listener, RefreshSubscriptions } from '../session/refresh_queue';
+import type { TitleRecords } from '../session/title_store';
 
 // Looks a title up when its ratings are due, and delivers the resulting ratings.
-// `observed` is a title the caller already loaded, which memory may have evicted since.
-export type RefreshTitleRatings = (media: MediaKey, listener: RatingsListener, observed?: RatedTitle) => Cancel;
+export type RefreshTitleRatings = (media: MediaKey, listener: Listener<TitleRatings>) => Cancel;
 
 export interface RefreshDependencies {
-  readonly store: TitleStore;
-  readonly queue: RefreshQueue;
+  readonly titles: TitleRecords;
+  readonly queue: RefreshSubscriptions<TitleRatings>;
   readonly source: RatingsSource;
-  readonly epoch: CacheEpoch;
+  readonly epoch: EpochTickets;
   readonly clock: Clock;
   readonly policy: RatingsPolicy;
   readonly diagnostics: Diagnostics;
 }
 
 export function createRefreshTitleRatings(deps: RefreshDependencies): RefreshTitleRatings {
-  const { store, source, epoch, clock, policy, diagnostics } = deps;
+  const { titles, source, epoch, clock, policy, diagnostics } = deps;
 
-  async function lookup(media: MediaKey, interested: () => boolean, observed?: RatedTitle) {
-    const ticket = epoch.ticket();
-    // A title observed for another media key is not this title.
-    const sameTitle = observed && mediaKeyId(observed.key) === mediaKeyId(media) ? observed : undefined;
-    const known = store.peek(media) ?? sameTitle ?? await store.load(media) ?? RatedTitle.unseen(media);
-    const verdict = known.lookupVerdict(clock.now());
-    if (verdict !== 'due' || !interested()) return known.ratings;
-    const baseline = known.beginLookup();
-    let scores: Ratings;
-    try {
-      scores = await source.fetch(media);
-    } catch (error) {
-      diagnostics.report({ code: error instanceof RatingsSourceError ? error.code() : 'ratings_source.failed' });
-      const failed = (store.peek(media) ?? known).failLookup(clock.now(), policy);
-      if (ticket.valid()) store.save(failed);
-      return failed.ratings;
-    }
-    let next: RatedTitle;
-    try {
-      // A card observed while the lookup was in flight is part of the latest title.
-      next = (store.peek(media) ?? known).completeLookup(scores, baseline, clock.now(), policy);
-    } catch (error) {
-      // A defect, not a source failure: no retry window, and the views keep what they show.
-      diagnostics.report({ code: 'ratings_lookup.failed' });
-      throw error;
-    }
-    if (ticket.valid()) store.save(next);
-    return next.ratings;
+  // Records a failure: the title keeps its scores and waits before the next lookup.
+  function fail(title: RatedTitle, code: string, error: unknown): TitleRatings {
+    diagnostics.report(diagnosticFor(error, code));
+    title.failLookup(clock.now(), policy);
+    titles.save(title);
+    return titleRatingsOf(title.ratings);
   }
 
-  return (media, listener, observed) =>
-    deps.queue.subscribe(media, listener, interested => lookup(media, interested, observed));
+  async function lookup(media: MediaKey, interested: () => boolean): Promise<TitleRatings> {
+    const ticket = epoch.ticket();
+    const known = titles.peek(media) ?? await titles.load(media) ?? RatedTitle.unseen(media);
+    if (known.lookupVerdict(clock.now()) !== 'due' || !interested()) return titleRatingsOf(known.ratings);
+    const baseline = known.beginLookup();
+    let scores: Ratings | undefined;
+    let failure: { readonly error: unknown } | undefined;
+    try { scores = await source.fetch(media); }
+    catch (error) { failure = { error }; }
+    // A lookup from before a cache reset changes nothing.
+    if (!ticket.valid()) return titleRatingsOf(known.ratings);
+    // A card observed while the lookup was in flight is part of the latest title.
+    const title = titles.peek(media) ?? known;
+    if (failure || !scores) return fail(title, 'ratings_source.failed', failure?.error);
+    try {
+      title.completeLookup(scores, baseline, clock.now(), policy);
+    } catch (error) {
+      // A defect rather than a source failure; it still backs off so it cannot repeat on every view.
+      return fail(title, 'ratings_lookup.failed', error);
+    }
+    titles.save(title);
+    return titleRatingsOf(title.ratings);
+  }
+
+  return (media, listener) => deps.queue.subscribe(media, listener, interested => lookup(media, interested));
 }

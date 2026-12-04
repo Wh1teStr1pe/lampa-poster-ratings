@@ -1,14 +1,16 @@
 import type { RatedTitleState } from '../../../../domain/entities/rated_title';
 import type { MediaKey } from '../../../../domain/value_objects/media_key';
+import type { RatingSource } from '../../../../domain/value_objects/rating_source';
 import { ratingsFrom, type Ratings } from '../../../../domain/value_objects/ratings';
 import { parseScore } from '../../../../domain/value_objects/score';
 
 export const databaseName = 'lampa-poster-ratings';
 export const databaseVersion = 1;
 export const ratingsStore = 'ratings';
+export const expiresIndex = 'expires';
 
 export function createVersionOne(db: IDBDatabase) {
-  db.createObjectStore(ratingsStore).createIndex('expires', 'expires');
+  db.createObjectStore(ratingsStore).createIndex(expiresIndex, 'expires');
 }
 
 // Version 1 keys a record as "movie:42" or "tv:42".
@@ -16,10 +18,10 @@ export function storageKey(key: MediaKey): string {
   return key.type + ':' + key.id;
 }
 
-interface StoredScoresV1 {
-  imdb: string | null;
-  kp: string | null;
-}
+// The v1 field of each source. A new source needs a decision about the format, so it fails to compile here.
+const v1Fields = { imdb: 'imdb', kp: 'kp' } as const satisfies Record<RatingSource, string>;
+
+type StoredScoresV1 = { [source in keyof typeof v1Fields as (typeof v1Fields)[source]]: string | null };
 
 interface StoredRatingV1 extends StoredScoresV1 {
   expires: number;
@@ -32,16 +34,20 @@ function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
+function encodeScores(ratings: Ratings): StoredScoresV1 {
+  return { [v1Fields.imdb]: ratings.imdb, [v1Fields.kp]: ratings.kp };
+}
+
 function decodeScores(raw: object): Ratings {
   const fields: Record<string, unknown> = { ...raw };
-  return ratingsFrom(source => parseScore(fields[source]));
+  return ratingsFrom(source => parseScore(fields[v1Fields[source]]));
 }
 
 export function encodeTitle(title: RatedTitleState): StoredRatingV1 {
-  const stored: StoredRatingV1 = { imdb: title.ratings.imdb, kp: title.ratings.kp, expires: title.freshness.expiresAt };
+  const stored: StoredRatingV1 = { ...encodeScores(title.ratings), expires: title.freshness.expiresAt };
   if (title.retry) stored.retryAfter = title.retry.notBefore;
   if (title.partialCard) stored.partialCard = true;
-  if (title.lastCard) stored.lastCard = { imdb: title.lastCard.imdb, kp: title.lastCard.kp };
+  if (title.lastCard) stored.lastCard = encodeScores(title.lastCard);
   return stored;
 }
 

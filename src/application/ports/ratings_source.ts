@@ -1,21 +1,19 @@
 import type { MediaKey } from '../../domain/value_objects/media_key';
+import type { RatingSource } from '../../domain/value_objects/rating_source';
 import type { Ratings } from '../../domain/value_objects/ratings';
+import { PortError } from './port_error';
 
 export type RatingsSourceErrorKind = 'not_configured' | 'timeout' | 'transport' | 'mismatch' | 'malformed';
 
-export class RatingsSourceError extends Error {
-  constructor(readonly kind: RatingsSourceErrorKind, readonly reason?: unknown) {
-    super('Ratings lookup failed: ' + kind);
-    this.name = 'RatingsSourceError';
-  }
-
-  code(): string {
-    return 'ratings_source.' + this.kind;
-  }
+export class RatingsSourceError extends PortError<RatingsSourceErrorKind> {
+  protected readonly port = 'ratings_source';
+  override readonly name = 'RatingsSourceError';
 }
 
 export interface RatingsSource {
-  // A successful lookup may omit either score; an omitted score is unknown, not withdrawn.
+  // The sources this provider can supply. Other sources always come back unknown.
+  readonly provides: readonly RatingSource[];
+  // A successful lookup may omit any score; an omitted score is unknown, not withdrawn.
   // A failed lookup rejects with a RatingsSourceError.
   fetch(media: MediaKey): Promise<Ratings>;
 }

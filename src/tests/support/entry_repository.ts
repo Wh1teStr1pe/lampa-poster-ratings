@@ -1,4 +1,4 @@
-import type { RatedTitleRepository } from '../../application/ports/title_repository';
+import { RatingsStorageError, type RatedTitleRepository } from '../../application/ports/title_repository';
 import { mediaKeyId } from '../../domain/value_objects/media_key';
 import { flatten, titleFrom, type FlatEntry } from './builders';
 
@@ -7,6 +7,12 @@ export interface EntryHooks {
   read?(key: string): Promise<FlatEntry | null> | FlatEntry | null;
   write?(key: string, entry: FlatEntry): Promise<void> | void;
   clear?(): Promise<void> | void;
+}
+
+// The port rejects with RatingsStorageError; a hook may throw anything.
+async function typed(action: () => unknown) {
+  try { await action(); }
+  catch (error) { throw error instanceof RatingsStorageError ? error : new RatingsStorageError('unavailable', error); }
 }
 
 // A repository fake keyed by "movie:42" that exchanges flat records with the test.
@@ -18,8 +24,8 @@ export function entryRepository(hooks: EntryHooks = {}): RatedTitleRepository {
       catch { return { status: 'unavailable' }; }
       return entry ? { status: 'found', title: titleFrom(key, entry) } : { status: 'absent' };
     },
-    async save(title) { await hooks.write?.(mediaKeyId(title.key), flatten(title)); },
-    async clear() { await hooks.clear?.(); },
+    async save(title) { await typed(() => hooks.write?.(mediaKeyId(title.key), flatten(title))); },
+    async clear() { await typed(() => hooks.clear?.()); },
   };
 }
 

@@ -16,3 +16,22 @@ export function parseMediaKey(type: MediaType, raw: unknown): MediaKey | null {
 export function mediaKeyId(key: MediaKey): string {
   return key.type + ':' + key.id;
 }
+
+// What a catalog card says about the title it shows.
+export interface CatalogIdentity {
+  readonly type: MediaType;
+  // An explicit TMDB ID, which any catalog may supply.
+  readonly tmdbId: unknown;
+  // The catalog's own ID for the title.
+  readonly catalogId: unknown;
+  // The catalog that produced the card, if the card names one.
+  readonly catalog: unknown;
+}
+
+// An explicit TMDB ID always identifies the title. A catalog's own ID does so only when
+// the catalog is unlabelled or known to use TMDB IDs.
+export function mediaKeyFromCatalog(identity: CatalogIdentity, tmdbCatalogs: readonly string[]): MediaKey | null {
+  const usesTmdbIds = !identity.catalog || (typeof identity.catalog === 'string' && tmdbCatalogs.includes(identity.catalog));
+  const explicit = identity.tmdbId === null || identity.tmdbId === undefined ? null : identity.tmdbId;
+  return parseMediaKey(identity.type, explicit ?? (usesTmdbIds ? identity.catalogId : null));
+}

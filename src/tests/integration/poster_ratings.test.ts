@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { MediaKey } from '../../domain/value_objects/media_key';
-import type { Ratings } from '../../domain/value_objects/ratings';
-import { cubRatings } from '../../infrastructure/cub/ratings_source';
+import { cubRatings, type CubRequest } from '../../infrastructure/cub/ratings_source';
+
+const connection = (createRequest: () => CubRequest) =>
+  ({ domain: () => 'cub.example', apiKey: () => 'test', language: () => 'ru', createRequest });
 import { scores } from '../support/builders';
 import { createCore } from '../support/core';
 import { memoryRepository } from '../support/entry_repository';
@@ -14,9 +16,9 @@ test('two posters share a CUB request, the remaining poster receives its result,
   let reply!: (data: unknown) => void;
   let started!: () => void;
   const sending = new Promise<void>(resolve => { started = resolve; });
-  const source = cubRatings(() => 'cub.example', () => 'test', () => 'ru', () => ({
+  const source = cubRatings(connection(() => ({
     native(_url, success) { requests++; reply = success; started(); },
-  }));
+  })));
   const media: MediaKey = { id: '42', type: 'tv' };
   const core = createCore(storage.repository, source, () => 1000);
   let removedUpdates = 0;
@@ -48,11 +50,11 @@ test('returning to a loaded poster can draw the stored scores synchronously', as
 
 test('a plain TMDB redirect from CUB keeps the stale scores that a poster already shows', async () => {
   const storage = memoryRepository({ 'movie:603': { imdb: '8.7', kp: '8.5', expires: 0 } });
-  const source = cubRatings(() => 'cub.example', () => 'test', () => 'ru', () => ({
+  const source = cubRatings(connection(() => ({
     native(_url, success) { success({ id: 603, title: 'The Matrix', vote_average: 8.2 }); },
-  }));
+  })));
   const core = createCore(storage.repository, source, () => 1000);
-  const shown: Ratings = await core.refreshed({ type: 'movie', id: '603' });
+  const shown = await core.refreshed({ type: 'movie', id: '603' });
   assert.deepEqual([shown.imdb, shown.kp], ['8.7', '8.5']);
   await settle();
   assert.deepEqual([storage.entries.get('movie:603')?.imdb, storage.entries.get('movie:603')?.kp], ['8.7', '8.5']);
