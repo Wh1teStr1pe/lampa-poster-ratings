@@ -1,7 +1,7 @@
 import { RatingsStorageError } from '../../../application/ports/repositories/title_repository';
 import { createVersionOne, databaseName, databaseVersion, ratingsStore } from './schema/ratings_v1';
 
-export const storageBudgetMs = 500;
+const storageBudgetMs = 500;
 
 // Opens the database once, reopens after an unexpected close, and runs one-request
 // transactions within a time budget. Every failure becomes a RatingsStorageError.

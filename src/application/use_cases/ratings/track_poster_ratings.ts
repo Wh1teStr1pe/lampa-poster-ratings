@@ -93,9 +93,7 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
 
         let observed: Promise<TitleRatings> | undefined;
         const read = () => observed ??= deps.observe(media, card);
-        void read().then(ratings => {
-          if (ticket.valid()) return deliver(drawIfCurrent, selectSources(ratings, selection));
-        });
+        void read().then(ratings => ticket.valid() ? deliver(drawIfCurrent, selectSources(ratings, selection)) : undefined);
         if (!refreshes) return tracking;
 
         const refreshed = (ratings: TitleRatings) => { pending = false; return drawIfCurrent(selectSources(ratings, selection)); };

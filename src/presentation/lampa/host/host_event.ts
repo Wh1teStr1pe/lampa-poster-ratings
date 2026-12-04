@@ -6,7 +6,7 @@ interface LampaEvent {
   body?: unknown;
 }
 
-export function isLampaEvent(value: unknown): value is LampaEvent {
+function isLampaEvent(value: unknown): value is LampaEvent {
   return typeof value === 'object' && value !== null && 'type' in value && typeof value.type === 'string';
 }
 

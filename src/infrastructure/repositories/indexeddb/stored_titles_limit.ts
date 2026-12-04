@@ -1,6 +1,6 @@
 import { expiresIndex } from './schema/ratings_v1';
 
-export const maxStoredTitles = 10_000;
+const maxStoredTitles = 10_000;
 
 // Within the current write transaction, deletes the earliest-expiring titles above the
 // limit, never the one being written. Rows missing from the index still count.

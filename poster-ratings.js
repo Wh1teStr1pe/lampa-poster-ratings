@@ -603,10 +603,7 @@
             return tracking;
           let observed;
           const read = () => observed ??= deps.observe(media, card);
-          read().then((ratings) => {
-            if (ticket.valid())
-              return deliver(drawIfCurrent, selectSources(ratings, selection));
-          });
+          read().then((ratings) => ticket.valid() ? deliver(drawIfCurrent, selectSources(ratings, selection)) : undefined);
           if (!refreshes)
             return tracking;
           const refreshed = (ratings) => {
