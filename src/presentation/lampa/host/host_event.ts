@@ -19,3 +19,22 @@ export function readDetailEvent(value: unknown) {
   if (!(element instanceof HTMLElement)) return null;
   return { element, movie: data.movie };
 }
+
+interface EventSource {
+  Listener: { follow(event: string, callback: (event: unknown) => void): void };
+}
+
+// Calls back with each detail page Lampa finishes drawing.
+export function followDetailPages(host: EventSource, onDetail: (element: HTMLElement, movie: object) => void) {
+  host.Listener.follow('full', event => {
+    const detail = readDetailEvent(event);
+    if (detail) onDetail(detail.element, detail.movie);
+  });
+}
+
+// Calls back on the next frame after Lampa starts or restores a screen.
+export function followScreenChanges(host: EventSource, onChange: () => void) {
+  host.Listener.follow('activity', event => {
+    if (isLampaEvent(event) && (event.type === 'start' || event.type === 'archive')) requestAnimationFrame(onChange);
+  });
+}

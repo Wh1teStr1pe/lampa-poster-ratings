@@ -62,9 +62,9 @@ test('the repository reads an existing v1 record after reopening the database', 
   });
 });
 
-test('only v1 storage fields are written for a title', async () => {
+test('a fully populated title is written with exactly the v1 fields', async () => {
   const factory = new IDBFactory();
-  const value = { imdb: null, kp: '8.1', expires: 1000 };
+  const value = { imdb: null, kp: '8.1', expires: 1000, retryAfter: 2000, partialCard: true as const, lastCard: { imdb: null, kp: '8.1' } };
   await indexedDbRatings(factory).write('movie:1', value);
   const db = await openVersionOne(factory);
   try {
@@ -73,7 +73,8 @@ test('only v1 storage fields are written for a title', async () => {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    assert.deepEqual(stored, { imdb: null, kp: '8.1', expires: 1000 });
+    // The independent v1 layout: no key, entity or application field leaks into the record.
+    assert.deepEqual(stored, { imdb: null, kp: '8.1', expires: 1000, retryAfter: 2000, partialCard: true, lastCard: { imdb: null, kp: '8.1' } });
   } finally { db.close(); }
 });
 

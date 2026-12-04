@@ -25,6 +25,7 @@ test('every port interface stays small enough for its consumers', () => {
     const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest);
     source.forEachChild(node => {
       if (ts.isInterfaceDeclaration(node) && node.members.length > maxPortMembers) wide.push(node.name.text);
+      if (ts.isTypeAliasDeclaration(node) && ts.isTypeLiteralNode(node.type) && node.type.members.length > maxPortMembers) wide.push(node.name.text);
     });
   }
   assert.deepEqual(wide, []);
@@ -32,7 +33,7 @@ test('every port interface stays small enough for its consumers', () => {
 
 test('production modules stay short enough to have one responsibility', () => {
   const long = production
-    .map(file => ({ file: relative(root, file), lines: readFileSync(file, 'utf8').split('\n').length }))
+    .map(file => ({ file: relative(root, file), lines: readFileSync(file, 'utf8').replace(/\n$/, '').split('\n').length }))
     .filter(module => module.lines > maxProductionLines);
   assert.deepEqual(long, []);
 });

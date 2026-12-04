@@ -10,7 +10,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the a
 - Record changes to architectural boundaries in an ADR and update the relevant guide, import rules and tests.
 - Presentation may depend on its own layer and `application/contracts/` only. Domain rules belong in the domain; scenarios belong in use cases.
 - Read the [layer guide](docs/architecture/guides/layers.md) before placing new code. Wire dependencies explicitly in `src/bootstrap.ts`.
-- Follow the [type ownership rules](docs/architecture/guides/layers.md#ownership) for use-case DTOs, port contracts, external payloads and versioned storage schemas.
+- Follow the [type ownership rules](docs/architecture/guides/layers.md#where-code-belongs) for use-case DTOs, port contracts, external payloads and versioned storage schemas.
 - Run the [architecture check](docs/architecture/guides/checks.md) when changing imports or boundaries. Use Conventional Commits.
 - Include an [architecture audit](docs/architecture/guides/checks.md#architecture-audit) in every code review, including follow-up reviews after fixes. Report its findings alongside the behavioral test results.
 
@@ -20,7 +20,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the a
 2. Dependencies point inward and the import check passes.
 3. A port carries no technology: no `IDB*`, `XMLHttpRequest` or `Lampa` types in its signature.
 4. Titles are addressed by `MediaKey`, not by a string.
-5. A port has at most seven members and every implementation passes its contract test.
+5. A port has at most seven members, and a port with several implementations has a contract test that covers failures.
 6. A failure crossing a port is typed and has a `code()`.
 7. A recovered failure is reported once, where it is handled.
 

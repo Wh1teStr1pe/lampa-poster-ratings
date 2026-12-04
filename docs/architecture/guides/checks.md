@@ -22,7 +22,7 @@ Inside the domain, value objects import only value objects, services also import
 
 Every source module must belong to a registered location, including an isolated module with zero imports and zero importers. An isolated module inside a registered layer is valid.
 
-[`architecture_metrics.test.ts`](../../../src/tests/integration/architecture_metrics.test.ts) keeps each port interface to at most seven members and each production module to at most 150 lines. Raise neither threshold; split the module or the port instead.
+[`architecture_metrics.test.ts`](../../../src/tests/integration/architecture_metrics.test.ts) keeps each port interface to at most seven members and each production module to at most 150 lines. [`bundle_freshness.test.ts`](../../../src/tests/integration/bundle_freshness.test.ts) fails when the committed bundle differs from a fresh build. Use cases cannot import the repository port: the title store is its only user. Raise neither threshold; split the module or the port instead.
 
 Review responsibilities, runtime data validation, dependency injection and calls to browser globals during code review. The import graph only captures dependencies visible to static analysis. Follow the red, green, refactor cycle. For a focused iteration, run a single test file or filter by name. Run `bun test src/tests/unit`, then `bun run build` before `bun test src/tests/integration`. Run `bun run typecheck` to check the inner layers with an ECMAScript-only library, the browser entry with DOM types, and the test sources with their own configuration. Verify scrolling on the target TV separately.
 
@@ -33,7 +33,7 @@ The integration suite exercises the distributed bundle in headless Chromium on o
 In each review, trace the affected workflow from its entry point through the use case and its ports. For a project-wide review, cover each production layer. Use the [module map](../migration/module-map.md) and the relevant [ADRs](../../adr/README.md) to check these points:
 
 - **Dependencies and wiring.** Run `bun run check:architecture` and `bun run typecheck`. Inspect the actual callers and bootstrap wiring. Presentation consumes the public contract, the core owns its abstractions, and concrete adapters meet in bootstrap.
-- **Ownership.** Check where decisions and types live. The domain owns value invariants and rating transitions, the application owns scenarios, ordering and selection, and adapters own host events, wire payloads and storage schemas. Verify DTO placement against the [layer guide](layers.md#ownership).
+- **Ownership.** Check where decisions and types live. The domain owns value invariants and rating transitions, the application owns scenarios, ordering and selection, and adapters own host events, wire payloads and storage schemas. Verify DTO placement against the [layer guide](layers.md#where-code-belongs).
 - **Behavior at boundaries.** Apply the SOLID criteria below to the affected contracts. Trace the success and failure paths, including cancellation, stale results and persistence compatibility where applicable. Identify the tests that exercise those paths.
 
 Report the reviewed scope, automated results, manual findings and any unverified behavior. For a confirmed defect, follow the repository's TDD workflow and repeat the affected checks after the fix.

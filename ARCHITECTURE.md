@@ -55,7 +55,7 @@ Presentation sees only `application/contracts`. Use cases depend on the domain a
 - A rated title is changed only through its own transitions, and only the title store writes it. [Domain](docs/architecture/guides/domain.md)
 - A score missing from a lookup is unknown and never erases a known score. A failed lookup keeps known scores and their freshness.
 - A cache reset advances one epoch. Work started in an earlier epoch cannot write to the cache or reach a view. [Concurrency](docs/architecture/guides/threading.md)
-- A stored record that could not be read is never overwritten in that session.
+- A stored record that could not be read is not overwritten while its title stays in memory; eviction or a reset makes the next load read storage again.
 - The plugin changes only its own badges, marker classes and stylesheet in the host DOM. [Rendering](docs/architecture/guides/rendering.md)
 - IndexedDB v1 records and saved settings stay readable across releases. [Migration](docs/architecture/migration/plan.md)
 

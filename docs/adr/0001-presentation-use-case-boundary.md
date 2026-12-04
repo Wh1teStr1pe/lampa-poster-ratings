@@ -1,6 +1,6 @@
 # 0001. Route presentation through a use-case contract
 
-Status: Accepted, contract location superseded by [0015](0015-application-structure.md)
+Status: Accepted, contract location superseded by [0015](0015-application-structure.md); the visibility delay moved to the application by [0018](0018-clock-scheduler-lifecycle.md)
 Date: 2026-11-27
 
 ## Context

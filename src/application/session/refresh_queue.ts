@@ -2,21 +2,13 @@ import { mediaKeyId, type MediaKey } from '../../domain/value_objects/media_key'
 import type { Ratings } from '../../domain/value_objects/ratings';
 import type { Cancel } from '../ports/scheduler';
 import type { CacheEpoch } from './cache_epoch';
+import { deliver } from './listener_delivery';
 
 export const concurrentLookups = 2;
 
 export type RatingsListener = (ratings: Ratings) => void;
 // Runs one lookup. `interested` reports whether any view still waits for it.
 export type LookupJob = (interested: () => boolean) => Promise<Ratings>;
-
-// A view can throw or reject after it is detached. Other views still receive the result.
-export async function deliver<T>(listener: (value: T) => unknown, value: T) {
-  try {
-    await listener(value);
-  } catch {
-    // The failing view is gone; nothing else depends on it.
-  }
-}
 
 interface Job {
   readonly run: LookupJob;

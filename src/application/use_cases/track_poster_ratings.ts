@@ -5,7 +5,7 @@ import type { PosterQuery } from '../dto/poster_query';
 import type { Clock } from '../ports/clock';
 import type { Cancel, Scheduler } from '../ports/scheduler';
 import type { CacheEpoch } from '../session/cache_epoch';
-import { deliver } from '../session/refresh_queue';
+import { deliver } from '../session/listener_delivery';
 import type { TitleStore } from '../session/title_store';
 import type { ObserveCard } from './observe_card';
 import type { RefreshTitleRatings } from './refresh_title_ratings';
@@ -15,7 +15,8 @@ import type { ShowPosterRatings } from './show_poster_ratings';
 export const visibilityDelayMs = 300;
 
 export interface RatingsView {
-  show(ratings: Ratings): void;
+  // A returned promise is awaited; a rejected drawing is isolated like a thrown one.
+  show(ratings: Ratings): unknown;
   // Whether the view still shows this query. The view may rebind itself when it does not.
   isCurrent(): boolean;
 }
@@ -60,11 +61,11 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
         let pending = refreshes;
         let cancelDelay: Cancel | undefined;
         let cancelRefresh: Cancel | undefined;
-        const draw = (ratings: Ratings) => { previous = ratings; view.show(ratings); };
-        const drawIfCurrent = (ratings: Ratings) => { if (view.isCurrent()) draw(ratings); };
+        const draw = (ratings: Ratings) => { previous = ratings; return view.show(ratings); };
+        const drawIfCurrent = (ratings: Ratings) => view.isCurrent() ? draw(ratings) : undefined;
         const tracking: Tracking = {
           get pending() { return pending; },
-          redraw() { draw(deps.show(query, previous)); },
+          redraw() { void deliver(draw, deps.show(query, previous)); },
           dispose() { cancelDelay?.(); cancelRefresh?.(); },
         };
         tracking.redraw();
@@ -72,12 +73,15 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
 
         let observed: Promise<RatedTitle> | undefined;
         const read = () => observed ??= deps.observe(media, card);
-        // Work prepared before a cache reset must not seed the new cache.
-        void (ticket.valid() ? read().then(title => title.ratings) : Promise.resolve(card))
-          .then(ratings => deliver(drawIfCurrent, pick(ratings, selection)));
+        // Work from before a cache reset must neither seed the new cache nor reach the view.
+        if (ticket.valid()) {
+          void read().then(title => {
+            if (ticket.valid()) return deliver(drawIfCurrent, pick(title.ratings, selection));
+          });
+        }
         if (!refreshes) return tracking;
 
-        const refreshed = (ratings: Ratings) => { pending = false; drawIfCurrent(ratings); };
+        const refreshed = (ratings: Ratings) => { pending = false; return drawIfCurrent(ratings); };
         cancelDelay = scheduler.after(visibilityDelayMs, () => {
           if (!view.isCurrent() || !ticket.valid()) return;
           let interested = true;

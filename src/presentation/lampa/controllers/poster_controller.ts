@@ -1,6 +1,7 @@
 import type { PosterRatingsService, PosterTracking } from '../../../application/contracts/poster_ratings';
-import { isLampaEvent, readDetailEvent } from '../host/host_event';
+import { followDetailPages, followScreenChanges } from '../host/host_event';
 import type { LampaHost } from '../host/lampa_host';
+import { activeRatingsView, detailHeader, isCollection } from '../host/lampa_views';
 import { observeCards, type Card } from '../host/observe_cards';
 import { readCard } from '../host/read_card';
 import { presentDetailRatings } from '../presenters/detail_ratings_presenter';
@@ -39,12 +40,7 @@ export function present(host: LampaHost, service: PosterRatingsService) {
 
   function update(card: Card) {
     const detail = detailMovies.has(card);
-    const viewSelector = detail ? '.full-start-new__rate-line' : '.card__view';
-    const activeView = () => {
-      const activity = card.closest('.activity');
-      if (!card.isConnected || (activity && !activity.classList.contains('activity--active'))) return null;
-      return card.querySelector<HTMLElement>(viewSelector);
-    };
+    const activeView = () => activeRatingsView(card, detail);
     const view = activeView();
     if (!view) {
       detach(card);
@@ -52,7 +48,7 @@ export function present(host: LampaHost, service: PosterRatingsService) {
     }
     const prepare = () => {
       const data = detail ? detailMovies.get(card) : card.card_data;
-      const input = !detail && card.matches('.card--collection') ? null : readCard(data);
+      const input = !detail && isCollection(card) ? null : readCard(data);
       return service.prepare(input, readPreferences());
     };
     const plan = prepare();
@@ -82,17 +78,12 @@ export function present(host: LampaHost, service: PosterRatingsService) {
     for (const card of visible) update(card);
   }
   const { visible, observe } = observeCards(update, detach, card => detailMovies.has(card), ownedSelector);
-  host.Listener.follow('full', event => {
-    const detail = readDetailEvent(event);
-    if (!detail) return;
-    const body = detail.element;
-    const header = body.matches('.full-start-new') ? body : body.querySelector<HTMLElement>('.full-start-new');
+  followDetailPages(host, (element, movie) => {
+    const header = detailHeader(element);
     if (!header) return;
-    detailMovies.set(header, detail.movie);
+    detailMovies.set(header, movie);
     observe(header);
     if (visible.has(header)) update(header);
   });
-  host.Listener.follow('activity', event => {
-    if (isLampaEvent(event) && (event.type === 'start' || event.type === 'archive')) requestAnimationFrame(refresh);
-  });
+  followScreenChanges(host, refresh);
 }

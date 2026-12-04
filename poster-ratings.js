@@ -108,13 +108,15 @@
     };
   }
 
-  // src/application/session/refresh_queue.ts
-  var concurrentLookups = 2;
+  // src/application/session/listener_delivery.ts
   async function deliver(listener, value) {
     try {
       await listener(value);
     } catch {}
   }
+
+  // src/application/session/refresh_queue.ts
+  var concurrentLookups = 2;
   function createRefreshQueue(epoch) {
     const jobs = new Map;
     let active = 0;
@@ -171,11 +173,26 @@
     };
   }
 
+  // src/application/ports/title_repository.ts
+  class RatingsStorageError extends Error {
+    kind;
+    reason;
+    constructor(kind, reason) {
+      super("Ratings storage failed: " + kind);
+      this.kind = kind;
+      this.reason = reason;
+      this.name = "RatingsStorageError";
+    }
+    code() {
+      return "ratings_storage." + this.kind;
+    }
+  }
+
   // src/application/session/title_store.ts
   var memoryCapacity = 1000;
   var unavailable = { status: "unavailable" };
   function failureCode(error) {
-    return error instanceof Error && "code" in error && typeof error.code === "function" ? String(error.code()) : "ratings_storage.failed";
+    return error instanceof RatingsStorageError ? error.code() : "ratings_storage.failed";
   }
   function createTitleStore(repository, epoch, diagnostics) {
     const memory = new Map;
@@ -188,8 +205,10 @@
       memory.delete(id);
       memory.set(id, title);
       const oldest = memory.keys().next();
-      if (memory.size > memoryCapacity && !oldest.done)
+      if (memory.size > memoryCapacity && !oldest.done) {
         memory.delete(oldest.value);
+        unread.delete(oldest.value);
+      }
     }
     function enqueue(action) {
       const result = mutations.then(action);
@@ -213,9 +232,11 @@
           if (reads.get(id) !== result)
             return memory.get(id) ?? null;
           reads.delete(id);
-          if (found.status === "unavailable")
+          if (found.status === "unavailable") {
+            if (!unread.has(id))
+              diagnostics.report({ code: "ratings_storage.read_unavailable" });
             unread.add(id);
-          else
+          } else
             unread.delete(id);
           if (found.status !== "found")
             return null;
@@ -411,18 +432,28 @@
     const { store, source, epoch, clock, policy, diagnostics } = deps;
     async function lookup(media, interested, observed) {
       const ticket = epoch.ticket();
-      const known = store.peek(media) ?? observed ?? await store.load(media) ?? RatedTitle.unseen(media);
+      const sameTitle = observed && mediaKeyId(observed.key) === mediaKeyId(media) ? observed : undefined;
+      const known = store.peek(media) ?? sameTitle ?? await store.load(media) ?? RatedTitle.unseen(media);
       const verdict = known.lookupVerdict(clock.now());
       if (verdict !== "due" || !interested())
         return known.ratings;
       const baseline = known.beginLookup();
-      let next;
+      let scores;
       try {
-        const scores = await source.fetch(media);
-        next = (store.peek(media) ?? known).completeLookup(scores, baseline, clock.now(), policy);
+        scores = await source.fetch(media);
       } catch (error) {
         diagnostics.report({ code: error instanceof RatingsSourceError ? error.code() : "ratings_source.failed" });
-        next = (store.peek(media) ?? known).failLookup(clock.now(), policy);
+        const failed = (store.peek(media) ?? known).failLookup(clock.now(), policy);
+        if (ticket.valid())
+          store.save(failed);
+        return failed.ratings;
+      }
+      let next;
+      try {
+        next = (store.peek(media) ?? known).completeLookup(scores, baseline, clock.now(), policy);
+      } catch (error) {
+        diagnostics.report({ code: "ratings_lookup.failed" });
+        throw error;
       }
       if (ticket.valid())
         store.save(next);
@@ -463,18 +494,15 @@
           let cancelRefresh;
           const draw = (ratings) => {
             previous = ratings;
-            view.show(ratings);
+            return view.show(ratings);
           };
-          const drawIfCurrent = (ratings) => {
-            if (view.isCurrent())
-              draw(ratings);
-          };
+          const drawIfCurrent = (ratings) => view.isCurrent() ? draw(ratings) : undefined;
           const tracking = {
             get pending() {
               return pending;
             },
             redraw() {
-              draw(deps.show(query, previous));
+              deliver(draw, deps.show(query, previous));
             },
             dispose() {
               cancelDelay?.();
@@ -486,12 +514,17 @@
             return tracking;
           let observed;
           const read = () => observed ??= deps.observe(media, card);
-          (ticket.valid() ? read().then((title) => title.ratings) : Promise.resolve(card)).then((ratings) => deliver(drawIfCurrent, pick(ratings, selection)));
+          if (ticket.valid()) {
+            read().then((title) => {
+              if (ticket.valid())
+                return deliver(drawIfCurrent, pick(title.ratings, selection));
+            });
+          }
           if (!refreshes)
             return tracking;
           const refreshed = (ratings) => {
             pending = false;
-            drawIfCurrent(ratings);
+            return drawIfCurrent(ratings);
           };
           cancelDelay = scheduler.after(visibilityDelayMs, () => {
             if (!view.isCurrent() || !ticket.valid())
@@ -549,12 +582,24 @@
   function cubRatings(domain, apiKey, language, createRequest) {
     return {
       async fetch(media) {
-        const host = domain();
-        const key = apiKey();
+        let host;
+        let key;
+        try {
+          host = domain();
+          key = apiKey();
+        } catch (error) {
+          throw new RatingsSourceError("not_configured", error);
+        }
         if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)+$/i.test(host) || !key)
           throw new RatingsSourceError("not_configured");
-        const url = "https://tmdb." + host + "/3/" + media.type + "/" + media.id + "?api_key=" + encodeURIComponent(key) + "&" + detailQuery(language());
-        const request = createRequest();
+        let url;
+        let request;
+        try {
+          url = "https://tmdb." + host + "/3/" + media.type + "/" + media.id + "?api_key=" + encodeURIComponent(key) + "&" + detailQuery(language());
+          request = createRequest();
+        } catch (error) {
+          throw new RatingsSourceError("transport", error);
+        }
         return new Promise((resolve, reject) => {
           const fail = (error) => {
             clearTimeout(timer);
@@ -581,21 +626,6 @@
         });
       }
     };
-  }
-
-  // src/application/ports/title_repository.ts
-  class RatingsStorageError extends Error {
-    kind;
-    reason;
-    constructor(kind, reason) {
-      super("Ratings storage failed: " + kind);
-      this.kind = kind;
-      this.reason = reason;
-      this.name = "RatingsStorageError";
-    }
-    code() {
-      return "ratings_storage." + this.kind;
-    }
   }
 
   // src/infrastructure/repositories/indexeddb/schema/ratings_v1.ts
@@ -781,6 +811,36 @@
     if (!(element instanceof HTMLElement))
       return null;
     return { element, movie: data.movie };
+  }
+  function followDetailPages(host, onDetail) {
+    host.Listener.follow("full", (event) => {
+      const detail = readDetailEvent(event);
+      if (detail)
+        onDetail(detail.element, detail.movie);
+    });
+  }
+  function followScreenChanges(host, onChange) {
+    host.Listener.follow("activity", (event) => {
+      if (isLampaEvent(event) && (event.type === "start" || event.type === "archive"))
+        requestAnimationFrame(onChange);
+    });
+  }
+
+  // src/presentation/lampa/host/lampa_views.ts
+  function ratingsViewSelector(detail) {
+    return detail ? ".full-start-new__rate-line" : ".card__view";
+  }
+  function activeRatingsView(card, detail) {
+    const activity = card.closest(".activity");
+    if (!card.isConnected || activity && !activity.classList.contains("activity--active"))
+      return null;
+    return card.querySelector(ratingsViewSelector(detail));
+  }
+  function isCollection(card) {
+    return card.matches(".card--collection");
+  }
+  function detailHeader(body) {
+    return body.matches(".full-start-new") ? body : body.querySelector(".full-start-new");
   }
 
   // src/presentation/lampa/host/observe_cards.ts
@@ -1006,13 +1066,7 @@
     }
     function update(card) {
       const detail = detailMovies.has(card);
-      const viewSelector = detail ? ".full-start-new__rate-line" : ".card__view";
-      const activeView = () => {
-        const activity = card.closest(".activity");
-        if (!card.isConnected || activity && !activity.classList.contains("activity--active"))
-          return null;
-        return card.querySelector(viewSelector);
-      };
+      const activeView = () => activeRatingsView(card, detail);
       const view = activeView();
       if (!view) {
         detach(card);
@@ -1020,7 +1074,7 @@
       }
       const prepare = () => {
         const data = detail ? detailMovies.get(card) : card.card_data;
-        const input = !detail && card.matches(".card--collection") ? null : readCard(data);
+        const input = !detail && isCollection(card) ? null : readCard(data);
         return service.prepare(input, readPreferences());
       };
       const plan = prepare();
@@ -1054,23 +1108,16 @@
         update(card);
     }
     const { visible, observe } = observeCards(update, detach, (card) => detailMovies.has(card), ownedSelector);
-    host.Listener.follow("full", (event) => {
-      const detail = readDetailEvent(event);
-      if (!detail)
-        return;
-      const body = detail.element;
-      const header = body.matches(".full-start-new") ? body : body.querySelector(".full-start-new");
+    followDetailPages(host, (element, movie) => {
+      const header = detailHeader(element);
       if (!header)
         return;
-      detailMovies.set(header, detail.movie);
+      detailMovies.set(header, movie);
       observe(header);
       if (visible.has(header))
         update(header);
     });
-    host.Listener.follow("activity", (event) => {
-      if (isLampaEvent(event) && (event.type === "start" || event.type === "archive"))
-        requestAnimationFrame(refresh);
-    });
+    followScreenChanges(host, refresh);
   }
 
   // src/bootstrap.ts

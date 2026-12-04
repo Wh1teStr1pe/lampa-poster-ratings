@@ -53,6 +53,13 @@ module.exports = {
       to: { dependencyTypes: ['local', 'localmodule', 'aliased'], pathNot: '^src/(?:' + productionLayers + ')' },
     },
     {
+      // The title store is the single writer of rated titles.
+      name: 'repository-only-through-title-store',
+      severity: 'error',
+      from: { path: '^src/application/', pathNot: '^src/application/(?:session/title_store|ports/)' },
+      to: { path: '^src/application/ports/title_repository' },
+    },
+    {
       // Name a module after its responsibility, not after its kind.
       name: 'no-generic-module-names',
       severity: 'error',

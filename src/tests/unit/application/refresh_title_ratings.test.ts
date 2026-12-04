@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { RatingsSourceError } from '../../../application/ports/ratings_source';
+import { RatingsStorageError } from '../../../application/ports/title_repository';
+import { memoryCapacity } from '../../../application/session/title_store';
 import { RatedTitle } from '../../../domain/entities/rated_title';
 import type { MediaKey } from '../../../domain/value_objects/media_key';
 import type { Ratings } from '../../../domain/value_objects/ratings';
@@ -271,5 +274,52 @@ test('a failed refresh after an unreadable store does not overwrite the stored r
   await core.refreshed(media);
   await settle();
   assert.deepEqual(writes, []);
-  assert.deepEqual(core.diagnostics.map(event => event.code), ['ratings_source.failed']);
+  assert.deepEqual(core.diagnostics.map(event => event.code), ['ratings_storage.read_unavailable', 'ratings_source.failed']);
+});
+
+test('a defect in merging lookup scores is reported as a lookup defect and does not back off', async () => {
+  let stored: FlatEntry | null = { imdb: '8.1', kp: null, expires: 0 };
+  let reads = 0;
+  // The clock fails after the lookup returns, inside the domain transition.
+  const core = createCore(entryRepository({ read: () => stored, write: (_key, entry) => { stored = entry; } }),
+    { async fetch() { return { imdb: '8.0', kp: null }; } }, () => { if (++reads > 1) throw new Error('defect'); return 1000; });
+  core.refresh(media, () => {});
+  await settle();
+  assert.deepEqual(core.diagnostics.map(event => event.code), ['ratings_lookup.failed']);
+  assert.equal(stored?.retryAfter, undefined);
+});
+
+test('typed lookup and storage failures reach diagnostics once with their codes', async () => {
+  const core = createCore(entryRepository({ write: () => { throw new RatingsStorageError('aborted'); } }),
+    { fetch: async () => { throw new RatingsSourceError('timeout'); } }, () => 1000);
+  await core.refreshed(media);
+  await settle();
+  assert.deepEqual(core.diagnostics.map(event => event.code), ['ratings_source.timeout', 'ratings_storage.aborted']);
+});
+
+test('an unreadable stored title is reported once and is persisted again after memory evicts it', async () => {
+  let failing = true;
+  const writes: string[] = [];
+  const core = createCore(entryRepository({
+    read: () => { if (failing) throw new Error('stalled'); return null; },
+    write: key => { writes.push(key); },
+  }), { async fetch() { return { imdb: '8.0', kp: '7.0' }; } }, () => 1000);
+  await core.observe(media, scores(7));
+  await core.observe(media, scores(7.5));
+  assert.deepEqual(core.diagnostics.map(event => event.code), ['ratings_storage.read_unavailable']);
+  assert.equal(writes.length, 0);
+  failing = false;
+  for (let id = 2; id <= memoryCapacity + 1; id++) core.store.save(RatedTitle.unseen({ type: 'tv', id: String(id) }));
+  assert.equal(core.store.peek(media), undefined);
+  await core.observe(media, scores(8));
+  await settle();
+  assert.ok(writes.includes('movie:1'));
+});
+
+test('an observed title for another media key is ignored', async () => {
+  const core = createCore(entryRepository(), { async fetch() { return { imdb: '8.0', kp: null }; } }, () => 1000);
+  const other = RatedTitle.unseen({ type: 'tv', id: '77' });
+  await new Promise(resolve => core.refresh(media, resolve, other));
+  assert.equal(core.peek(media).imdb, '8.0');
+  assert.equal(core.store.peek({ type: 'tv', id: '77' }), undefined);
 });

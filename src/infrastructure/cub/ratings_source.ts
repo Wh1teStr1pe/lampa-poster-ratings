@@ -24,11 +24,17 @@ function detailQuery(language: unknown) {
 export function cubRatings(domain: () => string, apiKey: () => string, language: () => unknown, createRequest: () => CubRequest): RatingsSource {
   return {
     async fetch(media) {
-      const host = domain();
-      const key = apiKey();
+      let host: string;
+      let key: string;
+      try { host = domain(); key = apiKey(); }
+      catch (error) { throw new RatingsSourceError('not_configured', error); }
       if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)+$/i.test(host) || !key) throw new RatingsSourceError('not_configured');
-      const url = 'https://tmdb.' + host + '/3/' + media.type + '/' + media.id + '?api_key=' + encodeURIComponent(key) + '&' + detailQuery(language());
-      const request = createRequest();
+      let url: string;
+      let request: CubRequest;
+      try {
+        url = 'https://tmdb.' + host + '/3/' + media.type + '/' + media.id + '?api_key=' + encodeURIComponent(key) + '&' + detailQuery(language());
+        request = createRequest();
+      } catch (error) { throw new RatingsSourceError('transport', error); }
       return new Promise<Ratings>((resolve, reject) => {
         const fail = (error: RatingsSourceError) => { clearTimeout(timer); reject(error); };
         const timer = setTimeout(async () => {

@@ -1,7 +1,7 @@
 import type { RatedTitle } from '../../domain/entities/rated_title';
 import { mediaKeyId, type MediaKey } from '../../domain/value_objects/media_key';
 import type { Diagnostics } from '../ports/diagnostics';
-import type { RatedTitleRepository } from '../ports/title_repository';
+import { RatingsStorageError, type RatedTitleRepository } from '../ports/title_repository';
 import type { CacheEpoch } from './cache_epoch';
 
 export const memoryCapacity = 1000;
@@ -19,15 +19,16 @@ export interface TitleStore {
 }
 
 function failureCode(error: unknown) {
-  return error instanceof Error && 'code' in error && typeof error.code === 'function' ? String(error.code()) : 'ratings_storage.failed';
+  return error instanceof RatingsStorageError ? error.code() : 'ratings_storage.failed';
 }
 
 export function createTitleStore(repository: RatedTitleRepository, epoch: CacheEpoch, diagnostics: Diagnostics): TitleStore {
   const memory = new Map<string, RatedTitle>();
   const reads = new Map<string, Promise<RatedTitle | null>>();
   const writes = new Map<string, Promise<void>>();
-  // Titles whose stored record could not be read stay in memory for the session,
-  // so a fallback built without that record cannot replace it.
+  // Titles whose stored record could not be read stay in memory only, so a fallback
+  // built without that record cannot replace it. Eviction forgets the mark and the
+  // next load reads storage again.
   const unread = new Set<string>();
   let mutations: Promise<void> = Promise.resolve();
   let reset = mutations;
@@ -36,7 +37,10 @@ export function createTitleStore(repository: RatedTitleRepository, epoch: CacheE
     memory.delete(id);
     memory.set(id, title);
     const oldest = memory.keys().next();
-    if (memory.size > memoryCapacity && !oldest.done) memory.delete(oldest.value);
+    if (memory.size > memoryCapacity && !oldest.done) {
+      memory.delete(oldest.value);
+      unread.delete(oldest.value);
+    }
   }
 
   function enqueue(action: () => Promise<void>) {
@@ -59,8 +63,10 @@ export function createTitleStore(repository: RatedTitleRepository, epoch: CacheE
         if (!ticket.valid()) return null;
         if (reads.get(id) !== result) return memory.get(id) ?? null;
         reads.delete(id);
-        if (found.status === 'unavailable') unread.add(id);
-        else unread.delete(id);
+        if (found.status === 'unavailable') {
+          if (!unread.has(id)) diagnostics.report({ code: 'ratings_storage.read_unavailable' });
+          unread.add(id);
+        } else unread.delete(id);
         if (found.status !== 'found') return null;
         remember(id, found.title);
         return found.title;

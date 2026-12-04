@@ -1,6 +1,6 @@
 # 0006. Assemble host dependencies in bootstrap
 
-Status: Accepted
+Status: Accepted, amended by [0015](0015-application-structure.md): bootstrap injects the `PosterRatingsService` facade
 Date: 2026-11-27
 
 ## Context

@@ -187,3 +187,13 @@ test('production modules cannot be named common, helpers or utils', () => {
   });
   assert.match(result.output, /no-generic-module-names/);
 });
+
+test('use cases cannot write rated titles past the title store', () => {
+  const result = checkImports({
+    'application/ports/title_repository': 'export interface RatedTitleRepository { clear(): Promise<void> }',
+    'application/session/title_store': "export type { RatedTitleRepository } from '../ports/title_repository';",
+    'application/use_cases/bypass': "export type { RatedTitleRepository } from '../ports/title_repository';",
+  });
+  assert.match(result.output, /repository-only-through-title-store: src\/application\/use_cases\/bypass.ts/);
+  assert.doesNotMatch(result.output, /title_store.ts →/);
+});

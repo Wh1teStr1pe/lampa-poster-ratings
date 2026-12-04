@@ -7,10 +7,10 @@ Use TDD. Reproduce a defect at the narrowest entry point that still exercises th
 | Domain unit | Value invariants, the merge and lifetime rules, catalog identity, every `RatedTitle` transition | `src/tests/unit/domain/` |
 | Application unit | Use cases with fake ports, a manual scheduler and a controlled clock: freshness, retries, reset during work, request sharing, view tracking | `src/tests/unit/application/` |
 | Presentation unit | Lampa card mapping | `src/tests/unit/presentation/` |
-| Contract | The same repository scenarios against IndexedDB and the test fake | `src/tests/integration/title_repository_contract.test.ts` |
+| Contract | The same repository scenarios, including failures, against IndexedDB and the test fake | `src/tests/integration/title_repository_contract.test.ts` |
 | Integration | Use cases with the real CUB adapter, the CUB decoder, the IndexedDB adapter against an independently created v1 database, presenters with views on a DOM | `src/tests/integration/` |
 | Browser | The shipped bundle in Chromium on offline Lampa and Cardify fixtures | `host_lifecycle.test.ts`, `detail_layout.test.ts` |
-| Architecture | Import rules against real dependency-cruiser, port width and module length | `import_boundaries.test.ts`, `architecture_metrics.test.ts` |
+| Architecture | Import rules against real dependency-cruiser, port width, module length and a bundle that matches the sources | `import_boundaries.test.ts`, `architecture_metrics.test.ts`, `bundle_freshness.test.ts` |
 
 Shared fakes live in `src/tests/support/`. [`core.ts`](../../../src/tests/support/core.ts) wires the application the way bootstrap does, so a test exercises the real collaboration with controlled ports.
 

@@ -169,3 +169,63 @@ test('a view that stops being current before the visibility delay does not look 
   await settle();
   assert.equal(calls, 0);
 });
+
+test('a reset during the stored read keeps the card scores instead of drawing an empty badge', async () => {
+  const timers = manualScheduler();
+  let release!: () => void;
+  const reading = new Promise<void>(resolve => { release = resolve; });
+  const core = createCore(entryRepository({ read: async () => { await reading; return null; } }),
+    { async fetch() { throw new Error('Unexpected lookup'); } }, () => 0, timers.scheduler);
+  const shown: DisplayedRatings[] = [];
+  core.service.prepare(card('movie', 9, 7, null), { imdb: true, kp: true, enrich: false })
+    .start({ show: ratings => shown.push(ratings), isCurrent: () => true });
+  const cleared = core.service.clear();
+  release();
+  await cleared;
+  await settle();
+  assert.deepEqual(shown, [{ imdb: '7.0', kp: null }]);
+});
+
+test('an asynchronously failing view cannot produce an unhandled rejection or block another view', async () => {
+  const timers = manualScheduler();
+  const core = createCore(entryRepository(), { async fetch() { return { imdb: '8.0', kp: '7.0' }; } }, () => 0, timers.scheduler);
+  const plan = core.service.prepare(card('tv', 3, null, null), { imdb: true, kp: true, enrich: true });
+  plan.start({ show: async () => { throw new Error('Detached view'); }, isCurrent: () => true });
+  const received: DisplayedRatings[] = [];
+  plan.start({ show: ratings => received.push(ratings), isCurrent: () => true });
+  await settle();
+  timers.runDue();
+  await settle();
+  assert.deepEqual(received[received.length - 1], { imdb: '8.0', kp: '7.0' });
+});
+
+test('a foreign catalog card without a TMDB ID neither reads storage nor calls CUB', async () => {
+  const timers = manualScheduler();
+  const reads: string[] = [];
+  let calls = 0;
+  const core = createCore(entryRepository({ read: key => { reads.push(key); return null; } }),
+    { async fetch() { calls++; return { imdb: '8.0', kp: null }; } }, () => 0, timers.scheduler);
+  const preferences = { imdb: true, kp: true, enrich: true };
+  const foreign = { type: 'movie', tmdbId: null, catalogId: 99, catalog: 'other', imdb: 7, kp: null } as const;
+  const local = await present(core.service, timers, foreign, preferences);
+  assert.deepEqual(local.shown, [{ imdb: '7.0', kp: null }]);
+  assert.deepEqual([reads, calls], [[], 0]);
+  await present(core.service, timers, { ...foreign, tmdbId: 42 }, preferences);
+  assert.deepEqual([reads, calls], [['movie:42'], 1]);
+});
+
+test('a plan signature changes with each card score and preference and only with them', () => {
+  const core = createCore(entryRepository(), { async fetch() { return {}; } }, () => 0);
+  const base = card('movie', 1, 8, 7);
+  const preferences = { imdb: true, kp: true, enrich: true };
+  const signature = (input: CardRatingsInput, prefs: DisplayPreferences) => core.service.prepare(input, prefs).signature;
+  const reference = signature(base, preferences);
+  assert.equal(signature({ ...base, imdb: '8,0' }, preferences), reference);
+  const variants = [
+    signature({ ...base, kp: 7.1 }, preferences), signature({ ...base, imdb: null }, preferences),
+    signature({ ...base, catalogId: 2 }, preferences), signature({ ...base, type: 'tv' }, preferences),
+    signature(base, { ...preferences, enrich: false }), signature(base, { ...preferences, kp: false }),
+    signature(base, { ...preferences, imdb: false }),
+  ];
+  assert.equal(new Set([reference, ...variants]).size, variants.length + 1);
+});

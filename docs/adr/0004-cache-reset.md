@@ -1,6 +1,6 @@
 # 0004. Route explicit cache reset through application
 
-Status: Accepted
+Status: Accepted, amended by [0015](0015-application-structure.md): the settings callback calls `PosterRatingsService.clear`, implemented by `ClearRatingsCache` with the cache epoch
 Date: 2026-11-27
 
 ## Context

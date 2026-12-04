@@ -50,6 +50,10 @@ test('CUB reports a missing host, a host failure and a thrown request as typed f
   await assert.rejects(fetch('', {}), { kind: 'not_configured' });
   await assert.rejects(fetch('cub.example', { native(_url, _success, failure) { failure(); } }), { kind: 'transport' });
   await assert.rejects(fetch('cub.example', { native() { throw new Error('bridge'); } }), { kind: 'transport' });
+  const failingHost = cubRatings(() => 'cub.example', () => 'test', () => 'ru', () => { throw new TypeError('Reguest is not a constructor'); });
+  await assert.rejects(failingHost.fetch({ type: 'movie', id: '42' }), { name: 'RatingsSourceError', kind: 'transport' });
+  const missingDomain = cubRatings(() => { throw new TypeError('no manifest'); }, () => 'test', () => 'ru', () => ({ native() {} }));
+  await assert.rejects(missingDomain.fetch({ type: 'movie', id: '42' }), { name: 'RatingsSourceError', kind: 'not_configured' });
 });
 
 test('CUB accepts matching string and number IDs and distinguishes missing scores from failures', async () => {

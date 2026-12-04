@@ -1,5 +1,6 @@
 import { RatedTitle } from '../../domain/entities/rated_title';
-import type { MediaKey } from '../../domain/value_objects/media_key';
+import { mediaKeyId, type MediaKey } from '../../domain/value_objects/media_key';
+import type { Ratings } from '../../domain/value_objects/ratings';
 import type { RatingsPolicy } from '../../domain/value_objects/ratings_policy';
 import type { Clock } from '../ports/clock';
 import type { Diagnostics } from '../ports/diagnostics';
@@ -28,18 +29,29 @@ export function createRefreshTitleRatings(deps: RefreshDependencies): RefreshTit
 
   async function lookup(media: MediaKey, interested: () => boolean, observed?: RatedTitle) {
     const ticket = epoch.ticket();
-    const known = store.peek(media) ?? observed ?? await store.load(media) ?? RatedTitle.unseen(media);
+    // A title observed for another media key is not this title.
+    const sameTitle = observed && mediaKeyId(observed.key) === mediaKeyId(media) ? observed : undefined;
+    const known = store.peek(media) ?? sameTitle ?? await store.load(media) ?? RatedTitle.unseen(media);
     const verdict = known.lookupVerdict(clock.now());
     if (verdict !== 'due' || !interested()) return known.ratings;
     const baseline = known.beginLookup();
+    let scores: Ratings;
+    try {
+      scores = await source.fetch(media);
+    } catch (error) {
+      diagnostics.report({ code: error instanceof RatingsSourceError ? error.code() : 'ratings_source.failed' });
+      const failed = (store.peek(media) ?? known).failLookup(clock.now(), policy);
+      if (ticket.valid()) store.save(failed);
+      return failed.ratings;
+    }
     let next: RatedTitle;
     try {
-      const scores = await source.fetch(media);
       // A card observed while the lookup was in flight is part of the latest title.
       next = (store.peek(media) ?? known).completeLookup(scores, baseline, clock.now(), policy);
     } catch (error) {
-      diagnostics.report({ code: error instanceof RatingsSourceError ? error.code() : 'ratings_source.failed' });
-      next = (store.peek(media) ?? known).failLookup(clock.now(), policy);
+      // A defect, not a source failure: no retry window, and the views keep what they show.
+      diagnostics.report({ code: 'ratings_lookup.failed' });
+      throw error;
     }
     if (ticket.valid()) store.save(next);
     return next.ratings;

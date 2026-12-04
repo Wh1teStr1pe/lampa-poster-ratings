@@ -25,7 +25,8 @@ export interface DisplayedRatings {
 }
 
 export interface PosterRatingsOutput {
-  show(ratings: DisplayedRatings): void;
+  // A returned promise is awaited; a failed drawing never affects other views.
+  show(ratings: DisplayedRatings): unknown;
   // Whether the output still shows the prepared card. It may rebind itself when it does not.
   isCurrent(): boolean;
 }

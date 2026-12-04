@@ -1,6 +1,6 @@
 # 0007. Keep data contracts with their owner
 
-Status: Accepted
+Status: Accepted, amended by [0016](0016-typed-errors-and-diagnostics.md): recovered failures are reported through the `Diagnostics` port
 Date: 2026-11-27
 
 ## Context
