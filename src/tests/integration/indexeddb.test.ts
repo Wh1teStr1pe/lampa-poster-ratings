@@ -4,12 +4,12 @@ import { IDBFactory, forceCloseDatabase } from 'fake-indexeddb';
 import type { RatedTitleRepository } from '../../application/ports/repositories/title_repository';
 import type { MediaKey } from '../../domain/value_objects/media_key';
 import { indexedDbTitleRepository } from '../../infrastructure/repositories/indexeddb/indexeddb_title_repository';
-import { flatten, titleFrom, type FlatEntry } from '../support/builders';
+import { flatten, titleFrom, type FlatEntry, key as testKey } from '../support/builders';
 import { RatedTitle } from '../../domain/entities/rated_title';
 
 function key(id: string): MediaKey {
   const [type, value] = id.split(':');
-  return { type: type === 'tv' ? 'tv' : 'movie', id: value ?? '' };
+  return testKey(type === 'tv' ? 'tv' : 'movie', value ?? '');
 }
 
 // Reads and writes flat records through the repository port.
@@ -145,7 +145,7 @@ test('unindexed records still count toward the persistent cache limit', async ()
 
 test('a storage failure is reported as unavailable rather than as a missing title', async () => {
   const repository = indexedDbTitleRepository(undefined);
-  assert.deepEqual(await repository.find({ type: 'movie', id: '1' }), { status: 'unavailable' });
+  assert.deepEqual(await repository.find(testKey('movie', '1')), { status: 'unavailable' });
   await assert.rejects(repository.clear(), { name: 'RatingsStorageError', kind: 'unavailable' });
 });
 
@@ -159,10 +159,10 @@ test('an undecodable record is absent', async () => {
     tx.onabort = () => reject(tx.error);
   });
   db.close();
-  assert.deepEqual(await indexedDbTitleRepository(factory).find({ type: 'movie', id: '5' }), { status: 'absent' });
+  assert.deepEqual(await indexedDbTitleRepository(factory).find(testKey('movie', '5')), { status: 'absent' });
 });
 
-const film: MediaKey = { type: 'movie', id: '42' };
+const film: MediaKey = testKey('movie', '42');
 const committed = (tx: IDBTransaction) => new Promise<void>((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onabort = () => reject(tx.error); });
 
 test('a fresh install creates the v1 expires index on the expires field', async () => {
@@ -189,13 +189,13 @@ test('a stored score outside the range is unknown and a non-finite expiry is no 
   const found = await repository.find(film);
   assert.equal(found.status, 'found');
   if (found.status === 'found') assert.deepEqual([found.title.ratings.imdb, found.title.ratings.kp], [null, null]);
-  assert.deepEqual(await repository.find({ type: 'tv', id: '42' }), { status: 'absent' });
+  assert.deepEqual(await repository.find(testKey('tv', '42')), { status: 'absent' });
 });
 
 test('evicting unindexed rows never deletes the title being written', async () => {
   const factory = new IDBFactory();
   const repository = indexedDbTitleRepository(factory);
-  await repository.save(RatedTitle.unseen({ type: 'tv', id: '1' }));
+  await repository.save(RatedTitle.unseen(testKey('tv', '1')));
   const db = await openVersionOne(factory);
   const tx = db.transaction('ratings', 'readwrite');
   for (let i = 0; i < 10000; i++) tx.objectStore('ratings').put({ imdb: null }, 'zzz:' + i);
@@ -213,7 +213,7 @@ test('a v1 record without a coverage field covers IMDb and Kinopoisk, and a narr
   await committed(tx);
   legacy.close();
   const repository = indexedDbTitleRepository(factory);
-  const found = await repository.find({ type: 'movie', id: '7' });
+  const found = await repository.find(testKey('movie', '7'));
   assert.ok(found.status === 'found');
   assert.deepEqual(found.title.snapshot().coverage, ['imdb', 'kp']);
   await repository.save(titleFrom(film, { imdb: '8.0', kp: null, expires: 5, sources: ['imdb'] }));

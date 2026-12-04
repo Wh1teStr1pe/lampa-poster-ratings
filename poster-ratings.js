@@ -1,12 +1,33 @@
 (() => {
+  // src/domain/value_objects/lifetime.ts
+  var never = Object.freeze({ expiresAt: 0 });
+  function freshUntil(expiresAt) {
+    return Number.isFinite(expiresAt) ? Object.freeze({ expiresAt }) : null;
+  }
+  function retryNotBefore(notBefore) {
+    return Number.isFinite(notBefore) ? Object.freeze({ notBefore }) : null;
+  }
+  function isNever(freshness) {
+    return freshness.expiresAt === never.expiresAt;
+  }
+  function isFresh(freshness, now) {
+    return freshness.expiresAt > now;
+  }
+  function blocks(retry, now) {
+    return retry !== null && retry.notBefore > now;
+  }
+
   // src/domain/value_objects/rating_source.ts
-  var ratingSources = ["imdb", "kp"];
+  var ratingSources = Object.freeze(["imdb", "kp"]);
 
   // src/domain/value_objects/ratings.ts
-  var noRatings = ratingsFrom(() => null);
   function ratingsFrom(read) {
-    return Object.fromEntries(ratingSources.map((source) => [source, read(source)]));
+    return perSource(read);
   }
+  function perSource(read) {
+    return Object.freeze(Object.fromEntries(ratingSources.map((source) => [source, read(source)])));
+  }
+  var noRatings = ratingsFrom(() => null);
   function hasAllOf(ratings, sources) {
     return sources.every((source) => ratings[source] !== null);
   }
@@ -16,18 +37,21 @@
   function hasSelected(ratings, selection) {
     return hasAllOf(ratings, ratingSources.filter((source) => selection[source]));
   }
+  function pick(values, selection) {
+    return perSource((source) => selection[source] ? values[source] : null);
+  }
 
   // src/domain/value_objects/ratings_policy.ts
   var day = 86400000;
-  var defaultRatingsPolicy = {
+  var defaultRatingsPolicy = Object.freeze({
     completeWith: ratingSources,
     completeLookupMs: 7 * day,
     incompleteLookupMs: day,
     cardSeedMs: 7 * day,
     failedLookupBackoffMs: 300000
-  };
+  });
   function policyFor(completeWith) {
-    return { ...defaultRatingsPolicy, completeWith };
+    return Object.freeze({ ...defaultRatingsPolicy, completeWith: Object.freeze([...completeWith]) });
   }
   function covers(policy, sources) {
     return policy.completeWith.every((source) => sources.includes(source));
@@ -36,13 +60,13 @@
     return hasAllOf(ratings, policy.completeWith);
   }
   function lookupFreshness(policy, lookup, now) {
-    return { expiresAt: now + (isCompleteFor(policy, lookup) ? policy.completeLookupMs : policy.incompleteLookupMs) };
+    return freshUntil(now + (isCompleteFor(policy, lookup) ? policy.completeLookupMs : policy.incompleteLookupMs)) ?? never;
   }
   function cardSeedFreshness(policy, now) {
-    return { expiresAt: now + policy.cardSeedMs };
+    return freshUntil(now + policy.cardSeedMs) ?? never;
   }
   function failedLookupRetry(policy, now) {
-    return { notBefore: now + policy.failedLookupBackoffMs };
+    return retryNotBefore(now + policy.failedLookupBackoffMs);
   }
 
   // src/application/mappers/contract_sources.ts
@@ -58,7 +82,7 @@
     if (typeof raw !== "string" && typeof raw !== "number")
       return null;
     const id = String(raw);
-    return /^[1-9]\d*$/.test(id) ? { type, id } : null;
+    return /^[1-9]\d*$/.test(id) ? Object.freeze({ type, id }) : null;
   }
   function mediaKeyId(key) {
     return key.type + ":" + key.id;
@@ -98,6 +122,15 @@
   }
 
   // src/application/facade/poster_ratings_service.ts
+  function toPosterTracking(tracking) {
+    return {
+      get pending() {
+        return tracking.pending;
+      },
+      redraw: () => tracking.redraw(),
+      dispose: () => tracking.dispose()
+    };
+  }
   function createPosterRatingsService(track, clear, options) {
     return {
       prepare(input, preferences) {
@@ -106,10 +139,11 @@
         return {
           signature: querySignature(query),
           refreshes: plan.refreshes,
-          start: (output) => plan.start({
+          keeps: (tracking) => plan.keeps({ pending: tracking.pending, redraw: () => tracking.redraw(), dispose: () => tracking.dispose() }),
+          start: (output) => toPosterTracking(plan.start({
             show: (ratings) => output.show(toDisplayedRatings(ratings)),
             isCurrent: () => output.isCurrent()
-          })
+          }))
         };
       },
       clear
@@ -162,15 +196,17 @@
   }
 
   // src/application/session/listener_delivery.ts
-  async function deliver(listener, value) {
+  async function deliver(listener, value, diagnostics) {
     try {
       await listener(value);
-    } catch {}
+    } catch {
+      diagnostics.report({ code: "view.failed" });
+    }
   }
 
   // src/application/session/refresh_queue.ts
   var concurrentLookups = 2;
-  function createRefreshQueue(epoch) {
+  function createRefreshQueue(epoch, diagnostics) {
     const jobs = new Map;
     let active = 0;
     async function execute(id, job) {
@@ -180,14 +216,16 @@
       try {
         value = await job.run(() => job.listeners.size > 0);
         delivered = true;
-      } catch {} finally {
+      } catch {
+        diagnostics.report({ code: "ratings_lookup.failed" });
+      } finally {
         if (jobs.get(id) === job)
           jobs.delete(id);
         if (delivered) {
           for (const listener of job.listeners) {
             if (!ticket.valid())
               break;
-            deliver(listener, value);
+            deliver(listener, value, diagnostics);
           }
         }
         job.listeners.clear();
@@ -283,18 +321,6 @@
     return ratingsFrom((source) => card[source] ?? last?.[source] ?? null);
   }
 
-  // src/domain/value_objects/lifetime.ts
-  var never = { expiresAt: 0 };
-  function isNever(freshness) {
-    return freshness.expiresAt === never.expiresAt;
-  }
-  function isFresh(freshness, now) {
-    return freshness.expiresAt > now;
-  }
-  function blocks(retry, now) {
-    return retry !== null && retry.notBefore > now;
-  }
-
   // src/domain/entities/rated_title.ts
   class RatedTitle {
     state;
@@ -373,7 +399,7 @@
     }
   }
 
-  // src/application/ports/port_error.ts
+  // src/application/ports/errors/port_error.ts
   class PortError extends Error {
     kind;
     reason;
@@ -387,7 +413,7 @@
     }
   }
 
-  // src/application/ports/system/diagnostics.ts
+  // src/application/session/diagnostic_events.ts
   function diagnosticFor(error, fallbackCode) {
     if (!(error instanceof PortError))
       return { code: fallbackCode };
@@ -408,6 +434,7 @@
     }
     return {
       peek: (key) => memory.get(mediaKeyId(key)),
+      current: (key) => memory.get(mediaKeyId(key)),
       hold: (key) => memory.hold(mediaKeyId(key)),
       load(key) {
         const id = mediaKeyId(key);
@@ -452,7 +479,8 @@
   }
 
   // src/application/session/unreadable_titles.ts
-  function createUnreadableTitles(capacity = memoryCapacity) {
+  var unreadableCapacity = 1000;
+  function createUnreadableTitles(capacity = unreadableCapacity) {
     const marks = new Set;
     return {
       mark(id) {
@@ -484,11 +512,11 @@
   }
 
   // src/application/dto/title_ratings.ts
-  function titleRatingsOf(ratings, selection) {
-    return Object.fromEntries(ratingSources.map((source) => [source, !selection || selection[source] ? ratings[source] : null]));
+  function titleRatingsOf(ratings) {
+    return perSource((source) => ratings[source]);
   }
   function selectSources(ratings, selection) {
-    return Object.fromEntries(ratingSources.map((source) => [source, selection[source] ? ratings[source] : null]));
+    return pick(ratings, selection);
   }
 
   // src/application/use_cases/ratings/observe_card.ts
@@ -497,8 +525,8 @@
       const ticket = epoch.ticket();
       const stored = await titles.load(media);
       if (!ticket.valid())
-        return titleRatingsOf(RatedTitle.unseen(media).ratings);
-      const title = titles.peek(media) ?? stored ?? RatedTitle.unseen(media);
+        return titleRatingsOf(noRatings);
+      const title = titles.current(media) ?? stored ?? RatedTitle.unseen(media);
       if (title.observeCard(card, clock.now(), policy))
         titles.save(title);
       return titleRatingsOf(title.ratings);
@@ -516,7 +544,7 @@
     }
     async function lookup(media, interested) {
       const ticket = epoch.ticket();
-      const known = titles.peek(media) ?? await titles.load(media) ?? RatedTitle.unseen(media);
+      const known = titles.current(media) ?? await titles.load(media) ?? RatedTitle.unseen(media);
       if (known.lookupVerdict(clock.now(), policy) !== "due" || !interested())
         return titleRatingsOf(known.ratings);
       const baseline = known.beginLookup();
@@ -529,7 +557,7 @@
       }
       if (!ticket.valid())
         return titleRatingsOf(known.ratings);
-      const title = titles.peek(media) ?? known;
+      const title = titles.current(media) ?? known;
       if (failure || !scores)
         return fail(title, "ratings_source.failed", failure?.error);
       try {
@@ -540,14 +568,14 @@
       titles.save(title);
       return titleRatingsOf(title.ratings);
     }
-    return (media, listener) => deps.queue.subscribe(media, listener, (interested) => lookup(media, interested));
+    return (media, output) => deps.queue.subscribe(media, output, (interested) => lookup(media, interested));
   }
 
   // src/application/use_cases/ratings/show_poster_ratings.ts
   function createShowPosterRatings(titles) {
     return (query) => {
       const title = query.media && titles.peek(query.media);
-      return titleRatingsOf(title ? title.withCard(query.card) : query.card, query.selection);
+      return titleRatingsOf(pick(title ? title.withCard(query.card) : query.card, query.selection));
     };
   }
 
@@ -556,8 +584,12 @@
     return ratingSources.some((source) => selection[source]);
   }
 
-  // src/application/use_cases/ratings/track_poster_ratings.ts
-  var visibilityDelayMs = 300;
+  // src/application/dto/poster_query.ts
+  function wantsRatings(query) {
+    return query.media !== null && selectsAny(query.selection);
+  }
+
+  // src/application/session/interest.ts
   function createInterest() {
     const stops = [];
     let active = true;
@@ -577,41 +609,46 @@
       }
     };
   }
+
+  // src/application/use_cases/ratings/track_poster_ratings.ts
+  var visibilityDelayMs = 300;
   function createTrackPosterRatings(deps) {
-    const { titles, epoch, clock, scheduler } = deps;
-    function settled(query, media) {
-      return titles.peek(media)?.satisfies(query.card, query.selection, clock.now(), deps.policy) === true;
+    const { titles, epoch, clock, scheduler, diagnostics } = deps;
+    function settled(query) {
+      return titles.peek(query.media)?.satisfies(query.card, query.selection, clock.now(), deps.policy) === true;
     }
     return (query) => {
-      const { media, card, selection } = query;
-      const idle = media === null || !selectsAny(selection) || settled(query, media);
-      const refreshes = !idle && query.enrich;
+      const active = wantsRatings(query) && !settled(query) ? query : null;
+      const refreshes = active !== null && query.enrich;
       const ticket = epoch.ticket();
       return {
         refreshes,
+        keeps: (tracking) => tracking.pending || !refreshes,
         start(view) {
           let pending = refreshes;
           const interest = createInterest();
+          const report = (listener, value) => deliver(listener, value, diagnostics);
           const drawIfCurrent = (ratings) => view.isCurrent() ? view.show(ratings) : undefined;
           const tracking = {
             get pending() {
               return pending;
             },
             redraw() {
-              deliver((ratings) => view.show(ratings), deps.show(query));
+              report((ratings) => view.show(ratings), deps.show(query));
             },
             dispose() {
               interest.cancel();
             }
           };
-          if (media)
-            interest.add(titles.hold(media));
+          if (query.media)
+            interest.add(titles.hold(query.media));
           tracking.redraw();
-          if (idle || media === null || !ticket.valid())
+          if (!active || !ticket.valid())
             return tracking;
+          const { media, card, selection } = active;
           let observed;
           const read = () => observed ??= deps.observe(media, card);
-          read().then((ratings) => ticket.valid() ? deliver(drawIfCurrent, selectSources(ratings, selection)) : undefined);
+          read().then((ratings) => ticket.valid() ? report(drawIfCurrent, selectSources(ratings, selection)) : undefined);
           if (!refreshes)
             return tracking;
           const refreshed = (ratings) => {
@@ -624,8 +661,8 @@
             read().then(() => {
               if (!interest.active || !ticket.valid())
                 return;
-              if (settled(query, media))
-                deliver(refreshed, deps.show({ ...query, card: noRatings }));
+              if (settled(active))
+                report(refreshed, deps.show({ ...query, card: noRatings }));
               else
                 interest.add(deps.refresh(media, refreshed));
             });
@@ -637,7 +674,7 @@
   }
 
   // src/application/composition/compose_poster_ratings.ts
-  function composePosterRatings(ports) {
+  function composePosterRatingsParts(ports) {
     const { repository, source, clock, scheduler, diagnostics } = ports;
     const policy = policyFor(source.provides);
     const epoch = createCacheEpoch();
@@ -649,14 +686,17 @@
       unreadable: createUnreadableTitles(),
       order: createPersistenceOrder()
     });
-    const queue = createRefreshQueue(epoch);
+    const queue = createRefreshQueue(epoch, diagnostics);
     const observe = createObserveCard(titles, epoch, clock, policy);
     const refresh = createRefreshTitleRatings({ titles, queue, source, epoch, clock, policy, diagnostics });
     const show = createShowPosterRatings(titles);
-    const track = createTrackPosterRatings({ titles, epoch, clock, policy, scheduler, show, observe, refresh });
+    const track = createTrackPosterRatings({ titles, epoch, clock, policy, scheduler, diagnostics, show, observe, refresh });
     const clear = createClearRatingsCache(epoch, queue, titles);
     const service = createPosterRatingsService(track, clear, { tmdbCatalogs: ports.tmdbCatalogs });
     return { service, titles, observe, refresh, show, clear };
+  }
+  function composePosterRatings(ports) {
+    return composePosterRatingsParts(ports).service;
   }
 
   // src/application/ports/external/ratings_source.ts
@@ -756,20 +796,18 @@
 
   // src/infrastructure/repositories/indexeddb/schema/ratings_v1.ts
   var databaseName = "lampa-poster-ratings";
-  var databaseVersion = 1;
   var ratingsStore = "ratings";
   var expiresIndex = "expires";
   function createVersionOne(db) {
     db.createObjectStore(ratingsStore).createIndex(expiresIndex, "expires");
   }
+  var upgrades = [createVersionOne];
+  var databaseVersionAfterUpgrades = upgrades.length;
   function storageKey(key) {
     return key.type + ":" + key.id;
   }
   var v1Fields = { imdb: "imdb", kp: "kp" };
   var legacyCoverage = ["imdb", "kp"];
-  function finite(value) {
-    return typeof value === "number" && Number.isFinite(value);
-  }
   function encodeScores(ratings) {
     return { [v1Fields.imdb]: ratings.imdb, [v1Fields.kp]: ratings.kp };
   }
@@ -795,14 +833,15 @@
     return stored;
   }
   function decodeTitle(raw, key) {
-    if (!raw || typeof raw !== "object" || !("expires" in raw) || !finite(raw.expires))
+    const freshness = raw && typeof raw === "object" && "expires" in raw && typeof raw.expires === "number" ? freshUntil(raw.expires) : null;
+    if (!raw || typeof raw !== "object" || !freshness)
       return null;
     const card = "lastCard" in raw && raw.lastCard;
     return {
       key,
       ratings: decodeScores(raw),
-      freshness: { expiresAt: raw.expires },
-      retry: "retryAfter" in raw && finite(raw.retryAfter) ? { notBefore: raw.retryAfter } : null,
+      freshness,
+      retry: "retryAfter" in raw && typeof raw.retryAfter === "number" ? retryNotBefore(raw.retryAfter) : null,
       partialCard: "partialCard" in raw && raw.partialCard === true,
       lastCard: card && typeof card === "object" && "imdb" in card && "kp" in card ? decodeScores(card) : null,
       coverage: decodeCoverage("sources" in raw ? raw.sources : undefined)
@@ -820,14 +859,17 @@
         return connection;
       let request;
       try {
-        request = factory.open(databaseName, databaseVersion);
+        request = factory.open(databaseName, databaseVersionAfterUpgrades);
       } catch (error) {
         return Promise.reject(new RatingsStorageError("unavailable", error));
       }
       connection = new Promise((resolve, reject) => {
         const stalled = () => reject(new RatingsStorageError("timeout"));
         const timer = setTimeout(stalled, storageBudgetMs);
-        request.onupgradeneeded = () => createVersionOne(request.result);
+        request.onupgradeneeded = (event) => {
+          for (const step of upgrades.slice(event.oldVersion))
+            step(request.result);
+        };
         request.onerror = () => {
           clearTimeout(timer);
           connection = undefined;
@@ -992,17 +1034,22 @@
     });
   }
 
-  // src/presentation/lampa/host/lampa_views.ts
-  var lampaSelectors = {
+  // src/presentation/lampa/markup/lampa_markup.ts
+  var lampaMarkup = {
     poster: ".card",
     detailHeader: ".full-start-new",
     posterRatings: ".card__view",
+    posterNativeVote: ".card__vote",
     detailRatings: ".full-start-new__rate-line",
     detailLabels: ".full-start__pg, .full-start__status",
+    detailNativeScores: ["rate--tmdb"],
     collection: ".card--collection",
     activity: ".activity",
     activeActivity: "activity--active"
   };
+
+  // src/presentation/lampa/host/lampa_views.ts
+  var lampaSelectors = lampaMarkup;
   function activeRatingsView(card, detail) {
     const activity = card.closest(lampaSelectors.activity);
     if (!card.isConnected || activity && !activity.classList.contains(lampaSelectors.activeActivity))
@@ -1022,7 +1069,7 @@
   var owners = lampaSelectors.poster + ", " + lampaSelectors.detailHeader;
   var addedElements = [owners, lampaSelectors.posterRatings, lampaSelectors.detailRatings, lampaSelectors.detailLabels].join(", ");
   var ratingViews = lampaSelectors.posterRatings + ", " + lampaSelectors.detailRatings;
-  function observeCards(update, detach, isKnownDetail, ownedSelector) {
+  function observeCards(document2, update, detach, isKnownDetail, ownedSelector) {
     const visible = new Set;
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -1073,10 +1120,10 @@
         }
       }
       redraw.forEach(update);
-    }).observe(document.body, { childList: true, subtree: true });
-    document.querySelectorAll(lampaSelectors.poster).forEach(observe);
+    }).observe(document2.body, { childList: true, subtree: true });
+    document2.querySelectorAll(lampaSelectors.poster).forEach(observe);
     for (const event of ["visible", "update"])
-      document.addEventListener(event, ({ target }) => {
+      document2.addEventListener(event, ({ target }) => {
         if (target instanceof HTMLElement && target.matches(lampaSelectors.poster)) {
           observe(target);
           if (visible.has(target))
@@ -1085,6 +1132,16 @@
       }, true);
     const shown = visible;
     return { visible: shown, observe };
+  }
+
+  // src/presentation/lampa/sources/displayed_sources.ts
+  var displayedSources = {
+    imdb: { label: "IMDb", setting: "Show IMDb", cardField: "imdb_rating", nativeScore: "rate--imdb" },
+    kp: { label: "KP", setting: "Show Kinopoisk", cardField: "kp_rating", nativeScore: "rate--kp" }
+  };
+  var displayOrder = Object.freeze(Object.keys(displayedSources));
+  function perDisplayedSource(read) {
+    return Object.fromEntries(displayOrder.map((source) => [source, read(source)]));
   }
 
   // src/presentation/lampa/host/read_card.ts
@@ -1103,32 +1160,27 @@
       tmdbId: scalar(data.tmdb_id),
       catalogId: scalar(data.id),
       catalog: data.source ? String(data.source) : null,
-      imdb: scalar(data.imdb_rating),
-      kp: scalar(data.kp_rating)
+      ...perDisplayedSource((source) => scalar(data[displayedSources[source].cardField]))
     };
-  }
-
-  // src/presentation/lampa/presenters/rating_labels.ts
-  var sourceLabels = { imdb: "IMDb", kp: "KP" };
-  function scoreLabel(source, value) {
-    return sourceLabels[source] + " " + value;
   }
 
   // src/presentation/lampa/presenters/detail_ratings_presenter.ts
   function presentDetailRatings(ratings) {
-    const order = ["imdb", "kp"];
     return {
-      scores: order.map((source) => {
+      scores: displayOrder.map((source) => {
         const value = ratings[source];
-        return { source, label: value ? scoreLabel(source, value) : null };
+        return { source, label: value ? displayedSources[source].label + " " + value : null };
       }),
-      replacesNative: Boolean(ratings.imdb || ratings.kp)
+      replacesNative: displayOrder.some((source) => ratings[source] !== null)
     };
   }
 
   // src/presentation/lampa/presenters/poster_badge_presenter.ts
   function presentPosterBadge(ratings) {
-    const parts = [ratings.imdb && scoreLabel("imdb", ratings.imdb), ratings.kp && scoreLabel("kp", ratings.kp)].filter(Boolean);
+    const parts = displayOrder.flatMap((source) => {
+      const value = ratings[source];
+      return value ? [displayedSources[source].label + " " + value] : [];
+    });
     return { label: parts.length ? parts.join(" · ") : null };
   }
 
@@ -1140,11 +1192,11 @@
       name: "Poster ratings",
       icon: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>'
     });
-    for (const [key, name] of [
-      ["imdb", "Show IMDb"],
-      ["kp", "Show Kinopoisk"],
+    const toggles = [
+      ...displayOrder.map((source) => [source, displayedSources[source].setting]),
       ["enrich", "Fetch and refresh ratings through CUB"]
-    ]) {
+    ];
+    for (const [key, name] of toggles) {
       host.SettingsApi.addParam({
         component,
         param: { name: component + "_" + key, type: "trigger", default: true },
@@ -1170,7 +1222,7 @@
       const value = host.Storage.field(component + "_" + key);
       return value !== false && value !== "false";
     };
-    return () => ({ imdb: enabled("imdb"), kp: enabled("kp"), enrich: enabled("enrich") });
+    return () => ({ ...perDisplayedSource((source) => enabled(source)), enrich: enabled("enrich") });
   }
 
   // src/presentation/lampa/views/plugin_markers.ts
@@ -1205,7 +1257,7 @@
 
   // src/presentation/lampa/views/detail_ratings_view.ts
   function drawDetailRatings(row, model) {
-    let next = row.querySelector(":scope > .full-start__pg, :scope > .full-start__status");
+    let next = row.querySelector(lampaMarkup.detailLabels.split(", ").map((label) => ":scope > " + label).join(", "));
     for (const { source, label } of [...model.scores].reverse()) {
       let badge = row.querySelector(":scope > [" + pluginMarkers.detailSourceAttribute + '="' + source + '"]');
       if (!label) {
@@ -1227,8 +1279,9 @@
   }
 
   // src/presentation/lampa/views/styles.ts
-  var badgeStyle = "." + pluginMarkers.posterHasRatings + " > .card__vote{display:none!important}" + "." + pluginMarkers.posterBadge + "{position:absolute;z-index:2;top:.35em;right:.35em;padding:.25em .4em;" + "background:#171717;color:white;border-radius:.25em;font-size:.85em;line-height:1.2;white-space:nowrap;pointer-events:none}";
-  var detailStyle = [".rate--tmdb", ".rate--imdb", ".rate--kp"].map((native) => "." + pluginMarkers.detailActive + " > " + native).join(",") + "{display:none!important}" + "." + pluginMarkers.detailScore + "{display:inline-flex;align-items:center;flex:none;white-space:nowrap;" + "padding:.15em .4em;border-radius:.25em;background:rgba(0,0,0,.45);color:#fff}";
+  var badgeStyle = "." + pluginMarkers.posterHasRatings + " > " + lampaMarkup.posterNativeVote + "{display:none!important}" + "." + pluginMarkers.posterBadge + "{position:absolute;z-index:2;top:.35em;right:.35em;padding:.25em .4em;" + "background:#171717;color:white;border-radius:.25em;font-size:.85em;line-height:1.2;white-space:nowrap;pointer-events:none}";
+  var nativeScores = [...lampaMarkup.detailNativeScores, ...displayOrder.map((source) => displayedSources[source].nativeScore)];
+  var detailStyle = nativeScores.map((native) => "." + pluginMarkers.detailActive + " > ." + native).join(",") + "{display:none!important}" + "." + pluginMarkers.detailScore + "{display:inline-flex;align-items:center;flex:none;white-space:nowrap;" + "padding:.15em .4em;border-radius:.25em;background:rgba(0,0,0,.45);color:#fff}";
   function installStyles(document2) {
     const style = document2.createElement("style");
     style.textContent = badgeStyle + detailStyle;
@@ -1266,7 +1319,7 @@
       };
       const plan = prepare();
       const old = bindings.get(card);
-      if (old?.tracking && old.signature === plan.signature && old.view === view && (old.tracking.pending || !plan.refreshes)) {
+      if (old?.tracking && old.signature === plan.signature && old.view === view && plan.keeps(old.tracking)) {
         old.tracking.redraw();
         return;
       }
@@ -1294,7 +1347,7 @@
       for (const card of visible)
         update(card);
     }
-    const { visible, observe } = observeCards(update, detach, (card) => detailMovies.has(card), ownedSelector);
+    const { visible, observe } = observeCards(document2, update, detach, (card) => detailMovies.has(card), ownedSelector);
     followDetailPages(host, (element, movie) => {
       const header = detailHeader(element);
       if (!header)
@@ -1307,8 +1360,10 @@
     followScreenChanges(host, refresh);
   }
 
-  // src/presentation/lampa/host/lampa_host.ts
-  var lampaTmdbCatalogs = ["cub", "tmdb"];
+  // src/presentation/lampa/host/lampa_catalogs.ts
+  var lampaTmdbCatalogs = Object.freeze(["cub", "tmdb"]);
+
+  // src/presentation/lampa/host/lampa_cub_connection.ts
   function lampaCubConnection(host) {
     return {
       domain: () => host.Manifest?.cub_domain ?? "",
@@ -1317,6 +1372,8 @@
       createRequest: () => new host.Reguest
     };
   }
+
+  // src/presentation/lampa/host/lampa_ready.ts
   function whenLampaReady(start, isReady) {
     const host = window.Lampa;
     if (!host)
@@ -1342,7 +1399,7 @@
     try {
       factory = window.indexedDB;
     } catch {}
-    const { service } = composePosterRatings({
+    const service = composePosterRatings({
       repository: indexedDbTitleRepository(factory),
       source: cubRatings(lampaCubConnection(host)),
       clock: systemClock,

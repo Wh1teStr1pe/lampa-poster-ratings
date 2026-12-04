@@ -1,14 +1,15 @@
+import type { MediaKeyId } from '../../domain/value_objects/media_key';
 // Orders persistent mutations: writes and resets run one after another, and a read of
 // a title waits for pending writes of that title and for resets.
 export interface PersistenceOrder {
   // Resolves when a read of this title may start.
-  readable(id: string): Promise<void>;
-  write(id: string, action: () => Promise<void>): Promise<void>;
+  readable(id: MediaKeyId): Promise<void>;
+  write(id: MediaKeyId, action: () => Promise<void>): Promise<void>;
   reset(action: () => Promise<void>): Promise<void>;
 }
 
 export function createPersistenceOrder(): PersistenceOrder {
-  const writes = new Map<string, Promise<void>>();
+  const writes = new Map<MediaKeyId, Promise<void>>();
   let mutations: Promise<void> = Promise.resolve();
   let resetDone = mutations;
 

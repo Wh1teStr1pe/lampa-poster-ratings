@@ -5,7 +5,7 @@ import { RatingsStorageError, type RatedTitleRepository } from '../../applicatio
 import type { MediaKey } from '../../domain/value_objects/media_key';
 import { defaultRatingsPolicy } from '../../domain/value_objects/ratings_policy';
 import { indexedDbTitleRepository } from '../../infrastructure/repositories/indexeddb/indexeddb_title_repository';
-import { flatten, titleFrom, type FlatEntry } from '../support/builders';
+import { flatten, titleFrom, type FlatEntry, key } from '../support/builders';
 import { entryRepository, memoryRepository } from '../support/entry_repository';
 
 // Every repository implementation must pass the same contract.
@@ -28,8 +28,8 @@ const implementations: Record<string, { working(): RatedTitleRepository; failing
   },
 };
 
-const film: MediaKey = { type: 'movie', id: '42' };
-const series: MediaKey = { type: 'tv', id: '42' };
+const film: MediaKey = key('movie', '42');
+const series: MediaKey = key('tv', '42');
 const full: FlatEntry = { imdb: '8.1', kp: null, expires: 1000, retryAfter: 2000, partialCard: true, lastCard: { imdb: '8.1', kp: null } };
 
 for (const [name, { working: create, failing }] of Object.entries(implementations)) {

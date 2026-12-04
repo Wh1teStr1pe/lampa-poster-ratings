@@ -1,3 +1,4 @@
+import type { MediaKeyId } from '../../domain/value_objects/media_key';
 import type { RatedTitle } from '../../domain/entities/rated_title';
 import type { Cancel } from '../ports/system/cancel';
 
@@ -7,15 +8,15 @@ export const memoryCapacity = 1000;
 // title leaves first, unless a visible view holds it. The title just stored never leaves
 // at once; while views hold the older titles, memory may exceed its capacity.
 export interface TitleMemory {
-  get(id: string): RatedTitle | undefined;
-  put(id: string, title: RatedTitle): void;
-  hold(id: string): Cancel;
+  get(id: MediaKeyId): RatedTitle | undefined;
+  put(id: MediaKeyId, title: RatedTitle): void;
+  hold(id: MediaKeyId): Cancel;
   clear(): void;
 }
 
 export function createTitleMemory(capacity = memoryCapacity): TitleMemory {
-  const titles = new Map<string, RatedTitle>();
-  const holds = new Map<string, number>();
+  const titles = new Map<MediaKeyId, RatedTitle>();
+  const holds = new Map<MediaKeyId, number>();
 
   function evict(keep?: string) {
     for (const id of titles.keys()) {

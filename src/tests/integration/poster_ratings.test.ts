@@ -5,7 +5,7 @@ import { cubRatings, type CubRequest } from '../../infrastructure/external/cub/r
 
 const connection = (createRequest: () => CubRequest) =>
   ({ domain: () => 'cub.example', apiKey: () => 'test', language: () => 'ru', createRequest });
-import { scores } from '../support/builders';
+import { scores, key } from '../support/builders';
 import { createCore } from '../support/core';
 import { memoryRepository } from '../support/entry_repository';
 import { settle } from '../support/manual_scheduler';
@@ -19,7 +19,7 @@ test('two posters share a CUB request, the remaining poster receives its result,
   const source = cubRatings(connection(() => ({
     native(_url, success) { requests++; reply = success; started(); },
   })));
-  const media: MediaKey = { id: '42', type: 'tv' };
+  const media: MediaKey = key('tv', '42');
   const core = createCore(storage.repository, source, () => 1000);
   let removedUpdates = 0;
   const remove = core.refresh(media, () => removedUpdates++);
@@ -39,7 +39,7 @@ test('two posters share a CUB request, the remaining poster receives its result,
 });
 
 test('returning to a loaded poster can draw the stored scores synchronously', async () => {
-  const media: MediaKey = { id: '7', type: 'movie' };
+  const media: MediaKey = key('movie', '7');
   const storage = memoryRepository({ 'movie:7': { imdb: '7.8', kp: null, expires: 5000 } });
   const core = createCore(storage.repository, { async fetch() { throw new Error('Unexpected request'); } }, () => 1000);
   await core.observe(media, scores());
@@ -54,7 +54,7 @@ test('a plain TMDB redirect from CUB keeps the stale scores that a poster alread
     native(_url, success) { success({ id: 603, title: 'The Matrix', vote_average: 8.2 }); },
   })));
   const core = createCore(storage.repository, source, () => 1000);
-  const shown = await core.refreshed({ type: 'movie', id: '603' });
+  const shown = await core.refreshed(key('movie', '603'));
   assert.deepEqual([shown.imdb, shown.kp], ['8.7', '8.5']);
   await settle();
   assert.deepEqual([storage.entries.get('movie:603')?.imdb, storage.entries.get('movie:603')?.kp], ['8.7', '8.5']);

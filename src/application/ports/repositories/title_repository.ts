@@ -1,6 +1,6 @@
 import type { RatedTitle } from '../../../domain/entities/rated_title';
 import type { MediaKey } from '../../../domain/value_objects/media_key';
-import { PortError } from '../port_error';
+import { PortError } from '../errors/port_error';
 
 export type RatingsStorageErrorKind = 'unavailable' | 'timeout' | 'aborted';
 

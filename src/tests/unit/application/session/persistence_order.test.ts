@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPersistenceOrder } from '../../../../application/session/persistence_order';
+import { titleId } from '../../../support/builders';
 
 function gate() {
   let open!: () => void;
@@ -12,9 +13,9 @@ test('a read waits for pending writes of its title but not of another title', as
   const order = createPersistenceOrder();
   const write = gate();
   const events: string[] = [];
-  void order.write('a', () => write.opened.then(() => { events.push('write a'); }));
-  void order.readable('b').then(() => events.push('read b'));
-  void order.readable('a').then(() => events.push('read a'));
+  void order.write(titleId('1'), () => write.opened.then(() => { events.push('write a'); }));
+  void order.readable(titleId('2')).then(() => events.push('read b'));
+  void order.readable(titleId('1')).then(() => events.push('read a'));
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(events, ['read b']);
   write.open();
@@ -25,9 +26,9 @@ test('a read waits for pending writes of its title but not of another title', as
 test('a reset runs after earlier writes, later reads wait for it, and a failure blocks nothing', async () => {
   const order = createPersistenceOrder();
   const events: string[] = [];
-  const failed = order.write('a', async () => { events.push('write a'); throw new Error('aborted'); });
+  const failed = order.write(titleId('1'), async () => { events.push('write a'); throw new Error('aborted'); });
   const reset = order.reset(async () => { events.push('reset'); });
-  void order.readable('a').then(() => events.push('read a'));
+  void order.readable(titleId('1')).then(() => events.push('read a'));
   await assert.rejects(failed);
   await reset;
   await new Promise(resolve => setImmediate(resolve));
@@ -38,8 +39,8 @@ test('two writes of one title run one after another', async () => {
   const order = createPersistenceOrder();
   const events: string[] = [];
   const first = gate();
-  void order.write('a', async () => { events.push('1 start'); await first.opened; events.push('1 end'); });
-  void order.write('a', async () => { events.push('2 start'); });
+  void order.write(titleId('1'), async () => { events.push('1 start'); await first.opened; events.push('1 end'); });
+  void order.write(titleId('1'), async () => { events.push('2 start'); });
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(events, ['1 start']);
   first.open();
@@ -53,9 +54,9 @@ test('a read after a reset waits for the reset even while a write of that title 
   const reset = gate();
   const events: string[] = [];
   const tick = () => new Promise(resolve => setImmediate(resolve));
-  void order.write('a', async () => { await write.opened; events.push('write'); });
+  void order.write(titleId('1'), async () => { await write.opened; events.push('write'); });
   void order.reset(async () => { await reset.opened; events.push('reset'); });
-  void order.readable('a').then(() => events.push('read'));
+  void order.readable(titleId('1')).then(() => events.push('read'));
   write.open(); await tick(); await tick();
   assert.deepEqual(events, ['write']);
   reset.open(); await tick(); await tick();
@@ -68,10 +69,10 @@ test('a finished write does not hide a newer pending write of the same title', a
   const second = gate();
   const events: string[] = [];
   const tick = () => new Promise(resolve => setImmediate(resolve));
-  void order.write('a', async () => { await first.opened; events.push('w1'); });
-  void order.write('a', async () => { await second.opened; events.push('w2'); });
+  void order.write(titleId('1'), async () => { await first.opened; events.push('w1'); });
+  void order.write(titleId('1'), async () => { await second.opened; events.push('w2'); });
   first.open(); await tick(); await tick();
-  void order.readable('a').then(() => events.push('read'));
+  void order.readable(titleId('1')).then(() => events.push('read'));
   await tick(); await tick();
   assert.deepEqual(events, ['w1']);
   second.open(); await tick(); await tick();

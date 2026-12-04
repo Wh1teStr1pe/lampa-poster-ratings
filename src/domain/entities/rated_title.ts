@@ -27,6 +27,9 @@ export interface LookupBaseline {
 
 export type LookupVerdict = 'backoff' | 'fresh' | 'due';
 
+// What a reader may ask a title. Only the title store hands out titles that can change.
+export type RatedTitleView = Pick<RatedTitle, 'key' | 'ratings' | 'withCard' | 'lookupVerdict' | 'satisfies'>;
+
 // The plugin's knowledge about the ratings of one TMDB title. Its transitions change the title itself;
 // each replaces the whole state at once, so a snapshot never changes afterwards.
 export class RatedTitle {

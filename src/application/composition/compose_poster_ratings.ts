@@ -30,8 +30,8 @@ export interface PosterRatingsPorts {
   readonly tmdbCatalogs: readonly string[];
 }
 
-// Builds the application object graph once, for bootstrap and for tests alike.
-export function composePosterRatings(ports: PosterRatingsPorts) {
+// Builds the application object graph once. Tests use the parts; bootstrap uses only the service.
+export function composePosterRatingsParts(ports: PosterRatingsPorts) {
   const { repository, source, clock, scheduler, diagnostics } = ports;
   const policy = policyFor(source.provides);
   const epoch = createCacheEpoch();
@@ -39,12 +39,17 @@ export function composePosterRatings(ports: PosterRatingsPorts) {
     repository, epoch, diagnostics,
     memory: createTitleMemory(), unreadable: createUnreadableTitles(), order: createPersistenceOrder(),
   });
-  const queue = createRefreshQueue<TitleRatings>(epoch);
+  const queue = createRefreshQueue<TitleRatings>(epoch, diagnostics);
   const observe = createObserveCard(titles, epoch, clock, policy);
   const refresh = createRefreshTitleRatings({ titles, queue, source, epoch, clock, policy, diagnostics });
   const show = createShowPosterRatings(titles);
-  const track = createTrackPosterRatings({ titles, epoch, clock, policy, scheduler, show, observe, refresh });
+  const track = createTrackPosterRatings({ titles, epoch, clock, policy, scheduler, diagnostics, show, observe, refresh });
   const clear = createClearRatingsCache(epoch, queue, titles);
   const service: PosterRatingsService = createPosterRatingsService(track, clear, { tmdbCatalogs: ports.tmdbCatalogs });
   return { service, titles, observe, refresh, show, clear };
+}
+
+// The application as presentation sees it.
+export function composePosterRatings(ports: PosterRatingsPorts): PosterRatingsService {
+  return composePosterRatingsParts(ports).service;
 }

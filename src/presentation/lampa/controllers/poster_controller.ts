@@ -50,7 +50,7 @@ export function present(host: LampaHost, service: PosterRatingsService, document
     };
     const plan = prepare();
     const old = bindings.get(card);
-    if (old?.tracking && old.signature === plan.signature && old.view === view && (old.tracking.pending || !plan.refreshes)) {
+    if (old?.tracking && old.signature === plan.signature && old.view === view && plan.keeps(old.tracking)) {
       old.tracking.redraw();
       return;
     }
@@ -74,7 +74,7 @@ export function present(host: LampaHost, service: PosterRatingsService, document
   function refresh() {
     for (const card of visible) update(card);
   }
-  const { visible, observe } = observeCards(update, detach, card => detailMovies.has(card), ownedSelector);
+  const { visible, observe } = observeCards(document, update, detach, card => detailMovies.has(card), ownedSelector);
   followDetailPages(host, (element, movie) => {
     const header = detailHeader(element);
     if (!header) return;

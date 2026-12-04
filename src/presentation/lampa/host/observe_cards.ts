@@ -6,7 +6,7 @@ const addedElements = [owners, lampa.posterRatings, lampa.detailRatings, lampa.d
 const ratingViews = lampa.posterRatings + ', ' + lampa.detailRatings;
 
 // `ownedSelector` matches the elements the plugin draws, so their removal triggers a redraw.
-export function observeCards(update: (card: Card) => void, detach: (card: Card) => void, isKnownDetail: (card: Card) => boolean, ownedSelector: string) {
+export function observeCards(document: Document, update: (card: Card) => void, detach: (card: Card) => void, isKnownDetail: (card: Card) => boolean, ownedSelector: string) {
   const visible = new Set<Card>();
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {

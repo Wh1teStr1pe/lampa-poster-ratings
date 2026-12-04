@@ -1,13 +1,12 @@
-import type { MediaKey } from '../../../domain/value_objects/media_key';
 import { noRatings } from '../../../domain/value_objects/ratings';
 import type { RatingsPolicy } from '../../../domain/value_objects/ratings_policy';
-import { selectsAny } from '../../../domain/value_objects/source_selection';
-import type { PosterQuery } from '../../dto/poster_query';
+import { wantsRatings, type PosterQuery } from '../../dto/poster_query';
 import { selectSources, type TitleRatings } from '../../dto/title_ratings';
-import type { Cancel } from '../../ports/system/cancel';
 import type { Clock } from '../../ports/system/clock';
+import type { Diagnostics } from '../../ports/system/diagnostics';
 import type { Scheduler } from '../../ports/system/scheduler';
 import type { EpochTickets } from '../../session/cache_epoch';
+import { createInterest } from '../../session/interest';
 import { deliver } from '../../session/listener_delivery';
 import type { TitleHolds, TitleLookup } from '../../session/title_store';
 import type { ObserveCard } from './observe_card';
@@ -19,7 +18,7 @@ export const visibilityDelayMs = 300;
 
 // The output boundary of this use case, implemented by a view.
 export interface RatingsView {
-  // A returned promise is awaited; a rejected drawing is isolated like a thrown one.
+  // A returned promise is awaited; a failed drawing is reported and isolated.
   show(ratings: TitleRatings): unknown;
   // Whether the view still shows this query. The view may rebind itself when it does not.
   isCurrent(): boolean;
@@ -34,6 +33,8 @@ export interface Tracking {
 
 export interface TrackPlan {
   readonly refreshes: boolean;
+  // Whether an existing tracking of the same query and view can go on instead of starting again.
+  keeps(tracking: Tracking): boolean;
   start(view: RatingsView): Tracking;
 }
 
@@ -46,56 +47,49 @@ export interface TrackDependencies {
   readonly clock: Clock;
   readonly policy: RatingsPolicy;
   readonly scheduler: Scheduler;
+  readonly diagnostics: Diagnostics;
   readonly show: ShowPosterRatings;
   readonly observe: ObserveCard;
   readonly refresh: RefreshTitleRatings;
 }
 
-// Cancellable steps of one view; cancelling stops every step started so far.
-function createInterest() {
-  const stops: Cancel[] = [];
-  let active = true;
-  return {
-    get active() { return active; },
-    add(stop: Cancel) { if (active) stops.push(stop); else stop(); },
-    cancel() { active = false; stops.splice(0).forEach(stop => stop()); },
-  };
-}
-
 export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRatings {
-  const { titles, epoch, clock, scheduler } = deps;
+  const { titles, epoch, clock, scheduler, diagnostics } = deps;
 
   // A view needs no work when memory already satisfies its card and selection.
-  function settled(query: PosterQuery, media: MediaKey) {
-    return titles.peek(media)?.satisfies(query.card, query.selection, clock.now(), deps.policy) === true;
+  function settled(query: PosterQuery & { readonly media: NonNullable<PosterQuery['media']> }) {
+    return titles.peek(query.media)?.satisfies(query.card, query.selection, clock.now(), deps.policy) === true;
   }
 
   return query => {
-    const { media, card, selection } = query;
-    const idle = media === null || !selectsAny(selection) || settled(query, media);
-    const refreshes = !idle && query.enrich;
+    const active = wantsRatings(query) && !settled(query) ? query : null;
+    const refreshes = active !== null && query.enrich;
     const ticket = epoch.ticket();
 
     return {
       refreshes,
+      // A refresh that is still pending goes on; without one, only a plan with no refresh may keep it.
+      keeps: tracking => tracking.pending || !refreshes,
       start(view) {
         let pending = refreshes;
         const interest = createInterest();
+        const report = <T>(listener: (value: T) => unknown, value: T) => deliver(listener, value, diagnostics);
         const drawIfCurrent = (ratings: TitleRatings) => view.isCurrent() ? view.show(ratings) : undefined;
         const tracking: Tracking = {
           get pending() { return pending; },
-          redraw() { void deliver(ratings => view.show(ratings), deps.show(query)); },
+          redraw() { void report(ratings => view.show(ratings), deps.show(query)); },
           dispose() { interest.cancel(); },
         };
         // The title stays in memory while the view shows it.
-        if (media) interest.add(titles.hold(media));
+        if (query.media) interest.add(titles.hold(query.media));
         tracking.redraw();
         // Work from before a cache reset must neither seed the new cache nor reach the view.
-        if (idle || media === null || !ticket.valid()) return tracking;
+        if (!active || !ticket.valid()) return tracking;
 
+        const { media, card, selection } = active;
         let observed: Promise<TitleRatings> | undefined;
         const read = () => observed ??= deps.observe(media, card);
-        void read().then(ratings => ticket.valid() ? deliver(drawIfCurrent, selectSources(ratings, selection)) : undefined);
+        void read().then(ratings => ticket.valid() ? report(drawIfCurrent, selectSources(ratings, selection)) : undefined);
         if (!refreshes) return tracking;
 
         const refreshed = (ratings: TitleRatings) => { pending = false; return drawIfCurrent(selectSources(ratings, selection)); };
@@ -103,7 +97,7 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
           if (!view.isCurrent() || !ticket.valid()) return;
           void read().then(() => {
             if (!interest.active || !ticket.valid()) return;
-            if (settled(query, media)) void deliver(refreshed, deps.show({ ...query, card: noRatings }));
+            if (settled(active)) void report(refreshed, deps.show({ ...query, card: noRatings }));
             else interest.add(deps.refresh(media, refreshed));
           });
         }));

@@ -43,6 +43,8 @@ export interface PosterRatingsPlan {
   // Equal signatures describe the same card and preferences.
   readonly signature: string;
   readonly refreshes: boolean;
+  // Whether a tracking of the same signature and view can go on instead of starting again.
+  keeps(tracking: PosterTracking): boolean;
   start(output: PosterRatingsOutput): PosterTracking;
 }
 

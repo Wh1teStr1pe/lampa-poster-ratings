@@ -1,5 +1,5 @@
 import { RatingsStorageError } from '../../../application/ports/repositories/title_repository';
-import { createVersionOne, databaseName, databaseVersion, ratingsStore } from './schema/ratings_v1';
+import { databaseName, databaseVersionAfterUpgrades, ratingsStore, upgrades } from './schema/ratings_v1';
 
 const storageBudgetMs = 500;
 
@@ -12,12 +12,14 @@ export function indexedDbConnection(factory: IDBFactory | undefined) {
     if (!factory) return Promise.reject(new RatingsStorageError('unavailable'));
     if (connection) return connection;
     let request: IDBOpenDBRequest;
-    try { request = factory.open(databaseName, databaseVersion); }
+    try { request = factory.open(databaseName, databaseVersionAfterUpgrades); }
     catch (error) { return Promise.reject(new RatingsStorageError('unavailable', error)); }
     connection = new Promise<IDBDatabase>((resolve, reject) => {
       const stalled = () => reject(new RatingsStorageError('timeout'));
       const timer = setTimeout(stalled, storageBudgetMs);
-      request.onupgradeneeded = () => createVersionOne(request.result);
+      request.onupgradeneeded = event => {
+        for (const step of upgrades.slice(event.oldVersion)) step(request.result);
+      };
       request.onerror = () => {
         clearTimeout(timer);
         connection = undefined;

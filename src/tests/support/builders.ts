@@ -1,5 +1,5 @@
 import { RatedTitle, type RatedTitleState } from '../../domain/entities/rated_title';
-import type { MediaKey } from '../../domain/value_objects/media_key';
+import { mediaKeyId, parseMediaKey, type MediaKey, type MediaKeyId, type MediaType } from '../../domain/value_objects/media_key';
 import type { RatingSource } from '../../domain/value_objects/rating_source';
 import { ratingsFrom, type Ratings } from '../../domain/value_objects/ratings';
 import { parseScore } from '../../domain/value_objects/score';
@@ -53,4 +53,16 @@ export function flatten(title: RatedTitle): FlatEntry {
     ...(state.lastCard && { lastCard: { imdb: state.lastCard.imdb, kp: state.lastCard.kp } }),
     ...(state.coverage.join() !== 'imdb,kp' && { sources: state.coverage }),
   };
+}
+
+// A valid media key for a test; throws on an invalid ID so a typo cannot pass silently.
+export function key(type: MediaType, id: string | number): MediaKey {
+  const parsed = parseMediaKey(type, id);
+  if (!parsed) throw new Error('Invalid test media key ' + type + ':' + id);
+  return parsed;
+}
+
+// The identity of film `id`, for session parts addressed by identity.
+export function titleId(id: string | number, type: MediaType = 'movie'): MediaKeyId {
+  return mediaKeyId(key(type, id));
 }

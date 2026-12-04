@@ -1,17 +1,10 @@
 // A poster card or a detail header, with the data Lampa attached to a poster.
 export type Card = HTMLElement & { card_data?: unknown };
 
-// Lampa's markup for posters and detail headers.
-export const lampaSelectors = {
-  poster: '.card',
-  detailHeader: '.full-start-new',
-  posterRatings: '.card__view',
-  detailRatings: '.full-start-new__rate-line',
-  detailLabels: '.full-start__pg, .full-start__status',
-  collection: '.card--collection',
-  activity: '.activity',
-  activeActivity: 'activity--active',
-} as const;
+import { lampaMarkup } from '../markup/lampa_markup';
+
+// Lampa's markup, also under the name the host modules use.
+export const lampaSelectors = lampaMarkup;
 
 // The card's ratings view while the card is connected and on the active screen.
 export function activeRatingsView(card: Card, detail: boolean): HTMLElement | null {

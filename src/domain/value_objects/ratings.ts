@@ -5,11 +5,18 @@ import type { SourceSelection } from './source_selection';
 // Independent scores per source. A null score is unknown.
 export type Ratings = { readonly [source in RatingSource]: Score | null };
 
-export const noRatings: Ratings = ratingsFrom(() => null);
+// Any per-source record of optional values, such as ratings or their plain response model.
+export type PerSource<T> = { readonly [source in RatingSource]: T | null };
 
 export function ratingsFrom(read: (source: RatingSource) => Score | null): Ratings {
-  return Object.fromEntries(ratingSources.map(source => [source, read(source)])) as Ratings;
+  return perSource(read);
 }
+
+export function perSource<T>(read: (source: RatingSource) => T | null): PerSource<T> {
+  return Object.freeze(Object.fromEntries(ratingSources.map(source => [source, read(source)]))) as PerSource<T>;
+}
+
+export const noRatings: Ratings = ratingsFrom(() => null);
 
 // Every listed source has a score.
 export function hasAllOf(ratings: Ratings, sources: readonly RatingSource[]): boolean {
@@ -24,6 +31,7 @@ export function hasSelected(ratings: Ratings, selection: SourceSelection): boole
   return hasAllOf(ratings, ratingSources.filter(source => selection[source]));
 }
 
-export function pick(ratings: Ratings, selection: SourceSelection): Ratings {
-  return ratingsFrom(source => selection[source] ? ratings[source] : null);
+// The values of the enabled sources; the others become unknown.
+export function pick<T>(values: PerSource<T>, selection: SourceSelection): PerSource<T> {
+  return perSource(source => selection[source] ? values[source] : null);
 }

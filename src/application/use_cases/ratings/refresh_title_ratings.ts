@@ -5,14 +5,18 @@ import type { RatingsPolicy } from '../../../domain/value_objects/ratings_policy
 import { titleRatingsOf, type TitleRatings } from '../../dto/title_ratings';
 import type { Cancel } from '../../ports/system/cancel';
 import type { Clock } from '../../ports/system/clock';
-import { diagnosticFor, type Diagnostics } from '../../ports/system/diagnostics';
+import type { Diagnostics } from '../../ports/system/diagnostics';
+import { diagnosticFor } from '../../session/diagnostic_events';
 import type { RatingsSource } from '../../ports/external/ratings_source';
 import type { EpochTickets } from '../../session/cache_epoch';
-import type { Listener, RefreshSubscriptions } from '../../session/refresh_queue';
+import type { RefreshSubscriptions } from '../../session/refresh_queue';
 import type { TitleRecords } from '../../session/title_store';
 
+// The output boundary of a refresh: receives the title's ratings once the lookup settles.
+export type RefreshOutput = (ratings: TitleRatings) => unknown;
+
 // Looks a title up when its ratings are due, and delivers the resulting ratings.
-export type RefreshTitleRatings = (media: MediaKey, listener: Listener<TitleRatings>) => Cancel;
+export type RefreshTitleRatings = (media: MediaKey, output: RefreshOutput) => Cancel;
 
 export interface RefreshDependencies {
   readonly titles: TitleRecords;
@@ -37,7 +41,7 @@ export function createRefreshTitleRatings(deps: RefreshDependencies): RefreshTit
 
   async function lookup(media: MediaKey, interested: () => boolean): Promise<TitleRatings> {
     const ticket = epoch.ticket();
-    const known = titles.peek(media) ?? await titles.load(media) ?? RatedTitle.unseen(media);
+    const known = titles.current(media) ?? await titles.load(media) ?? RatedTitle.unseen(media);
     if (known.lookupVerdict(clock.now(), policy) !== 'due' || !interested()) return titleRatingsOf(known.ratings);
     const baseline = known.beginLookup();
     let scores: Ratings | undefined;
@@ -47,7 +51,7 @@ export function createRefreshTitleRatings(deps: RefreshDependencies): RefreshTit
     // A lookup from before a cache reset changes nothing.
     if (!ticket.valid()) return titleRatingsOf(known.ratings);
     // A card observed while the lookup was in flight is part of the latest title.
-    const title = titles.peek(media) ?? known;
+    const title = titles.current(media) ?? known;
     if (failure || !scores) return fail(title, 'ratings_source.failed', failure?.error);
     try {
       title.completeLookup(scores, baseline, clock.now(), policy);
@@ -59,5 +63,5 @@ export function createRefreshTitleRatings(deps: RefreshDependencies): RefreshTit
     return titleRatingsOf(title.ratings);
   }
 
-  return (media, listener) => deps.queue.subscribe(media, listener, interested => lookup(media, interested));
+  return (media, output) => deps.queue.subscribe(media, output, interested => lookup(media, interested));
 }

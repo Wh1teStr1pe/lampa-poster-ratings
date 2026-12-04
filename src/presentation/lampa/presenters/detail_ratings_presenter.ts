@@ -1,8 +1,8 @@
 import type { DisplayedRatings } from '../../../application/contracts/poster_ratings';
-import { scoreLabel, type LabelledSource } from './rating_labels';
+import { displayOrder, displayedSources, type DisplayedSource } from '../sources/displayed_sources';
 
 export interface DetailScoreViewModel {
-  readonly source: LabelledSource;
+  readonly source: DisplayedSource;
   // Null removes the score.
   readonly label: string | null;
 }
@@ -15,12 +15,11 @@ export interface DetailRatingsViewModel {
 }
 
 export function presentDetailRatings(ratings: DisplayedRatings): DetailRatingsViewModel {
-  const order: readonly LabelledSource[] = ['imdb', 'kp'];
   return {
-    scores: order.map(source => {
+    scores: displayOrder.map(source => {
       const value = ratings[source];
-      return { source, label: value ? scoreLabel(source, value) : null };
+      return { source, label: value ? displayedSources[source].label + ' ' + value : null };
     }),
-    replacesNative: Boolean(ratings.imdb || ratings.kp),
+    replacesNative: displayOrder.some(source => ratings[source] !== null),
   };
 }

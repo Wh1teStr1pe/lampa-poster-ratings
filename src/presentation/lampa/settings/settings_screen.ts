@@ -1,5 +1,6 @@
 import type { DisplayPreferences } from '../../../application/contracts/poster_ratings';
 import type { LampaHost } from '../host/lampa_host';
+import { displayOrder, displayedSources, perDisplayedSource } from '../sources/displayed_sources';
 
 const component = 'poster_ratings';
 
@@ -9,9 +10,11 @@ export function registerSettings(host: Pick<LampaHost, 'SettingsApi' | 'Storage'
     component, name: 'Poster ratings',
     icon: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>',
   });
-  for (const [key, name] of [
-    ['imdb', 'Show IMDb'], ['kp', 'Show Kinopoisk'], ['enrich', 'Fetch and refresh ratings through CUB'],
-  ] as const) {
+  const toggles: readonly (readonly [string, string])[] = [
+    ...displayOrder.map(source => [source, displayedSources[source].setting] as const),
+    ['enrich', 'Fetch and refresh ratings through CUB'],
+  ];
+  for (const [key, name] of toggles) {
     host.SettingsApi.addParam({
       component, param: { name: component + '_' + key, type: 'trigger', default: true },
       field: { name }, onChange: () => setTimeout(change, 0),
@@ -28,9 +31,9 @@ export function registerSettings(host: Pick<LampaHost, 'SettingsApi' | 'Storage'
       });
     },
   });
-  const enabled = (key: keyof DisplayPreferences) => {
+  const enabled = (key: string) => {
     const value = host.Storage.field(component + '_' + key);
     return value !== false && value !== 'false';
   };
-  return () => ({ imdb: enabled('imdb'), kp: enabled('kp'), enrich: enabled('enrich') });
+  return (): DisplayPreferences => ({ ...perDisplayedSource(source => enabled(source)), enrich: enabled('enrich') });
 }

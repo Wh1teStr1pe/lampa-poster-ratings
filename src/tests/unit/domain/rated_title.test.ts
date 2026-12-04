@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { RatedTitle } from '../../../domain/entities/rated_title';
 import type { MediaKey } from '../../../domain/value_objects/media_key';
 import { defaultRatingsPolicy as policy, policyFor } from '../../../domain/value_objects/ratings_policy';
-import { flatten, scores, titleFrom } from '../../support/builders';
+import { flatten, scores, titleFrom, key as testKey } from '../../support/builders';
 
-const key: MediaKey = { type: 'movie', id: '1' };
+const key: MediaKey = testKey('movie', '1');
 const day = 86_400_000;
 const both = { imdb: true, kp: true };
 

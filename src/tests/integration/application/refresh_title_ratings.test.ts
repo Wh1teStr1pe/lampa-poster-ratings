@@ -9,12 +9,12 @@ import { defaultRatingsPolicy } from '../../../domain/value_objects/ratings_poli
 import type { MediaKey } from '../../../domain/value_objects/media_key';
 import { ratingSources } from '../../../domain/value_objects/rating_source';
 import type { Ratings } from '../../../domain/value_objects/ratings';
-import { scores, type FlatEntry } from '../../support/builders';
+import { scores, type FlatEntry, key } from '../../support/builders';
 import { createCore } from '../../support/core';
 import { entryRepository } from '../../support/entry_repository';
 import { settle } from '../../support/manual_scheduler';
 
-const media: MediaKey = { type: 'movie', id: '1' };
+const media: MediaKey = key('movie', '1');
 const oneDay = 86_400_000;
 const both = { imdb: true, kp: true };
 const blank = scores();
@@ -171,7 +171,7 @@ test('slow background persistence for one film does not hold up another film', a
     write: () => new Promise<void>(resolve => { finishWrite = resolve; }),
   }), { async fetch() { return { imdb: '8.1', kp: '7.8' }; } }, () => 100);
   await core.refreshed(media);
-  const other = core.observe({ type: 'tv', id: media.id }, blank);
+  const other = core.observe(key('tv', media.id), blank);
   await settle(1);
   try { assert.equal(reads, 2); }
   finally { finishWrite(); await other; }
@@ -225,8 +225,8 @@ test('a view can cancel a queued title during delivery before that title calls C
       return new Promise(resolve => replies.set(id, resolve));
     },
   }, () => oneDay);
-  const second: MediaKey = { ...media, id: '2' };
-  const third: MediaKey = { ...media, id: '3' };
+  const second: MediaKey = key(media.type, '2');
+  const third: MediaKey = key(media.type, '3');
   let cancelQueued!: () => void;
   core.refresh(media, () => cancelQueued());
   core.refresh(second, () => {});
@@ -303,7 +303,7 @@ test('an unreadable stored title is reported once per title and is persisted aga
   assert.deepEqual(core.diagnostics.map(event => event.code), ['ratings_storage.read_unavailable']);
   assert.equal(writes.length, 0);
   failing = false;
-  for (let id = 2; id <= memoryCapacity + 1; id++) core.store.save(RatedTitle.unseen({ type: 'tv', id: String(id) }));
+  for (let id = 2; id <= memoryCapacity + 1; id++) core.store.save(RatedTitle.unseen(key('tv', id)));
   assert.equal(core.store.peek(media), undefined);
   await core.observe(media, scores(8));
   await settle();
@@ -320,7 +320,7 @@ test('a lookup that completes after memory evicted an unreadable title still doe
   await core.observe(media, scores(7));
   const done = core.refreshed(media);
   await settle();
-  for (let id = 2; id <= memoryCapacity + 1; id++) core.store.save(RatedTitle.unseen({ type: 'tv', id: String(id) }));
+  for (let id = 2; id <= memoryCapacity + 1; id++) core.store.save(RatedTitle.unseen(key('tv', id)));
   reply({ imdb: '8.0', kp: '7.0' });
   await done;
   await settle();
@@ -332,10 +332,10 @@ test('a title held by a visible view survives memory pressure', async () => {
   const core = createCore(entryRepository(), { async fetch() { return {}; } }, () => 1000);
   await core.observe(media, scores(7));
   const release = core.titles.hold(media);
-  for (let id = 2; id <= memoryCapacity + 5; id++) core.titles.save(RatedTitle.unseen({ type: 'tv', id: String(id) }));
+  for (let id = 2; id <= memoryCapacity + 5; id++) core.titles.save(RatedTitle.unseen(key('tv', id)));
   assert.equal(core.peek(media).imdb, '7.0');
   release();
-  core.titles.save(RatedTitle.unseen({ type: 'tv', id: '999999' }));
+  core.titles.save(RatedTitle.unseen(key('tv', '999999')));
   assert.equal(core.titles.peek(media), undefined);
 });
 
@@ -374,7 +374,7 @@ test('a read after a reset waits for the reset and a pending write cannot outliv
     write: async (key, entry) => { await write.opened; entries.set(key, entry); },
     clear: async () => { await clearing.opened; entries.clear(); },
   }), { async fetch() { return {}; } }, () => 0);
-  core.store.save(RatedTitle.unseen({ type: 'movie', id: '2' }));
+  core.store.save(RatedTitle.unseen(key('movie', '2')));
   const cleared = core.clear();
   const loaded = core.store.load(media);
   await settle(1);

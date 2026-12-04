@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createShowPosterRatings } from '../../../../application/use_cases/ratings/show_poster_ratings';
-import { scores, titleFrom } from '../../../support/builders';
+import { scores, titleFrom, key } from '../../../support/builders';
 
-const media = { type: 'movie', id: '1' } as const;
+const media = key('movie', '1');
 const all = { imdb: true, kp: true };
 
 test('a view shows card scores over the remembered title, limited to the enabled sources', () => {

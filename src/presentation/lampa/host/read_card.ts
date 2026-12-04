@@ -1,4 +1,5 @@
 import type { CardRatingsInput } from '../../../application/contracts/poster_ratings';
+import { displayedSources, perDisplayedSource } from '../sources/displayed_sources';
 
 function scalar(value: unknown): string | number | null {
   return typeof value === 'number' || typeof value === 'string' ? value : null;
@@ -16,7 +17,6 @@ export function readCard(raw: unknown): CardRatingsInput | null {
     tmdbId: scalar(data.tmdb_id),
     catalogId: scalar(data.id),
     catalog: data.source ? String(data.source) : null,
-    imdb: scalar(data.imdb_rating),
-    kp: scalar(data.kp_rating),
+    ...perDisplayedSource(source => scalar(data[displayedSources[source].cardField])),
   };
 }

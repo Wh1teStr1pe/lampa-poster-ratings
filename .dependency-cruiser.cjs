@@ -1,10 +1,13 @@
 const { existsSync } = require('node:fs');
 
 const contracts = 'application/contracts/';
+const portError = 'application/ports/errors/';
 const host = 'presentation/lampa/host/';
 const presenters = 'presentation/lampa/presenters/';
 const views = 'presentation/lampa/views/';
 const settings = 'presentation/lampa/settings/';
+const sources = 'presentation/lampa/sources/';
+const markup = 'presentation/lampa/markup/';
 
 // Who may import what. The strings are project-relative paths after module resolution.
 // See docs/architecture/guides/layers.md for the responsibility of each location.
@@ -12,7 +15,10 @@ const allowed = {
   'domain/value_objects': ['domain/value_objects/'],
   'domain/services': ['domain/value_objects/', 'domain/services/'],
   'domain/entities': ['domain/value_objects/', 'domain/services/', 'domain/entities/'],
-  'application/ports': ['domain/value_objects/', 'domain/entities/', 'application/ports/'],
+  'application/ports/external': ['domain/value_objects/', portError, 'application/ports/external/'],
+  'application/ports/repositories': ['domain/value_objects/', 'domain/entities/', portError, 'application/ports/repositories/'],
+  'application/ports/system': ['application/ports/system/'],
+  'application/ports/errors': [],
   'application/dto': ['domain/value_objects/', 'application/dto/'],
   'application/session': ['domain/value_objects/', 'domain/entities/', 'application/ports/', 'application/session/'],
   'application/use_cases': ['domain/', 'application/ports/', 'application/dto/', 'application/session/', 'application/use_cases/'],
@@ -20,14 +26,16 @@ const allowed = {
   'application/facade': [contracts, 'application/mappers/', 'application/dto/', 'application/use_cases/', 'application/facade/'],
   'application/composition': ['domain/value_objects/', contracts, 'application/facade/', 'application/dto/', 'application/ports/', 'application/session/', 'application/use_cases/', 'application/composition/'],
   'application/contracts': [],
-  'infrastructure/external/cub': ['domain/value_objects/', 'application/ports/', 'infrastructure/external/cub/'],
-  'infrastructure/repositories/indexeddb': ['domain/value_objects/', 'domain/entities/', 'application/ports/', 'infrastructure/repositories/indexeddb/'],
-  'infrastructure/system': ['application/ports/', 'infrastructure/system/'],
-  'presentation/lampa/host': [contracts, host],
-  'presentation/lampa/presenters': [contracts, presenters],
-  'presentation/lampa/views': [presenters, views],
-  'presentation/lampa/settings': [contracts, host, settings],
-  'presentation/lampa/controllers': [contracts, host, presenters, views, settings, 'presentation/lampa/controllers/'],
+  'infrastructure/external/cub': ['domain/value_objects/', 'application/ports/external/', portError, 'infrastructure/external/cub/'],
+  'infrastructure/repositories/indexeddb': ['domain/value_objects/', 'domain/entities/', 'application/ports/repositories/', portError, 'infrastructure/repositories/indexeddb/'],
+  'infrastructure/system': ['application/ports/system/', 'infrastructure/system/'],
+  'presentation/lampa/sources': [contracts, sources],
+  'presentation/lampa/markup': [markup],
+  'presentation/lampa/host': [contracts, sources, markup, host],
+  'presentation/lampa/presenters': [contracts, sources, presenters],
+  'presentation/lampa/views': [presenters, sources, markup, views],
+  'presentation/lampa/settings': [contracts, sources, host, settings],
+  'presentation/lampa/controllers': [contracts, sources, markup, host, presenters, views, settings, 'presentation/lampa/controllers/'],
 };
 
 const productionLayers = Object.keys(allowed).map(layer => layer + '/').join('|');

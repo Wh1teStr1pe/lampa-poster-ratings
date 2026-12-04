@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { createCacheEpoch } from '../../../../application/session/cache_epoch';
 import { concurrentLookups, createRefreshQueue } from '../../../../application/session/refresh_queue';
 import type { MediaKey } from '../../../../domain/value_objects/media_key';
+import { key as buildKey } from '../../../support/builders';
 
-const key = (id: string): MediaKey => ({ type: 'movie', id });
+const key = (id: string): MediaKey => buildKey('movie', id);
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 test('one lookup per title serves every listener, and at most two run at once', async () => {
-  const queue = createRefreshQueue<string>(createCacheEpoch());
+  const queue = createRefreshQueue<string>(createCacheEpoch(), { report: () => {} });
   const replies = new Map<string, (value: string) => void>();
   const started: string[] = [];
   const job = (id: string) => () => { started.push(id); return new Promise<string>(resolve => replies.set(id, resolve)); };
@@ -27,7 +28,7 @@ test('one lookup per title serves every listener, and at most two run at once', 
 
 test('a cancelled listener is not served, a failing job serves nobody, and a reset drops listeners', async () => {
   const epoch = createCacheEpoch();
-  const queue = createRefreshQueue<string>(epoch);
+  const queue = createRefreshQueue<string>(epoch, { report: () => {} });
   const received: string[] = [];
   let finish!: (value: string) => void;
   const cancel = queue.subscribe(key('1'), value => received.push('cancelled ' + value), () => new Promise(resolve => { finish = resolve; }));
@@ -47,7 +48,7 @@ test('a cancelled listener is not served, a failing job serves nobody, and a res
 });
 
 test('a cancelled running lookup is still shared with a later subscriber of the same title', async () => {
-  const queue = createRefreshQueue<string>(createCacheEpoch());
+  const queue = createRefreshQueue<string>(createCacheEpoch(), { report: () => {} });
   const started: string[] = [];
   const received: string[] = [];
   let reply!: (value: string) => void;

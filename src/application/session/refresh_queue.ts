@@ -1,5 +1,6 @@
-import { mediaKeyId, type MediaKey } from '../../domain/value_objects/media_key';
+import { mediaKeyId, type MediaKey, type MediaKeyId } from '../../domain/value_objects/media_key';
 import type { Cancel } from '../ports/system/cancel';
+import type { Diagnostics } from '../ports/system/diagnostics';
 import type { EpochTickets } from './cache_epoch';
 import { deliver } from './listener_delivery';
 
@@ -29,11 +30,11 @@ export interface RefreshReset {
 
 export type RefreshQueue<T> = RefreshSubscriptions<T> & RefreshReset;
 
-export function createRefreshQueue<T>(epoch: EpochTickets): RefreshQueue<T> {
-  const jobs = new Map<string, Job<T>>();
+export function createRefreshQueue<T>(epoch: EpochTickets, diagnostics: Diagnostics): RefreshQueue<T> {
+  const jobs = new Map<MediaKeyId, Job<T>>();
   let active = 0;
 
-  async function execute(id: string, job: Job<T>) {
+  async function execute(id: MediaKeyId, job: Job<T>) {
     const ticket = epoch.ticket();
     let delivered = false;
     let value: T | undefined;
@@ -41,13 +42,14 @@ export function createRefreshQueue<T>(epoch: EpochTickets): RefreshQueue<T> {
       value = await job.run(() => job.listeners.size > 0);
       delivered = true;
     } catch {
-      // A lookup job reports its own failures; its views keep what they show.
+      // A lookup job reports the failures it expects; anything else is a defect. Its views keep what they show.
+      diagnostics.report({ code: 'ratings_lookup.failed' });
     } finally {
       if (jobs.get(id) === job) jobs.delete(id);
       if (delivered) {
         for (const listener of job.listeners) {
           if (!ticket.valid()) break;
-          void deliver(listener, value as T);
+          void deliver(listener, value as T, diagnostics);
         }
       }
       job.listeners.clear();

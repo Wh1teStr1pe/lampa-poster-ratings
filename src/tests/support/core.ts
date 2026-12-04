@@ -1,4 +1,4 @@
-import { composePosterRatings } from '../../application/composition/compose_poster_ratings';
+import { composePosterRatingsParts } from '../../application/composition/compose_poster_ratings';
 import type { DiagnosticEvent } from '../../application/ports/system/diagnostics';
 import type { RatingsSource } from '../../application/ports/external/ratings_source';
 import type { Scheduler } from '../../application/ports/system/scheduler';
@@ -25,7 +25,7 @@ export function createCore(repository: RatedTitleRepository, source: ScriptedSou
   const diagnostics: DiagnosticEvent[] = [];
   const ratingsSource: RatingsSource = isRatingsSource(source) ? source
     : { provides: ratingSources, fetch: async media => asRatings(await source.fetch(media)) };
-  const app = composePosterRatings({
+  const app = composePosterRatingsParts({
     repository, source: ratingsSource, clock: { now }, scheduler,
     diagnostics: { report: event => { diagnostics.push(event); } },
     tmdbCatalogs: ['cub', 'tmdb'],

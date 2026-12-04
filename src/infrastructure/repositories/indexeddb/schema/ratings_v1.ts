@@ -1,17 +1,21 @@
 import type { RatedTitleState } from '../../../../domain/entities/rated_title';
+import { freshUntil, retryNotBefore } from '../../../../domain/value_objects/lifetime';
 import type { MediaKey } from '../../../../domain/value_objects/media_key';
 import { ratingSources, type RatingSource } from '../../../../domain/value_objects/rating_source';
 import { ratingsFrom, type Ratings } from '../../../../domain/value_objects/ratings';
 import { parseScore } from '../../../../domain/value_objects/score';
 
 export const databaseName = 'lampa-poster-ratings';
-export const databaseVersion = 1;
 export const ratingsStore = 'ratings';
 export const expiresIndex = 'expires';
 
-export function createVersionOne(db: IDBDatabase) {
+function createVersionOne(db: IDBDatabase) {
   db.createObjectStore(ratingsStore).createIndex(expiresIndex, 'expires');
 }
+
+// Upgrade steps in order: step n moves a database from version n to n + 1.
+export const upgrades: readonly ((db: IDBDatabase) => void)[] = [createVersionOne];
+export const databaseVersionAfterUpgrades = upgrades.length;
 
 // Version 1 keys a record as "movie:42" or "tv:42".
 export function storageKey(key: MediaKey): string {
@@ -33,10 +37,6 @@ interface StoredRatingV1 extends StoredScoresV1 {
 }
 
 const legacyCoverage: readonly RatingSource[] = ['imdb', 'kp'];
-
-function finite(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
-}
 
 function encodeScores(ratings: Ratings): StoredScoresV1 {
   return { [v1Fields.imdb]: ratings.imdb, [v1Fields.kp]: ratings.kp };
@@ -63,13 +63,14 @@ export function encodeTitle(title: RatedTitleState): StoredRatingV1 {
 
 // An undecodable record yields null and is treated as absent.
 export function decodeTitle(raw: unknown, key: MediaKey): RatedTitleState | null {
-  if (!raw || typeof raw !== 'object' || !('expires' in raw) || !finite(raw.expires)) return null;
+  const freshness = raw && typeof raw === 'object' && 'expires' in raw && typeof raw.expires === 'number' ? freshUntil(raw.expires) : null;
+  if (!raw || typeof raw !== 'object' || !freshness) return null;
   const card = 'lastCard' in raw && raw.lastCard;
   return {
     key,
     ratings: decodeScores(raw),
-    freshness: { expiresAt: raw.expires },
-    retry: 'retryAfter' in raw && finite(raw.retryAfter) ? { notBefore: raw.retryAfter } : null,
+    freshness,
+    retry: 'retryAfter' in raw && typeof raw.retryAfter === 'number' ? retryNotBefore(raw.retryAfter) : null,
     partialCard: 'partialCard' in raw && raw.partialCard === true,
     lastCard: card && typeof card === 'object' && 'imdb' in card && 'kp' in card ? decodeScores(card) : null,
     coverage: decodeCoverage('sources' in raw ? raw.sources : undefined),

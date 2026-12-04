@@ -2,29 +2,30 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTitleMemory } from '../../../../application/session/title_memory';
 import { RatedTitle } from '../../../../domain/entities/rated_title';
+import { key, titleId } from '../../../support/builders';
 
-const title = (id: string) => RatedTitle.unseen({ type: 'movie', id });
+const title = (id: string) => RatedTitle.unseen(key('movie', id));
 
 test('memory forgets the least recently stored title beyond its capacity', () => {
   const memory = createTitleMemory(2);
-  memory.put('a', title('1'));
-  memory.put('b', title('2'));
-  memory.put('a', title('1'));
-  memory.put('c', title('3'));
-  assert.deepEqual(['a', 'b', 'c'].map(id => memory.get(id) !== undefined), [true, false, true]);
+  memory.put(titleId('1'), title('1'));
+  memory.put(titleId('2'), title('2'));
+  memory.put(titleId('1'), title('1'));
+  memory.put(titleId('3'), title('3'));
+  assert.deepEqual(['1', '2', '3'].map(id => memory.get(titleId(id)) !== undefined), [true, false, true]);
 });
 
 test('a held title stays beyond the capacity until every hold is released', () => {
   const memory = createTitleMemory(1);
-  memory.put('a', title('1'));
-  const first = memory.hold('a');
-  const second = memory.hold('a');
-  memory.put('b', title('2'));
-  assert.ok(memory.get('a'));
+  memory.put(titleId('1'), title('1'));
+  const first = memory.hold(titleId('1'));
+  const second = memory.hold(titleId('1'));
+  memory.put(titleId('2'), title('2'));
+  assert.ok(memory.get(titleId('1')));
   first();
   first();
-  memory.put('c', title('3'));
-  assert.ok(memory.get('a'));
+  memory.put(titleId('3'), title('3'));
+  assert.ok(memory.get(titleId('1')));
   second();
-  assert.equal(memory.get('a'), undefined);
+  assert.equal(memory.get(titleId('1')), undefined);
 });

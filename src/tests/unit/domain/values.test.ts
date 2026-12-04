@@ -4,7 +4,7 @@ import { defaultRatingsPolicy, lookupFreshness, policyFor } from '../../../domai
 import { mediaKeyFromCatalog as resolveMediaKey, parseMediaKey, mediaKeyId } from '../../../domain/value_objects/media_key';
 import { hasAllOf, hasSelected, pick } from '../../../domain/value_objects/ratings';
 import { parseScore } from '../../../domain/value_objects/score';
-import { scores } from '../../support/builders';
+import { scores, key } from '../../support/builders';
 
 test('a score is a one-decimal value from 1 through 10', () => {
   assert.deepEqual([8, '8,15', ' 7.0 ', '10', 1].map(parseScore), ['8.0', '8.2', '7.0', '10.0', '1.0']);
@@ -29,10 +29,10 @@ test('ratings report completeness and the selected sources', () => {
 const tmdbCatalogs = ['cub', 'tmdb'];
 
 test('a foreign catalog may supply an explicit TMDB ID but never use its own ID', () => {
-  assert.deepEqual(resolveMediaKey({ type: 'tv', tmdbId: 42, catalogId: 99, catalog: 'other' }, tmdbCatalogs), { type: 'tv', id: '42' });
+  assert.deepEqual(resolveMediaKey({ type: 'tv', tmdbId: 42, catalogId: 99, catalog: 'other' }, tmdbCatalogs), key('tv', '42'));
   assert.equal(resolveMediaKey({ type: 'movie', tmdbId: null, catalogId: 99, catalog: 'other' }, tmdbCatalogs), null);
   for (const catalog of [null, '', 'cub', 'tmdb']) {
-    assert.deepEqual(resolveMediaKey({ type: 'movie', tmdbId: null, catalogId: 99, catalog }, tmdbCatalogs), { type: 'movie', id: '99' });
+    assert.deepEqual(resolveMediaKey({ type: 'movie', tmdbId: null, catalogId: 99, catalog }, tmdbCatalogs), key('movie', '99'));
   }
 });
 

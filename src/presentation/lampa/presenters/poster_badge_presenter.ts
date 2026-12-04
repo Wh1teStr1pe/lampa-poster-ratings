@@ -1,5 +1,5 @@
 import type { DisplayedRatings } from '../../../application/contracts/poster_ratings';
-import { scoreLabel } from './rating_labels';
+import { displayOrder, displayedSources } from '../sources/displayed_sources';
 
 export interface PosterBadgeViewModel {
   // Null restores the native poster score.
@@ -7,6 +7,9 @@ export interface PosterBadgeViewModel {
 }
 
 export function presentPosterBadge(ratings: DisplayedRatings): PosterBadgeViewModel {
-  const parts = [ratings.imdb && scoreLabel('imdb', ratings.imdb), ratings.kp && scoreLabel('kp', ratings.kp)].filter(Boolean);
+  const parts = displayOrder.flatMap(source => {
+    const value = ratings[source];
+    return value ? [displayedSources[source].label + ' ' + value] : [];
+  });
   return { label: parts.length ? parts.join(' · ') : null };
 }

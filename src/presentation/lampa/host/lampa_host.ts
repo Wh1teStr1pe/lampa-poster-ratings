@@ -31,29 +31,3 @@ declare global {
     lampaPosterRatingsLoaded?: boolean;
   }
 }
-
-// Catalogs whose own IDs are TMDB IDs: CUB serves TMDB data.
-export const lampaTmdbCatalogs: readonly string[] = ['cub', 'tmdb'];
-
-// Where Lampa keeps the CUB connection settings.
-export function lampaCubConnection(host: LampaHost) {
-  return {
-    domain: () => host.Manifest?.cub_domain ?? '',
-    apiKey: () => host.TMDB?.key?.() ?? '',
-    language: () => host.Storage.field('tmdb_lang'),
-    createRequest: () => new host.Reguest(),
-  };
-}
-
-// Starts the plugin once Lampa is ready, at most once per page.
-export function whenLampaReady(start: (host: LampaHost) => void, isReady: (event: unknown) => boolean) {
-  const host = window.Lampa;
-  if (!host) return;
-  const once = () => {
-    if (window.lampaPosterRatingsLoaded) return;
-    window.lampaPosterRatingsLoaded = true;
-    start(host);
-  };
-  if (window.appready) once();
-  else host.Listener.follow('app', event => { if (isReady(event)) once(); });
-}

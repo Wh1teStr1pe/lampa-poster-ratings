@@ -1,6 +1,6 @@
 import { RatedTitle } from '../../../domain/entities/rated_title';
 import type { MediaKey } from '../../../domain/value_objects/media_key';
-import type { Ratings } from '../../../domain/value_objects/ratings';
+import { noRatings, type Ratings } from '../../../domain/value_objects/ratings';
 import type { RatingsPolicy } from '../../../domain/value_objects/ratings_policy';
 import { titleRatingsOf, type TitleRatings } from '../../dto/title_ratings';
 import type { Clock } from '../../ports/system/clock';
@@ -14,9 +14,9 @@ export function createObserveCard(titles: TitleRecords, epoch: EpochTickets, clo
   return async (media, card) => {
     const ticket = epoch.ticket();
     const stored = await titles.load(media);
-    if (!ticket.valid()) return titleRatingsOf(RatedTitle.unseen(media).ratings);
+    if (!ticket.valid()) return titleRatingsOf(noRatings);
     // A newer title in memory wins over the record that was read.
-    const title = titles.peek(media) ?? stored ?? RatedTitle.unseen(media);
+    const title = titles.current(media) ?? stored ?? RatedTitle.unseen(media);
     if (title.observeCard(card, clock.now(), policy)) titles.save(title);
     return titleRatingsOf(title.ratings);
   };
