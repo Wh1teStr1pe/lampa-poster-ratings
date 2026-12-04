@@ -2,14 +2,15 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chromium, type Browser, type Page } from 'playwright-core';
+import type { Browser, Page } from 'playwright-core';
+import { closeBrowser, launchBrowser } from '../support/browser';
 
 const fixture = readFileSync(new URL('./fixtures/detail_page.html', import.meta.url), 'utf8');
 const bundle = fileURLToPath(new URL('../../../poster-ratings.js', import.meta.url));
 let browser: Browser;
 
-before(async () => { browser = await chromium.launch(); });
-after(async () => { await browser?.close(); });
+before(async () => { browser = await launchBrowser(); });
+after(async () => { await closeBrowser(browser); });
 
 test('a reattached detail header uses current preferences without another full event', async () => {
   const page = await browser.newPage();
