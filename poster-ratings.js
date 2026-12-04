@@ -141,6 +141,7 @@
     const reads = new Map;
     let mutations = Promise.resolve();
     const writes = new Map;
+    const unread = new Set;
     let reset = mutations;
     let generation = 0;
     function remember(key, entry) {
@@ -163,11 +164,15 @@
       if (pending)
         return pending;
       const version = generation;
-      const result = (writes.get(key) ?? reset).then(() => repository.read(key)).catch(() => null).then((entry) => {
+      const result = (writes.get(key) ?? reset).then(() => repository.read(key)).then((entry) => ({ entry, readable: true }), () => ({ entry: null, readable: false })).then(({ entry, readable }) => {
         if (version !== generation)
           return null;
         if (reads.get(key) !== result)
           return memory.get(key) ?? null;
+        if (readable)
+          unread.delete(key);
+        else
+          unread.add(key);
         if (entry)
           remember(key, entry);
         reads.delete(key);
@@ -182,6 +187,8 @@
       write(key, entry) {
         reads.delete(key);
         remember(key, entry);
+        if (unread.has(key))
+          return;
         enqueue(() => repository.write(key, entry));
         const settled = mutations;
         writes.set(key, settled);
@@ -195,6 +202,7 @@
         memory.clear();
         reads.clear();
         writes.clear();
+        unread.clear();
         const result = enqueue(() => repository.clear());
         reset = mutations;
         return result;
@@ -232,7 +240,7 @@
           const hostValue = latest?.lastCard?.[field];
           if (hostValue && (fillingMissing || hostValue !== prior?.lastCard?.[field]))
             return latest[field];
-          return scores[field] ?? hostValue ?? null;
+          return scores[field] ?? latest?.[field] ?? hostValue ?? null;
         };
         const scores = await source.fetch(media);
         const latest = cache.peek(key) ?? prior;
@@ -315,14 +323,20 @@
   }
 
   // src/infrastructure/cub/ratings_source.ts
-  function cubRatings(domain, apiKey, createRequest) {
+  var details = "append_to_response=content_ratings,release_dates,external_ids,keywords,alternative_titles,images";
+  function detailQuery(language) {
+    const tmdbLanguage = typeof language === "string" && /^[a-z]{2}(?:[-_][a-z]{2})?$/i.test(language) ? language : "en";
+    const imageLanguages = [tmdbLanguage.split(/[-_]/)[0], "en", "null"].filter((value, index, list) => list.indexOf(value) === index);
+    return details + "&include_image_language=" + imageLanguages.join(",") + "&language=" + tmdbLanguage;
+  }
+  function cubRatings(domain, apiKey, language, createRequest) {
     return {
       async fetch(media) {
         const host = domain();
         const key = apiKey();
         if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)+$/i.test(host) || !key)
           throw new Error("CUB unavailable");
-        const url = "https://tmdb." + host + "/3/" + media.type + "/" + media.id + "?api_key=" + encodeURIComponent(key);
+        const url = "https://tmdb." + host + "/3/" + media.type + "/" + media.id + "?api_key=" + encodeURIComponent(key) + "&" + detailQuery(language());
         const request = createRequest();
         return new Promise((resolve, reject) => {
           const fail = () => {
@@ -800,7 +814,7 @@
     if (window.lampaPosterRatingsLoaded)
       return;
     window.lampaPosterRatingsLoaded = true;
-    const source = cubRatings(() => host.Manifest?.cub_domain ?? "", () => host.TMDB?.key?.() ?? "", () => new host.Reguest);
+    const source = cubRatings(() => host.Manifest?.cub_domain ?? "", () => host.TMDB?.key?.() ?? "", () => host.Storage.field("tmdb_lang"), () => new host.Reguest);
     let factory;
     try {
       factory = window.indexedDB;

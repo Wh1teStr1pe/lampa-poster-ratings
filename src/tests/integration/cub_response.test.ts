@@ -1,13 +1,39 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cubRatings } from '../../infrastructure/cub/ratings_source';
+import type { MediaKey } from '../../domain/value_objects/ratings';
 
 function lookup(payload: unknown) {
-  const source = cubRatings(() => 'cub.example', () => 'test', () => ({
+  const source = cubRatings(() => 'cub.example', () => 'test', () => 'ru', () => ({
     native(_url, success) { success(payload); },
   }));
   return source.fetch({ type: 'movie', id: '42' });
 }
+
+function requestedUrl(language: unknown, media: MediaKey = { type: 'movie', id: '42' }) {
+  let url = '';
+  const source = cubRatings(() => 'cub.example', () => 'k y', () => language, () => ({
+    native(target, success) { url = target; success({ id: media.id }); },
+  }));
+  return source.fetch(media).then(() => url);
+}
+
+const details = 'append_to_response=content_ratings,release_dates,external_ids,keywords,alternative_titles,images';
+
+test('CUB is asked with the detail query that Lampa sends for the same title', async () => {
+  assert.equal(await requestedUrl('ru'),
+    'https://tmdb.cub.example/3/movie/42?api_key=k%20y&' + details + '&include_image_language=ru,en,null&language=ru');
+  assert.equal(await requestedUrl('pt-BR', { type: 'tv', id: '7' }),
+    'https://tmdb.cub.example/3/tv/7?api_key=k%20y&' + details + '&include_image_language=pt,en,null&language=pt-BR');
+  assert.equal(await requestedUrl('en'),
+    'https://tmdb.cub.example/3/movie/42?api_key=k%20y&' + details + '&include_image_language=en,null&language=en');
+});
+
+test('CUB falls back to English for a missing or malformed TMDB language', async () => {
+  for (const language of ['', null, 'ru&x=1', 42]) {
+    assert.match(await requestedUrl(language), /&include_image_language=en,null&language=en$/);
+  }
+});
 
 test('CUB rejects malformed or different IDs even if coercion would match the movie', async () => {
   for (const id of [[42], {}, null, false, 43, '042']) {
@@ -18,4 +44,8 @@ test('CUB rejects malformed or different IDs even if coercion would match the mo
 test('CUB accepts matching string and number IDs and distinguishes missing scores from failures', async () => {
   assert.deepEqual(await lookup({ id: 42, kp_rating: 8 }), { imdb: null, kp: '8.0' });
   assert.deepEqual(await lookup({ id: '42' }), { imdb: null, kp: null });
+});
+
+test('a plain TMDB response without rating fields is a lookup with no scores', async () => {
+  assert.deepEqual(await lookup({ id: 42, title: 'Plain TMDB', vote_average: 7.1 }), { imdb: null, kp: null });
 });

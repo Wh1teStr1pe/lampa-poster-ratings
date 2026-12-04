@@ -5,6 +5,9 @@ export function createRatingsCache(repository: RatingsRepository) {
   const reads = new Map<string, Promise<CacheEntry | null>>();
   let mutations: Promise<void> = Promise.resolve();
   const writes = new Map<string, Promise<void>>();
+  // Keys whose stored record could not be read. Their memory entries are not written back,
+  // so a fallback built without the stored record cannot replace it.
+  const unread = new Set<string>();
   let reset = mutations;
   let generation = 0;
 
@@ -28,9 +31,14 @@ export function createRatingsCache(repository: RatingsRepository) {
     const pending = reads.get(key);
     if (pending) return pending;
     const version = generation;
-    const result = (writes.get(key) ?? reset).then(() => repository.read(key)).catch(() => null).then(entry => {
+    const result = (writes.get(key) ?? reset).then(() => repository.read(key)).then(
+      entry => ({ entry, readable: true }),
+      () => ({ entry: null, readable: false }),
+    ).then(({ entry, readable }) => {
       if (version !== generation) return null;
       if (reads.get(key) !== result) return memory.get(key) ?? null;
+      if (readable) unread.delete(key);
+      else unread.add(key);
       if (entry) remember(key, entry);
       reads.delete(key);
       return entry;
@@ -45,6 +53,7 @@ export function createRatingsCache(repository: RatingsRepository) {
     write(key: string, entry: CacheEntry) {
       reads.delete(key);
       remember(key, entry);
+      if (unread.has(key)) return;
       // Background persistence is best effort; memory remains usable offline.
       enqueue(() => repository.write(key, entry));
       const settled = mutations;
@@ -56,6 +65,7 @@ export function createRatingsCache(repository: RatingsRepository) {
       memory.clear();
       reads.clear();
       writes.clear();
+      unread.clear();
       const result = enqueue(() => repository.clear());
       reset = mutations;
       return result;

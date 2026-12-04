@@ -15,7 +15,7 @@ test('two posters share a CUB request, the remaining poster receives its result,
   let reply!: (data: unknown) => void;
   let started!: () => void;
   const sending = new Promise<void>(resolve => { started = resolve; });
-  const source = cubRatings(() => 'cub.example', () => 'test', () => ({
+  const source = cubRatings(() => 'cub.example', () => 'test', () => 'ru', () => ({
     native(_url, success) { requests++; reply = success; started(); },
   }));
   const media = { id: '42', type: 'tv' } as const;
@@ -51,4 +51,22 @@ test('returning to a loaded poster can draw the cached scores synchronously', as
   assert.equal(service.peek(media).imdb, '7.8');
   await service.clear();
   assert.equal(service.peek(media).imdb, null);
+});
+
+test('a plain TMDB redirect from CUB keeps the stale scores that a poster already shows', async () => {
+  const entries = new Map<string, CacheEntry>([['movie:603', { imdb: '8.7', kp: '8.5', expires: 0 }]]);
+  const repository = {
+    async read(key: string) { return entries.get(key) ?? null; },
+    async write(key: string, entry: CacheEntry) { entries.set(key, entry); },
+    async clear() { entries.clear(); },
+  };
+  const source = cubRatings(() => 'cub.example', () => 'test', () => 'ru', () => ({
+    native(_url, success) { success({ id: 603, title: 'The Matrix', vote_average: 8.2 }); },
+  }));
+  const service = createPosterRatings(repository, source, () => 1000);
+  const shown = await new Promise<{ imdb: string | null; kp: string | null }>(resolve =>
+    service.refresh({ type: 'movie', id: '603' }, resolve));
+  assert.deepEqual([shown.imdb, shown.kp], ['8.7', '8.5']);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual([entries.get('movie:603')?.imdb, entries.get('movie:603')?.kp], ['8.7', '8.5']);
 });

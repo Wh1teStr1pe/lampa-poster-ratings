@@ -49,7 +49,8 @@ export function createPosterRatings(repository: RatingsRepository, source: Ratin
       function updated(field: keyof Ratings) {
         const hostValue = latest?.lastCard?.[field];
         if (hostValue && (fillingMissing || hostValue !== prior?.lastCard?.[field])) return latest![field];
-        return scores[field] ?? hostValue ?? null;
+        // An omitted score is unknown, so it never erases a value that is already known.
+        return scores[field] ?? latest?.[field] ?? hostValue ?? null;
       }
       entry = {
         ...(latest?.lastCard && { lastCard: latest.lastCard }),

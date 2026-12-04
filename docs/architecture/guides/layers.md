@@ -32,7 +32,7 @@ A DTO carries data across a specific boundary. Choose its owner by what would fo
 
 Each infrastructure adapter may use its own modules, application ports and domain values. Register a new technology adapter explicitly in the import configuration. The shared DTO directory is reserved for use cases; presentation obtains a use case's public result type from that use case.
 
-The ratings use case decides when to refresh. The cache coordinates memory, persistent reads and ordered mutations. Shared requests own concurrency, subscriptions and cancellation. Background writes are best effort, while an explicit cache reset reports persistent storage failures to settings.
+The ratings use case decides when to refresh. The cache coordinates memory, persistent reads and ordered mutations. When a persistent read fails, the cache keeps that title in memory only for the session, so a fallback entry cannot overwrite the unread record. Shared requests own concurrency, subscriptions and cancellation. Background writes are best effort, while an explicit cache reset reports persistent storage failures to settings.
 
 The application owns its ports. A use case takes a ratings source and a ratings repository as explicit parameters. Tests can supply in-memory implementations of the same contracts. The repository is keyed by media type and TMDB ID. An empty successful result and a network failure have different retry behavior; the source contract must distinguish them.
 

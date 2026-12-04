@@ -207,7 +207,7 @@ test('unsubscribing one registration leaves another registration of the same cal
   assert.equal(delivered, 1);
 });
 
-test('an expired CUB value falls back to the host score when CUB withdraws it', async () => {
+test('an expired CUB value is kept when a refresh omits it', async () => {
   let time = 0;
   let scores: Ratings = { imdb: '8.5', kp: '7.5' };
   const service = createPosterRatings({
@@ -219,7 +219,7 @@ test('an expired CUB value falls back to the host score when CUB withdraws it', 
   time += 7 * oneDay;
   scores = { imdb: null, kp: '7.7' };
   const refreshed = await refresh(service);
-  assert.equal(refreshed.imdb, '8.0');
+  assert.equal(refreshed.imdb, '8.5');
   assert.equal(refreshed.kp, '7.7');
 });
 
@@ -258,4 +258,39 @@ test('a view can cancel a queued title during delivery before that title calls C
   await new Promise(resolve => setImmediate(resolve));
   for (const reply of replies.values()) reply({ imdb: '8.2', kp: null });
   assert.deepEqual(started, ['1', '2']);
+});
+
+test('a refresh without scores keeps the scores that are already known', async () => {
+  let stored: CacheEntry | null = { imdb: '8.1', kp: '7.9', expires: 0 };
+  const service = createPosterRatings({
+    async read() { return stored; },
+    async write(_key, entry) { stored = entry; },
+    async clear() {},
+  }, { async fetch() { return { imdb: null, kp: null }; } }, () => 1000);
+  const shown = await refresh(service);
+  assert.deepEqual([shown.imdb, shown.kp], ['8.1', '7.9']);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual([stored?.imdb, stored?.kp], ['8.1', '7.9']);
+});
+
+test('a refresh with one score keeps the other known score', async () => {
+  const service = createPosterRatings({
+    async read() { return { imdb: '8.1', kp: '7.9', expires: 0 }; },
+    async write() {},
+    async clear() {},
+  }, { async fetch() { return { imdb: '8.3', kp: null }; } }, () => 1000);
+  const shown = await refresh(service);
+  assert.deepEqual([shown.imdb, shown.kp], ['8.3', '7.9']);
+});
+
+test('a failed refresh after an unreadable store does not overwrite the stored record', async () => {
+  const writes: CacheEntry[] = [];
+  const service = createPosterRatings({
+    async read() { throw new Error('storage stalled'); },
+    async write(_key, entry) { writes.push(entry); },
+    async clear() {},
+  }, { async fetch() { throw new Error('offline'); } }, () => 1000);
+  await refresh(service);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(writes, []);
 });

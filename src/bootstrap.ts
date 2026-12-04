@@ -22,7 +22,12 @@ declare global {
 function bootstrap(host: Host) {
   if (window.lampaPosterRatingsLoaded) return;
   window.lampaPosterRatingsLoaded = true;
-  const source = cubRatings(() => host.Manifest?.cub_domain ?? '', () => host.TMDB?.key?.() ?? '', () => new host.Reguest());
+  const source = cubRatings(
+    () => host.Manifest?.cub_domain ?? '',
+    () => host.TMDB?.key?.() ?? '',
+    () => host.Storage.field('tmdb_lang'),
+    () => new host.Reguest(),
+  );
   let factory: IDBFactory | undefined;
   try { factory = window.indexedDB; } catch { /* Browser storage can be disabled. */ }
   const lookup = createPosterRatings(indexedDbRatings(factory), source, Date.now);
