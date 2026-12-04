@@ -65,3 +65,49 @@ test('a snapshot does not change when the title changes later', () => {
   title.failLookup(2000, policy);
   assert.equal(before.retry, null);
 });
+
+test('a card after an empty lookup keeps the lookup freshness instead of reseeding', () => {
+  const title = RatedTitle.unseen(key);
+  title.completeLookup(scores(), title.beginLookup(), 0, policy);
+  title.observeCard(scores(8.1), 100, policy);
+  assert.equal(title.snapshot().freshness.expiresAt, day);
+});
+
+test('a card after a stored record that was never fresh does not reseed it', () => {
+  const title = titleFrom(key, { imdb: '8.1', kp: null, expires: 0 });
+  title.observeCard(scores(8.2), 100, policy);
+  assert.equal(title.snapshot().freshness.expiresAt, 0);
+});
+
+test('a second card keeps a partial title partial and due', () => {
+  const title = RatedTitle.unseen(key);
+  title.observeCard(scores(8.1), 100, policy);
+  title.observeCard(scores(8.2), 200, policy);
+  assert.equal(title.snapshot().partialCard, true);
+  assert.equal(title.lookupVerdict(300), 'due');
+});
+
+test('the last card observation keeps a source the next card lacks', () => {
+  const title = RatedTitle.unseen(key);
+  title.observeCard(scores(8.1), 100, policy);
+  title.observeCard(scores(null, 7.5), 200, policy);
+  assert.deepEqual(flatten(title).lastCard, { imdb: '8.1', kp: '7.5' });
+});
+
+test('a fresh title does not satisfy a card that shows a new score', () => {
+  const title = titleFrom(key, { imdb: '8.1', kp: '7.0', expires: 5000, lastCard: { imdb: '8.1', kp: null } });
+  assert.equal(title.satisfies(scores(8.2), both, 100), false);
+  assert.equal(title.satisfies(scores(8.1), both, 100), true);
+});
+
+test('a lookup over a fresh, complete title takes the lookup score', () => {
+  const title = titleFrom(key, { imdb: '8.4', kp: '7.0', expires: 5000, lastCard: { imdb: '8.1', kp: null } });
+  title.completeLookup(scores(9.0, 7.0), title.beginLookup(), 10, policy);
+  assert.equal(title.ratings.imdb, '9.0');
+});
+
+test('a remembered card score survives an empty lookup on a title without stored scores', () => {
+  const title = titleFrom(key, { imdb: null, kp: null, expires: 0, lastCard: { imdb: '8.1', kp: null } });
+  title.completeLookup(scores(), title.beginLookup(), 10, policy);
+  assert.equal(title.ratings.imdb, '8.1');
+});

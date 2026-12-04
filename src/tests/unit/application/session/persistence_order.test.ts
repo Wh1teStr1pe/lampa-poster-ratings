@@ -33,3 +33,47 @@ test('a reset runs after earlier writes, later reads wait for it, and a failure 
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(events, ['write a', 'reset', 'read a']);
 });
+
+test('two writes of one title run one after another', async () => {
+  const order = createPersistenceOrder();
+  const events: string[] = [];
+  const first = gate();
+  void order.write('a', async () => { events.push('1 start'); await first.opened; events.push('1 end'); });
+  void order.write('a', async () => { events.push('2 start'); });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(events, ['1 start']);
+  first.open();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(events, ['1 start', '1 end', '2 start']);
+});
+
+test('a read after a reset waits for the reset even while a write of that title is pending', async () => {
+  const order = createPersistenceOrder();
+  const write = gate();
+  const reset = gate();
+  const events: string[] = [];
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+  void order.write('a', async () => { await write.opened; events.push('write'); });
+  void order.reset(async () => { await reset.opened; events.push('reset'); });
+  void order.readable('a').then(() => events.push('read'));
+  write.open(); await tick(); await tick();
+  assert.deepEqual(events, ['write']);
+  reset.open(); await tick(); await tick();
+  assert.deepEqual(events, ['write', 'reset', 'read']);
+});
+
+test('a finished write does not hide a newer pending write of the same title', async () => {
+  const order = createPersistenceOrder();
+  const first = gate();
+  const second = gate();
+  const events: string[] = [];
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+  void order.write('a', async () => { await first.opened; events.push('w1'); });
+  void order.write('a', async () => { await second.opened; events.push('w2'); });
+  first.open(); await tick(); await tick();
+  void order.readable('a').then(() => events.push('read'));
+  await tick(); await tick();
+  assert.deepEqual(events, ['w1']);
+  second.open(); await tick(); await tick();
+  assert.deepEqual(events, ['w1', 'w2', 'read']);
+});

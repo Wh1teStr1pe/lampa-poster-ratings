@@ -45,3 +45,17 @@ test('a cancelled listener is not served, a failing job serves nobody, and a res
   await tick();
   assert.deepEqual(received, ['kept 7.0']);
 });
+
+test('a cancelled running lookup is still shared with a later subscriber of the same title', async () => {
+  const queue = createRefreshQueue<string>(createCacheEpoch());
+  const started: string[] = [];
+  const received: string[] = [];
+  let reply!: (value: string) => void;
+  const cancel = queue.subscribe(key('1'), () => {}, () => { started.push('a'); return new Promise<string>(resolve => { reply = resolve; }); });
+  cancel();
+  queue.subscribe(key('1'), value => received.push(value), () => { started.push('b'); return Promise.resolve('b'); });
+  assert.deepEqual(started, ['a']);
+  reply('A');
+  await tick();
+  assert.deepEqual(received, ['A']);
+});

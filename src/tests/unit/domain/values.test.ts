@@ -41,3 +41,12 @@ test('a lookup is complete relative to the sources its provider supplies', () =>
   assert.equal(lookupFreshness(imdbOnly, scores(8), 0).expiresAt, imdbOnly.completeLookupMs);
   assert.equal(lookupFreshness(defaultRatingsPolicy, scores(8), 0).expiresAt, defaultRatingsPolicy.incompleteLookupMs);
 });
+
+test('scientific and hexadecimal notations are not scores', () => {
+  assert.equal(parseScore('1e1'), null);
+  assert.equal(parseScore('0x5'), null);
+});
+
+test('an explicit TMDB ID of zero does not fall back to the catalog ID', () => {
+  assert.equal(resolveMediaKey({ type: 'movie', tmdbId: 0, catalogId: 99, catalog: null }, tmdbCatalogs), null);
+});

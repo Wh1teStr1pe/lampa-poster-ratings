@@ -246,3 +246,75 @@ test('a visible view waits exactly the visibility delay before looking the title
   assert.equal(calls, 1);
   assert.equal(visibilityDelayMs, 300);
 });
+
+const gate = () => { let open!: () => void; const opened = new Promise<void>(resolve => { open = resolve; }); return { open, opened }; };
+
+test('a view with every source disabled makes no lookup', async () => {
+  const timers = manualScheduler();
+  let calls = 0;
+  const core = createCore(entryRepository(), { async fetch() { calls++; return { imdb: '8', kp: '7' }; } }, () => 0, timers.scheduler);
+  await present(core.service, timers, card('movie', 5, null, null), { imdb: false, kp: false, enrich: true });
+  assert.equal(calls, 0);
+});
+
+test('a view that is no longer current is not drawn into', async () => {
+  const timers = manualScheduler();
+  const shown: DisplayedRatings[] = [];
+  const core = createCore(entryRepository(), { async fetch() { return { imdb: '8', kp: '7' }; } }, () => 0, timers.scheduler);
+  let current = true;
+  core.service.prepare(card('movie', 5, 7, null), { imdb: true, kp: true, enrich: false })
+    .start({ show: ratings => shown.push(ratings), isCurrent: () => current });
+  current = false;
+  await settle();
+  timers.runDue();
+  await settle();
+  assert.equal(shown.length, 1);
+});
+
+test('a disabled source is not drawn after a stored read', async () => {
+  const timers = manualScheduler();
+  const core = createCore(entryRepository({ read: () => ({ imdb: '7.0', kp: '9.0', expires: 0 }) }),
+    { async fetch() { throw new Error('offline'); } }, () => 10, timers.scheduler);
+  const { shown } = await present(core.service, timers, card('movie', 1, null, null), { imdb: true, kp: false, enrich: false });
+  assert.ok(shown.length >= 1);
+  assert.deepEqual(shown.filter(ratings => ratings.kp !== null), []);
+});
+
+test('a new card score on a fresh title is observed and persisted', async () => {
+  const timers = manualScheduler();
+  const storage = memoryRepository({ 'movie:42': { imdb: '8.1', kp: '7.0', expires: 5000, lastCard: { imdb: '8.1', kp: null } } });
+  const core = createCore(storage.repository, { async fetch() { throw new Error('offline'); } }, () => 0, timers.scheduler);
+  const preferences = { imdb: true, kp: true, enrich: false };
+  await present(core.service, timers, card('movie', 42, '8.1', null), preferences);
+  await present(core.service, timers, card('movie', 42, '8.2', null), preferences);
+  assert.equal(storage.entries.get('movie:42')?.imdb, '8.2');
+});
+
+test('a view started before a reset makes no lookup after it', async () => {
+  const timers = manualScheduler();
+  let calls = 0;
+  const core = createCore(entryRepository(), { async fetch() { calls++; return { imdb: '8', kp: '7' }; } }, () => 0, timers.scheduler);
+  core.service.prepare(card('movie', 1, null, null), { imdb: true, kp: true, enrich: true }).start({ show: () => {}, isCurrent: () => true });
+  await settle();
+  await core.service.clear();
+  timers.runDue();
+  await settle();
+  assert.equal(calls, 0);
+});
+
+test('a view disposed while its stored read is pending makes no lookup', async () => {
+  const timers = manualScheduler();
+  let calls = 0;
+  const read = gate();
+  const core = createCore(entryRepository({ read: async () => { await read.opened; return null; } }),
+    { async fetch() { calls++; return { imdb: '8', kp: '7' }; } }, () => 0, timers.scheduler);
+  const tracking = core.service.prepare(card('movie', 1, null, null), { imdb: true, kp: true, enrich: true })
+    .start({ show: () => {}, isCurrent: () => true });
+  await settle(1);
+  timers.runDue();
+  await settle(1);
+  tracking.dispose();
+  read.open();
+  await settle();
+  assert.equal(calls, 0);
+});

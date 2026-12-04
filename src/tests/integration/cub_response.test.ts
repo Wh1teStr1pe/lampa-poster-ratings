@@ -69,3 +69,46 @@ test('CUB accepts matching string and number IDs and distinguishes missing score
 test('a plain TMDB response without rating fields is a lookup with no scores', async () => {
   assert.deepEqual(await lookup({ id: 42, title: 'Plain TMDB', vote_average: 7.1 }), { imdb: null, kp: null });
 });
+
+const film: MediaKey = { type: 'movie', id: '42' };
+const answering = (url: (target: string) => void = () => {}) => () => ({ native(target: string, success: (data: unknown) => void) { url(target); success({ id: 42 }); } });
+
+test('an empty API key and malformed hosts are not configured', async () => {
+  await assert.rejects(cubRatingsOf(() => 'cub.example', () => '', () => 'ru', answering()).fetch(film), { kind: 'not_configured' });
+  for (const host of ['cub', 'a..b', '-x.y', 'x.y.']) {
+    await assert.rejects(cubRatingsOf(() => host, () => 'k', () => 'ru', answering()).fetch(film), { kind: 'not_configured' });
+  }
+});
+
+test('an underscore language variant is kept', async () => {
+  let url = '';
+  await cubRatingsOf(() => 'cub.example', () => 'k', () => 'pt_BR', answering(target => { url = target; })).fetch(film);
+  assert.match(url, /&language=pt_BR$/);
+});
+
+// Shortens the adapter's deadlines so the test does not wait six seconds.
+async function withShortTimers(run: (wait: (ms: number) => Promise<void>) => Promise<void>) {
+  const real = globalThis.setTimeout;
+  const wait = (ms: number) => new Promise<void>(resolve => real(resolve, ms));
+  (globalThis as { setTimeout: unknown }).setTimeout = ((fn: () => void, ms: number) => real(fn, Math.min(ms, 20))) as typeof setTimeout;
+  try { await run(wait); } finally { globalThis.setTimeout = real; }
+}
+
+test('the CUB deadline frees the caller with a typed timeout and cleans up the host request', async () => {
+  const calls: string[] = [];
+  const source = cubRatingsOf(() => 'cub.example', () => 'k', () => 'ru',
+    () => ({ native() {}, timeout(ms) { calls.push('timeout ' + ms); }, clear() { calls.push('clear'); } }));
+  await withShortTimers(async wait => {
+    await assert.rejects(source.fetch(film), { kind: 'timeout' });
+    await wait(10);
+  });
+  assert.deepEqual(calls, ['timeout 5000', 'clear']);
+});
+
+test('a finished CUB request is not cleaned up by a late deadline', async () => {
+  const cleared: string[] = [];
+  const source = cubRatingsOf(() => 'cub.example', () => 'k', () => 'ru',
+    () => ({ native(_url, success) { success({ id: 42 }); }, clear() { cleared.push('clear'); } }));
+  await withShortTimers(async wait => { await source.fetch(film); await wait(60); });
+  assert.deepEqual(cleared, []);
+});

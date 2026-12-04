@@ -5,6 +5,7 @@ import type { RatedTitleRepository } from '../../application/ports/repositories/
 import type { MediaKey } from '../../domain/value_objects/media_key';
 import { indexedDbTitleRepository } from '../../infrastructure/repositories/indexeddb/indexeddb_title_repository';
 import { flatten, titleFrom, type FlatEntry } from '../support/builders';
+import { RatedTitle } from '../../domain/entities/rated_title';
 
 function key(id: string): MediaKey {
   const [type, value] = id.split(':');
@@ -159,4 +160,47 @@ test('an undecodable record is absent', async () => {
   });
   db.close();
   assert.deepEqual(await indexedDbTitleRepository(factory).find({ type: 'movie', id: '5' }), { status: 'absent' });
+});
+
+const film: MediaKey = { type: 'movie', id: '42' };
+const committed = (tx: IDBTransaction) => new Promise<void>((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onabort = () => reject(tx.error); });
+
+test('a fresh install creates the v1 expires index on the expires field', async () => {
+  const factory = new IDBFactory();
+  await indexedDbTitleRepository(factory).save(titleFrom(film, { imdb: '8.0', kp: null, expires: 5 }));
+  const db = await openVersionOne(factory);
+  try {
+    const store = db.transaction('ratings').objectStore('ratings');
+    assert.deepEqual([...store.indexNames], ['expires']);
+    assert.equal(store.index('expires').keyPath, 'expires');
+  } finally { db.close(); }
+});
+
+test('a stored score outside the range is unknown and a non-finite expiry is no record', async () => {
+  const factory = new IDBFactory();
+  const repository = indexedDbTitleRepository(factory);
+  await repository.save(RatedTitle.unseen(film));
+  const db = await openVersionOne(factory);
+  const tx = db.transaction('ratings', 'readwrite');
+  tx.objectStore('ratings').put({ imdb: 'abc', kp: '11.0', expires: 5 }, 'movie:42');
+  tx.objectStore('ratings').put({ imdb: '8.0', kp: null, expires: NaN }, 'tv:42');
+  await committed(tx);
+  db.close();
+  const found = await repository.find(film);
+  assert.equal(found.status, 'found');
+  if (found.status === 'found') assert.deepEqual([found.title.ratings.imdb, found.title.ratings.kp], [null, null]);
+  assert.deepEqual(await repository.find({ type: 'tv', id: '42' }), { status: 'absent' });
+});
+
+test('evicting unindexed rows never deletes the title being written', async () => {
+  const factory = new IDBFactory();
+  const repository = indexedDbTitleRepository(factory);
+  await repository.save(RatedTitle.unseen({ type: 'tv', id: '1' }));
+  const db = await openVersionOne(factory);
+  const tx = db.transaction('ratings', 'readwrite');
+  for (let i = 0; i < 10000; i++) tx.objectStore('ratings').put({ imdb: null }, 'zzz:' + i);
+  await committed(tx);
+  db.close();
+  await repository.save(titleFrom(film, { imdb: '8.0', kp: null, expires: 1000 }));
+  assert.equal((await repository.find(film)).status, 'found');
 });

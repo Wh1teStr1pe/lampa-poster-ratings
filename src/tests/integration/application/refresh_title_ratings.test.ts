@@ -338,3 +338,87 @@ test('a title held by a visible view survives memory pressure', async () => {
   core.titles.save(RatedTitle.unseen({ type: 'tv', id: '999999' }));
   assert.equal(core.titles.peek(media), undefined);
 });
+
+const gate = () => { let open!: () => void; const opened = new Promise<void>(resolve => { open = resolve; }); return { open, opened }; };
+
+test('a view that leaves while the stored record is being read causes no CUB request', async () => {
+  const read = gate();
+  let calls = 0;
+  const core = createCore(entryRepository({ read: async () => { await read.opened; return null; } }),
+    { async fetch() { calls++; return { imdb: '8.0', kp: '7.0' }; } }, () => 1000);
+  const cancel = core.refresh(media, () => {});
+  await settle(1);
+  cancel();
+  read.open();
+  await settle();
+  assert.equal(calls, 0);
+});
+
+test('simultaneous loads of one title read storage once', async () => {
+  let reads = 0;
+  const read = gate();
+  const core = createCore(entryRepository({ read: async () => { reads++; await read.opened; return null; } }), { async fetch() { return {}; } }, () => 0);
+  const first = core.store.load(media);
+  const second = core.store.load(media);
+  read.open();
+  await Promise.all([first, second]);
+  assert.equal(reads, 1);
+});
+
+test('a read after a reset waits for the reset and a pending write cannot outlive it', async () => {
+  const write = gate();
+  const clearing = gate();
+  const entries = new Map<string, FlatEntry>([['movie:1', { imdb: '8.6', kp: null, expires: 1 }]]);
+  const core = createCore(entryRepository({
+    read: key => entries.get(key) ?? null,
+    write: async (key, entry) => { await write.opened; entries.set(key, entry); },
+    clear: async () => { await clearing.opened; entries.clear(); },
+  }), { async fetch() { return {}; } }, () => 0);
+  core.store.save(RatedTitle.unseen({ type: 'movie', id: '2' }));
+  const cleared = core.clear();
+  const loaded = core.store.load(media);
+  await settle(1);
+  write.open();
+  clearing.open();
+  await cleared;
+  assert.equal((await loaded)?.ratings.imdb ?? null, null);
+  assert.deepEqual([...entries.keys()], []);
+});
+
+test('an observation in flight during a reset seeds nothing afterwards', async () => {
+  const read = gate();
+  let writes = 0;
+  const core = createCore(entryRepository({ read: async () => { await read.opened; return null; }, write: () => { writes++; } }),
+    { async fetch() { return {}; } }, () => 0);
+  const observed = core.observe(media, scores(8));
+  await settle(1);
+  const cleared = core.clear();
+  read.open();
+  await cleared;
+  await observed;
+  await settle();
+  assert.equal(writes, 0);
+  assert.equal(core.titles.peek(media), undefined);
+});
+
+test('a stored read in flight during a reset does not put the old record into memory', async () => {
+  const read = gate();
+  const core = createCore(entryRepository({ read: async () => { await read.opened; return { imdb: '8.6', kp: null, expires: 1 }; } }),
+    { async fetch() { return {}; } }, () => 0);
+  const loading = core.store.load(media);
+  await settle(1);
+  await core.clear();
+  read.open();
+  await loading;
+  await settle();
+  assert.equal(core.titles.peek(media), undefined);
+});
+
+test('a provider that supplies only IMDb makes an IMDb-only lookup complete for a week', async () => {
+  const stored: { entry: FlatEntry | null } = { entry: null };
+  const core = createCore(entryRepository({ read: () => stored.entry, write: (_key, entry) => { stored.entry = entry; } }),
+    { provides: ['imdb'], fetch: async () => scores('8.0') }, () => 0);
+  await core.refreshed(media);
+  await settle();
+  assert.equal(stored.entry?.expires, 7 * oneDay);
+});
