@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { IDBFactory } from 'fake-indexeddb';
 import { RatingsStorageError, type RatedTitleRepository } from '../../application/ports/repositories/title_repository';
 import type { MediaKey } from '../../domain/value_objects/media_key';
+import { defaultRatingsPolicy } from '../../domain/value_objects/ratings_policy';
 import { indexedDbTitleRepository } from '../../infrastructure/repositories/indexeddb/indexeddb_title_repository';
 import { flatten, titleFrom, type FlatEntry } from '../support/builders';
 import { entryRepository, memoryRepository } from '../support/entry_repository';
@@ -45,6 +46,16 @@ for (const [name, { working: create, failing }] of Object.entries(implementation
     assert.deepEqual(replaced.status === 'found' && flatten(replaced.title), { imdb: '8.3', kp: '7.0', expires: 3000 });
     await repository.clear();
     assert.deepEqual(await repository.find(film), { status: 'absent' });
+  });
+
+  test(name + ' stores the title as it was when save was called', async () => {
+    const repository = create();
+    const title = titleFrom(film, { imdb: '8.1', kp: null, expires: 1000 });
+    const saving = repository.save(title);
+    title.failLookup(2000, defaultRatingsPolicy);
+    await saving;
+    const found = await repository.find(film);
+    assert.deepEqual(found.status === 'found' && flatten(found.title), { imdb: '8.1', kp: null, expires: 1000 });
   });
 
   test(name + ' reports a failed read as unavailable and rejects failed writes and resets', async () => {

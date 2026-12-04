@@ -926,8 +926,9 @@
       },
       async save(title) {
         const key = storageKey(title.key);
+        const record = encodeTitle(title.snapshot());
         await transact("readwrite", (store) => {
-          const put = store.put(encodeTitle(title.snapshot()), key);
+          const put = store.put(record, key);
           evictExcess(store, key);
           return put;
         });
