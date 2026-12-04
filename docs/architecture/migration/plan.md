@@ -1,6 +1,6 @@
 # Changing architecture and persisted formats
 
-The current implementation already has a display boundary, isolated adapters and IndexedDB v1. Use the [module map](module-map.md) when moving existing behavior.
+The current implementation has a public contract, a rated-title entity, isolated adapters and IndexedDB v1. Use the [module map](module-map.md) when moving existing behavior.
 
 1. Identify the affected consumer, import boundary and compatibility surface. For a new architectural boundary, record the decision and update the graph rule.
 2. Capture the original behavior through its public entry. For stored data, seed the old store, key and record independently of the current writer. For UI behavior, use a representative Lampa or Cardify fixture.

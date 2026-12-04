@@ -1,15 +1,17 @@
 # Testing
 
-Use TDD. Reproduce the observed error at the narrowest entry point that still exercises the failing contract. Observe the failure, implement the fix and run the full suite after rebuilding the distributed script.
+Use TDD. Reproduce a defect at the narrowest entry point that still exercises the failing contract, watch the test fail for the intended reason, then fix it. Rebuild the bundle and run every suite before committing.
 
-| Boundary | Evidence |
-|---|---|
-| Host card to input DTO; input to displayed scores | [Card mapping](../../../src/tests/unit/read_card.test.ts) and [display policy](../../../src/tests/unit/display_poster_ratings.test.ts) |
-| Lookup expiry, retry and reset | [Use-case tests](../../../src/tests/unit/refresh_ratings.test.ts) with controlled time and ports |
-| Request sharing and later reads | [Lookup integration](../../../src/tests/integration/poster_ratings.test.ts) |
-| Remote payload and stored format | [CUB response](../../../src/tests/integration/cub_response.test.ts) and [IndexedDB](../../../src/tests/integration/indexeddb.test.ts). The latter builds an old database independently of the production codec. |
-| DOM ownership and native fallback | [Poster tests](../../../src/tests/integration/badge.test.ts), [detail tests](../../../src/tests/integration/detail_ratings.test.ts) |
-| Distributed browser script | [Chromium tests](../../../src/tests/integration/detail_layout.test.ts) load the shipped bundle on an offline host fixture. They check both themes, reactions, recycled views and reset failure. |
-| Imports and adapter isolation | [Import fixtures](../../../src/tests/integration/import_boundaries.test.ts) run dependency-cruiser against allowed and rejected examples. |
+| Level | Covers | Where |
+|---|---|---|
+| Domain unit | Value invariants, the merge and lifetime rules, catalog identity, every `RatedTitle` transition | `src/tests/unit/domain/` |
+| Application unit | Use cases with fake ports, a manual scheduler and a controlled clock: freshness, retries, reset during work, request sharing, view tracking | `src/tests/unit/application/` |
+| Presentation unit | Lampa card mapping | `src/tests/unit/presentation/` |
+| Contract | The same repository scenarios against IndexedDB and the test fake | `src/tests/integration/title_repository_contract.test.ts` |
+| Integration | Use cases with the real CUB adapter, the CUB decoder, the IndexedDB adapter against an independently created v1 database, presenters with views on a DOM | `src/tests/integration/` |
+| Browser | The shipped bundle in Chromium on offline Lampa and Cardify fixtures | `host_lifecycle.test.ts`, `detail_layout.test.ts` |
+| Architecture | Import rules against real dependency-cruiser, port width and module length | `import_boundaries.test.ts`, `architecture_metrics.test.ts` |
 
-For full host acceptance, install the exact bundle on Lampa, visit at least two catalog sections, scroll away and back, then open the same title in details. Try both themes, both single-source preferences and a card with no scores. Activate a reaction in each theme, navigate away during the 300 ms delay and inspect request counts for repeated keys. The Chromium detail fixtures exercise inline scores with enrichment disabled. Record the Lampa version, theme, WebView and cold or warm cache before reporting performance. Browser fixture tests do not establish on-device frame times.
+Shared fakes live in `src/tests/support/`. [`core.ts`](../../../src/tests/support/core.ts) wires the application the way bootstrap does, so a test exercises the real collaboration with controlled ports.
+
+For full host acceptance, install the exact bundle on Lampa, visit at least two catalog sections, scroll away and back, then open the same title in details. Try both themes, both single-source preferences and a card without scores. Navigate away during the 300 ms delay and inspect request counts for repeated keys. Record the Lampa version, theme, WebView and cache state before reporting performance; browser fixtures do not establish on-device frame times.

@@ -8,11 +8,23 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the a
 - Use `bun run typecheck` to check core, browser and test types, Bun for tests and browser builds, and a single IIFE file named `poster-ratings.js` for distribution.
 - Use Lampa's DOM and settings API for presentation and IndexedDB for persistent ratings.
 - Record changes to architectural boundaries in an ADR and update the relevant guide, import rules and tests.
-- Presentation may depend on its own layer and registered use-case contracts. Send scalar input DTOs and render response DTOs. Domain operations belong behind use cases.
+- Presentation may depend on its own layer and `application/contracts/` only. Domain rules belong in the domain; scenarios belong in use cases.
 - Read the [layer guide](docs/architecture/guides/layers.md) before placing new code. Wire dependencies explicitly in `src/bootstrap.ts`.
 - Follow the [type ownership rules](docs/architecture/guides/layers.md#ownership) for use-case DTOs, port contracts, external payloads and versioned storage schemas.
 - Run the [architecture check](docs/architecture/guides/checks.md) when changing imports or boundaries. Use Conventional Commits.
 - Include an [architecture audit](docs/architecture/guides/checks.md#architecture-audit) in every code review, including follow-up reviews after fixes. Report its findings alongside the behavioral test results.
+
+## Review checklist
+
+1. One reason to change: the change serves one actor.
+2. Dependencies point inward and the import check passes.
+3. A port carries no technology: no `IDB*`, `XMLHttpRequest` or `Lampa` types in its signature.
+4. Titles are addressed by `MediaKey`, not by a string.
+5. A port has at most seven members and every implementation passes its contract test.
+6. A failure crossing a port is typed and has a `code()`.
+7. A recovered failure is reported once, where it is handled.
+
+Do not name modules `common`, `helpers` or `utils`, raise an architecture threshold, call `Date.now()` or timers in domain or application code, or write a rated title anywhere but the title store.
 
 ## Test-driven development
 

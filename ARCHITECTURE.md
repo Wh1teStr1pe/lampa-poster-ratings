@@ -1,62 +1,68 @@
 # Lampa Poster Ratings architecture
 
-The plugin reads ratings for films and series. The Lampa adapter observes cards, sends scalar input and preferences to the display use case, and renders its response. The lookup use case operates on a ratings source, a repository and an injected clock. Bootstrap connects CUB and IndexedDB to those ports and installs the presentation adapter. The distributed artifact is a single browser script.
+The plugin shows IMDb and Kinopoisk ratings on Lampa posters and detail pages. It follows Clean Architecture with tactical DDD: dependencies point inward, the domain models what the plugin knows about a title, and technologies sit behind application-owned ports. The distributed artifact is one browser script built from `src/bootstrap.ts`.
 
 | Question | Reference |
 |---|---|
-| Where does a new file, DTO, schema or invariant belong? | [Layers and type ownership](docs/architecture/guides/layers.md) |
-| Which imports does the hook permit? | [Executable rules](.dependency-cruiser.cjs) and [checks](docs/architecture/guides/checks.md) |
-| Why does presentation receive a use-case response? | [Decision 0001](docs/adr/0001-presentation-use-case-boundary.md) |
-| How do changes get verified? | [Development instructions](AGENTS.md) and [tests and review](docs/architecture/guides/checks.md) |
+| Where does a new file, DTO, port or rule belong? | [Layers and placement](docs/architecture/guides/layers.md) |
+| What is a rated title, and which rules does it enforce? | [Domain model](docs/architecture/guides/domain.md) |
+| Which imports are allowed? | [Executable rules](.dependency-cruiser.cjs) and [checks](docs/architecture/guides/checks.md) |
+| How does this map to the reference project architecture proposal? | [Canon map](docs/architecture/canon-map.md) |
+| Why is it built this way? | [Decision log](docs/adr/README.md) |
+| How are changes verified? | [Development rules](AGENTS.md) and [testing](docs/architecture/guides/testing.md) |
 
-## Source tree and dependencies
+## Layers
+
+```text
+presentation   ─► application/contracts ◄─ application/facade ─► use_cases ─► session ─► ports ─► domain
+infrastructure ─► application/ports ─► domain
+domain:           entities ─► services ─► value_objects
+bootstrap      ─► every production layer
+```
 
 ```text
 src/
-  bootstrap.ts                            manual dependency injection
-  presentation/lampa/                     Lampa host events, views and settings
-  application/use_cases/                  display contract and lookup workflows
-  application/ports/                      source and repository interfaces
-  domain/value_objects/                   media identity and score invariants
-  infrastructure/cub/                     CUB requests and payload validation
-  infrastructure/repositories/indexeddb/
-    schema/                               versioned storage layout and codecs
-  tests/{unit,integration}/                policy, adapter and browser checks
+  bootstrap.ts                            composition root: builds the object graph, installs the UI
+  domain/
+    value_objects/                        Score, MediaKey, Ratings, SourceSelection, lifetime, RatingsPolicy
+    services/                             ratings merge, lifetime policy, catalog identity
+    entities/                             RatedTitle: one title's ratings and their state transitions
+  application/
+    contracts/                            the public, import-free contract that presentation uses
+    facade/                               implements the contract on top of the use cases
+    mappers/                              contract shapes to and from domain values
+    dto/                                  PosterQuery, shared by several use cases
+    use_cases/                            show, observe, refresh, clear and track
+    session/                              title store, refresh queue and cache epoch
+    ports/                                RatingsSource, RatedTitleRepository, Clock, Scheduler, Diagnostics
+  infrastructure/
+    cub/                                  CUB requests and payload decoding
+    repositories/indexeddb/               IndexedDB repository and its versioned schema
+    system/                               clock, scheduler and diagnostics of the browser
+  presentation/lampa/
+    host/                                 Lampa globals, events, card payloads and visibility
+    presenters/                           view models for posters and detail rows
+    views/                                DOM drawing and styles
+    settings/                             the plugin's settings screen
+    controllers/                          binds visible cards to the ratings service
+  tests/{unit,integration,support}/       executable specifications and shared fakes
 ```
 
-Presentation imports the public display contract. Application implementations depend on domain values and application-owned ports; CUB and IndexedDB implement those ports. Domain has no outward dependencies. Only bootstrap knows all the concrete collaborators. The [layer guide](docs/architecture/guides/layers.md) and [executable graph](.dependency-cruiser.cjs) specify the allowed edges.
+Presentation sees only `application/contracts`. Use cases depend on the domain and on ports, never on a technology. Each adapter implements one port and cannot import another adapter. Only bootstrap knows every concrete class. The [layer guide](docs/architecture/guides/layers.md) lists every allowed edge, and dependency-cruiser rejects any other.
 
-## Placement and invariants
+## Invariants
 
-- Keep a request or response beside its use case, and a port result beside its port. Reserve `src/application/dto/` for a shape shared by two distinct use cases. Keep the persisted representation and migrations in the owning storage adapter's `schema/`. [Type placement](docs/architecture/guides/domain.md)
-- The display use case selects each enabled score independently. With both scores absent, default details restore host-controlled rating visibility; Cardify removes the plugin scores beside certification. The host owns reactions and metadata; presentation updates only the rating elements and their marker classes. [Rendering](docs/architecture/guides/rendering.md)
-- Share lookup work by media key. Presentation owns view lifetime; application owns freshness and the ordering of cache mutations. [Concurrency](docs/architecture/guides/threading.md)
-- Use TDD. Verify the distributed bundle against offline browser fixtures and verify performance separately on the target WebView. [Testing](docs/architecture/guides/testing.md)
+- A rated title is changed only through its own transitions, and only the title store writes it. [Domain](docs/architecture/guides/domain.md)
+- A score missing from a lookup is unknown and never erases a known score. A failed lookup keeps known scores and their freshness.
+- A cache reset advances one epoch. Work started in an earlier epoch cannot write to the cache or reach a view. [Concurrency](docs/architecture/guides/threading.md)
+- A stored record that could not be read is never overwritten in that session.
+- The plugin changes only its own badges, marker classes and stylesheet in the host DOM. [Rendering](docs/architecture/guides/rendering.md)
+- IndexedDB v1 records and saved settings stay readable across releases. [Migration](docs/architecture/migration/plan.md)
 
-## Vocabulary
+## Glossary
 
-**Media key** combines a TMDB media kind and ID. **Direct score** comes from the current host card. **Enrichment** fetches a missing rating through CUB. **Cache entry** contains both scores, their freshness deadline and an optional retry deadline. **Display request** describes what a single view can render immediately and how it can receive later updates. **Cardify** is a Lampa theme with its own detail layout.
+**Rated title** is the plugin's knowledge about one TMDB title: its scores, freshness, retry window and the last scores its cards showed. **Media key** is a TMDB media type and ID. **Card score** is a score the current Lampa card carries. **Lookup** asks CUB for a title's scores. **Enrichment** is the setting that allows lookups. **Freshness** is the moment until which known scores are current. **Retry window** delays the next lookup after a failure. **Epoch** is the period between two cache resets. **Cardify** is a Lampa theme with its own detail layout.
 
 ## Documentation
 
-[AGENTS.md](AGENTS.md) contains contributor instructions. The [architecture index](docs/architecture/README.md) leads to the guides, [module map](docs/architecture/migration/module-map.md) and [migration plan](docs/architecture/migration/plan.md). The [ADR log](docs/adr/README.md) records the reasoning behind the current boundaries.
-
-## Adaptation of the reference proposal
-
-The source is the 13 proposed decisions at the reviewed revision. The table records their local scope and the reasons for technology-specific differences.
-
-| Source ADR | Application to this plugin |
-|---|---|
-| 0001 · Clean Architecture, DDD, SOLID | Apply inward dependencies, the domain modeling rules in the layer guide, and the SOLID review checks. Our UI reads use-case response DTOs. |
-| 0002 · Workspace boundaries | One TypeScript package and browser bundle. Directories define layers and technology adapters. Development tools live in `scripts/` and dev dependencies. |
-| 0003 · Domain model | The current model has media keys and scores. The catalog owns films and series. Cache lifetimes, DOM state and preferences have different owners from domain values. |
-| 0004 · Edit gateway | The user action that mutates plugin storage is cache reset. It goes through the display contract and application to the repository. Film editing, revisions, permission prompts and undo belong to an editor; this plugin has no corresponding workflow. |
-| 0005 · Ports and adapters | The application owns the ratings source and repository contracts. CUB and IndexedDB are separate adapters. Inject the clock as a function. |
-| 0006 · Presentation and bootstrap | Lampa supplies events, settings APIs and the layout. Plugin presentation registers settings and renders its own text and badges. Bootstrap constructs dependencies manually. Keep user-facing text in English under the repository language policy. |
-| 0007 · Data, errors, logging and constants | Decode external data in its adapter. Keep the v1 storage schema and its compatibility fixture independent. Distinguish a successful empty lookup from a request failure. Keep limits with their owner (score range, cache TTL, request timeout, visibility delay). Report reset failures through the host notifier, with a console warning as fallback. |
-| 0008 · Rendering | Lampa provides the renderer. Verify badge placement, native fallbacks and reactions with the shipped script in Chromium. GPU pipelines, shader parity and GPU tests belong to the reference project. |
-| 0009 · Threading and MCP | The browser event loop owns the DOM. Use visibility subscriptions and cancellable listeners; guard delayed callbacks when Lampa reuses a card. Application owns shared requests and ordered cache mutations. This plugin has no device threads or MCP endpoint. |
-| 0010 · Testing | Unit tests cover policy and use cases with controlled clocks and ports. Integration tests exercise adapters, persistent formats, imports and the browser bundle. Full host navigation and performance on the TV require separate verification. |
-| 0011 · Tooling | Bun builds and runs tests, TypeScript checks the core without browser libraries, dependency-cruiser checks imports, and prek invokes the architecture check. Cargo, clippy and Rust CI targets apply to the reference project. |
-| 0012 · Migration | Preserve existing IndexedDB records and browser behavior across refactors. Run compatibility tests against independently created v1 records, rebuild the artifact and verify the result. The Rust workspace migration phases apply to the original repository. |
-| 0013 · Architecture documentation | This file is the map. Guides describe the current implementation; ADRs record boundary decisions. Update the map, affected guides, rules and regression tests together. `AGENTS.md` is the entry point for contributor instructions. |
+[AGENTS.md](AGENTS.md) holds contributor rules. The [architecture index](docs/architecture/README.md) leads to the guides, the [module map](docs/architecture/migration/module-map.md) and the [canon map](docs/architecture/canon-map.md). The [decision log](docs/adr/README.md) records why the boundaries are where they are.

@@ -10,5 +10,6 @@ Start at the [architecture map](../../ARCHITECTURE.md). Use the guides to implem
 | Who owns timers, subscriptions and cache reset? | [Concurrency](guides/threading.md) |
 | Which test demonstrates this behavior? | [Testing](guides/testing.md) |
 | Which checks run locally and at commit time? | [Tooling](guides/tooling.md), [import checks and SOLID review](guides/checks.md) |
+| How does the plugin apply the reference architecture? | [Canon map](canon-map.md) |
 | Where does an existing module belong? | [Module map](migration/module-map.md) |
 | How do we change boundaries and preserve installed data? | [Migration](migration/plan.md) |

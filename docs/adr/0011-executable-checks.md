@@ -1,6 +1,6 @@
 # 0011. Check imports at commit time
 
-Status: Accepted
+Status: Accepted, amended by [0019](0019-architecture-checks.md)
 Date: 2026-11-27
 
 ## Context

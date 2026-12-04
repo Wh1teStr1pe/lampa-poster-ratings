@@ -1,6 +1,7 @@
 # 0001. Route presentation through a use-case contract
 
-Accepted on 2026-11-27.
+Status: Accepted, contract location superseded by [0015](0015-application-structure.md)
+Date: 2026-11-27
 
 ## Context
 

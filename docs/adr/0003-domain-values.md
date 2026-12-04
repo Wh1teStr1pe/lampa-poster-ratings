@@ -1,6 +1,6 @@
 # 0003. Model ratings and media identity as values
 
-Status: Accepted
+Status: Superseded by [0014](0014-rated-title-entity.md)
 Date: 2026-11-27
 
 ## Context

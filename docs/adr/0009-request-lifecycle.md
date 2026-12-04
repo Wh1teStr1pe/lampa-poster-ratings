@@ -1,6 +1,6 @@
 # 0009. Share work by media key
 
-Status: Accepted
+Status: Accepted, amended by [0018](0018-clock-scheduler-lifecycle.md)
 Date: 2026-11-27
 
 ## Context
