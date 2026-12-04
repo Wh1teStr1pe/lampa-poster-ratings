@@ -13,9 +13,9 @@ test('the first card scores seed a title for a week and mark a partial card', ()
   const title = RatedTitle.unseen(key);
   assert.equal(title.observeCard(scores(8.1), 100, policy), true);
   assert.deepEqual(flatten(title), { imdb: '8.1', kp: null, expires: 100 + 7 * day, partialCard: true, lastCard: { imdb: '8.1', kp: null } });
-  assert.equal(title.lookupVerdict(200), 'due');
-  assert.equal(title.satisfies(scores(8.1), { imdb: true, kp: false }, 200), true);
-  assert.equal(title.satisfies(scores(8.1), both, 200), false);
+  assert.equal(title.lookupVerdict(200, policy), 'due');
+  assert.equal(title.satisfies(scores(8.1), { imdb: true, kp: false }, 200, policy), true);
+  assert.equal(title.satisfies(scores(8.1), both, 200, policy), false);
 });
 
 test('a card is partial only for sources a lookup can supply', () => {
@@ -54,9 +54,9 @@ test('a failed lookup keeps scores and freshness and backs off for five minutes'
   const title = titleFrom(key, { imdb: '8.1', kp: '7.9', expires: 1000 });
   title.failLookup(2000, policy);
   assert.deepEqual(flatten(title), { imdb: '8.1', kp: '7.9', expires: 1000, retryAfter: 2000 + 300_000 });
-  assert.equal(title.lookupVerdict(2000 + 299_999), 'backoff');
-  assert.equal(title.lookupVerdict(2000 + 300_000), 'due');
-  assert.equal(titleFrom(key, { imdb: '8.1', kp: '7.9', expires: 5000 }).lookupVerdict(4999), 'fresh');
+  assert.equal(title.lookupVerdict(2000 + 299_999, policy), 'backoff');
+  assert.equal(title.lookupVerdict(2000 + 300_000, policy), 'due');
+  assert.equal(titleFrom(key, { imdb: '8.1', kp: '7.9', expires: 5000 }).lookupVerdict(4999, policy), 'fresh');
 });
 
 test('a snapshot does not change when the title changes later', () => {
@@ -84,7 +84,7 @@ test('a second card keeps a partial title partial and due', () => {
   title.observeCard(scores(8.1), 100, policy);
   title.observeCard(scores(8.2), 200, policy);
   assert.equal(title.snapshot().partialCard, true);
-  assert.equal(title.lookupVerdict(300), 'due');
+  assert.equal(title.lookupVerdict(300, policy), 'due');
 });
 
 test('the last card observation keeps a source the next card lacks', () => {
@@ -96,8 +96,8 @@ test('the last card observation keeps a source the next card lacks', () => {
 
 test('a fresh title does not satisfy a card that shows a new score', () => {
   const title = titleFrom(key, { imdb: '8.1', kp: '7.0', expires: 5000, lastCard: { imdb: '8.1', kp: null } });
-  assert.equal(title.satisfies(scores(8.2), both, 100), false);
-  assert.equal(title.satisfies(scores(8.1), both, 100), true);
+  assert.equal(title.satisfies(scores(8.2), both, 100, policy), false);
+  assert.equal(title.satisfies(scores(8.1), both, 100, policy), true);
 });
 
 test('a lookup over a fresh, complete title takes the lookup score', () => {
@@ -110,4 +110,20 @@ test('a remembered card score survives an empty lookup on a title without stored
   const title = titleFrom(key, { imdb: null, kp: null, expires: 0, lastCard: { imdb: '8.1', kp: null } });
   title.completeLookup(scores(), title.beginLookup(), 10, policy);
   assert.equal(title.ratings.imdb, '8.1');
+});
+
+test('a fresh title written for fewer sources is due once the provider supplies more', () => {
+  const title = titleFrom(key, { imdb: '8.1', kp: null, expires: 5000, sources: ['imdb'] });
+  assert.equal(title.lookupVerdict(100, policyFor(['imdb'])), 'fresh');
+  assert.equal(title.lookupVerdict(100, policy), 'due');
+  assert.equal(title.satisfies(scores(), both, 100, policy), false);
+  title.completeLookup(scores(8.1, 7.0), title.beginLookup(), 200, policy);
+  assert.equal(title.lookupVerdict(300, policy), 'fresh');
+  assert.deepEqual(title.snapshot().coverage, ['imdb', 'kp']);
+});
+
+test('a card seed covers the sources of the policy it was seeded under', () => {
+  const title = RatedTitle.unseen(key);
+  title.observeCard(scores(8.1, 7.0), 100, policyFor(['imdb']));
+  assert.deepEqual(title.snapshot().coverage, ['imdb']);
 });

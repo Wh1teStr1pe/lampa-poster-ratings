@@ -30,6 +30,11 @@ export function policyFor(completeWith: readonly RatingSource[]): RatingsPolicy 
   return { ...defaultRatingsPolicy, completeWith };
 }
 
+// Freshness established for these sources still holds under the policy.
+export function covers(policy: RatingsPolicy, sources: readonly RatingSource[]): boolean {
+  return policy.completeWith.every(source => sources.includes(source));
+}
+
 export function isCompleteFor(policy: RatingsPolicy, ratings: Ratings): boolean {
   return hasAllOf(ratings, policy.completeWith);
 }

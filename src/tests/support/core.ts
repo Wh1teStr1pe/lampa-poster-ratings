@@ -6,6 +6,7 @@ import type { RatedTitleRepository } from '../../application/ports/repositories/
 import type { TitleRatings } from '../../application/dto/title_ratings';
 import type { MediaKey } from '../../domain/value_objects/media_key';
 import { ratingSources } from '../../domain/value_objects/rating_source';
+import { policyFor } from '../../domain/value_objects/ratings_policy';
 import type { Ratings } from '../../domain/value_objects/ratings';
 import { asRatings, type RawScore } from './builders';
 import { manualScheduler } from './manual_scheduler';
@@ -35,7 +36,7 @@ export function createCore(repository: RatedTitleRepository, source: ScriptedSou
     diagnostics,
     peek: (media: MediaKey): Ratings | TitleRatings => app.titles.peek(media)?.ratings ?? { imdb: null, kp: null },
     fresh: (media: MediaKey, card: Ratings, selection: { imdb: boolean; kp: boolean }) =>
-      app.titles.peek(media)?.satisfies(card, selection, now()) ?? false,
+      app.titles.peek(media)?.satisfies(card, selection, now(), policyFor(ratingsSource.provides)) ?? false,
     refreshed: (media: MediaKey) => new Promise<TitleRatings>(resolve => app.refresh(media, resolve)),
   };
 }

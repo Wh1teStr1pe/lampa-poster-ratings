@@ -17,7 +17,7 @@ The domain describes what the plugin knows about the ratings of TMDB titles. It 
 
 ## The rated title
 
-`RatedTitle` is the only entity and its own aggregate. Its identity is the media key. Each transition changes the title itself by replacing its whole state at once, so a snapshot taken earlier never changes.
+`RatedTitle` is the only entity and its own aggregate. Besides its scores it keeps their freshness, a retry window, the last card observation and the coverage: the sources its freshness was established for ([ADR 0024](../../adr/0024-source-coverage-in-stored-titles.md)). Its identity is the media key. Each transition changes the title itself by replacing its whole state at once, so a snapshot taken earlier never changes.
 
 | Transition | Effect |
 |---|---|
@@ -27,8 +27,8 @@ The domain describes what the plugin knows about the ratings of TMDB titles. It 
 
 | Question | Answer |
 |---|---|
-| `lookupVerdict(now)` | `backoff` inside a retry window, `fresh` for current scores from a complete source, otherwise `due` |
-| `satisfies(card, selection, now)` | A view can skip loading and refreshing: scores are current, the card shows nothing new, and a partial card has a score for every enabled source |
+| `lookupVerdict(now, policy)` | `backoff` inside a retry window, `fresh` while scores are fresh, cover every source the policy expects and do not come from a partial card, otherwise `due` |
+| `satisfies(card, selection, now, policy)` | A view can skip loading and refreshing: scores are fresh and cover the policy's sources, the card shows nothing new, and a partial card has a score for every enabled source |
 
 There is no invariant across titles, so there are no domain services and no larger aggregate. See ADRs [0014](../../adr/0014-rated-title-entity.md) and [0020](../../adr/0020-strict-ddd-roles.md).
 

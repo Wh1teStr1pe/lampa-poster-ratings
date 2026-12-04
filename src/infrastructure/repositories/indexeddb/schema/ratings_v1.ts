@@ -1,6 +1,6 @@
 import type { RatedTitleState } from '../../../../domain/entities/rated_title';
 import type { MediaKey } from '../../../../domain/value_objects/media_key';
-import type { RatingSource } from '../../../../domain/value_objects/rating_source';
+import { ratingSources, type RatingSource } from '../../../../domain/value_objects/rating_source';
 import { ratingsFrom, type Ratings } from '../../../../domain/value_objects/ratings';
 import { parseScore } from '../../../../domain/value_objects/score';
 
@@ -28,7 +28,11 @@ interface StoredRatingV1 extends StoredScoresV1 {
   retryAfter?: number;
   partialCard?: true;
   lastCard?: StoredScoresV1;
+  // Optional in v1: the sources the freshness covers. Older records cover IMDb and Kinopoisk.
+  sources?: string[];
 }
+
+const legacyCoverage: readonly RatingSource[] = ['imdb', 'kp'];
 
 function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -43,11 +47,17 @@ function decodeScores(raw: object): Ratings {
   return ratingsFrom(source => parseScore(fields[v1Fields[source]]));
 }
 
+function decodeCoverage(raw: unknown): readonly RatingSource[] {
+  if (!Array.isArray(raw)) return legacyCoverage;
+  return ratingSources.filter(source => raw.includes(source));
+}
+
 export function encodeTitle(title: RatedTitleState): StoredRatingV1 {
   const stored: StoredRatingV1 = { ...encodeScores(title.ratings), expires: title.freshness.expiresAt };
   if (title.retry) stored.retryAfter = title.retry.notBefore;
   if (title.partialCard) stored.partialCard = true;
   if (title.lastCard) stored.lastCard = encodeScores(title.lastCard);
+  if (title.coverage.join() !== legacyCoverage.join()) stored.sources = [...title.coverage];
   return stored;
 }
 
@@ -62,5 +72,6 @@ export function decodeTitle(raw: unknown, key: MediaKey): RatedTitleState | null
     retry: 'retryAfter' in raw && finite(raw.retryAfter) ? { notBefore: raw.retryAfter } : null,
     partialCard: 'partialCard' in raw && raw.partialCard === true,
     lastCard: card && typeof card === 'object' && 'imdb' in card && 'kp' in card ? decodeScores(card) : null,
+    coverage: decodeCoverage('sources' in raw ? raw.sources : undefined),
   };
 }

@@ -29,6 +29,9 @@
   function policyFor(completeWith) {
     return { ...defaultRatingsPolicy, completeWith };
   }
+  function covers(policy, sources) {
+    return policy.completeWith.every((source) => sources.includes(source));
+  }
   function isCompleteFor(policy, ratings) {
     return hasAllOf(ratings, policy.completeWith);
   }
@@ -299,7 +302,7 @@
       this.state = state;
     }
     static unseen(key) {
-      return new RatedTitle({ key, ratings: noRatings, freshness: never, retry: null, partialCard: false, lastCard: null });
+      return new RatedTitle({ key, ratings: noRatings, freshness: never, retry: null, partialCard: false, lastCard: null, coverage: [] });
     }
     static restore(state) {
       return new RatedTitle(state);
@@ -316,13 +319,16 @@
     withCard(card) {
       return overlay(this.state.ratings, this.state.lastCard, card);
     }
-    lookupVerdict(now) {
+    isCurrent(now, policy) {
+      return isFresh(this.state.freshness, now) && covers(policy, this.state.coverage);
+    }
+    lookupVerdict(now, policy) {
       if (blocks(this.state.retry, now))
         return "backoff";
-      return !this.state.partialCard && isFresh(this.state.freshness, now) ? "fresh" : "due";
+      return !this.state.partialCard && this.isCurrent(now, policy) ? "fresh" : "due";
     }
-    satisfies(card, selection, now) {
-      if (!isFresh(this.state.freshness, now) || hasNewScore(this.state.lastCard, card))
+    satisfies(card, selection, now, policy) {
+      if (!this.isCurrent(now, policy) || hasNewScore(this.state.lastCard, card))
         return false;
       return !this.state.partialCard || hasSelected(this.state.ratings, selection);
     }
@@ -339,6 +345,7 @@
         ratings,
         lastCard: remember(this.state.lastCard, card),
         freshness: firstScores ? cardSeedFreshness(policy, now) : this.state.freshness,
+        coverage: firstScores ? policy.completeWith : this.state.coverage,
         partialCard: (firstScores || this.state.partialCard) && !isCompleteFor(policy, ratings)
       };
       return true;
@@ -357,7 +364,8 @@
         freshness: lookupFreshness(policy, lookup, now),
         retry: null,
         partialCard: false,
-        lastCard
+        lastCard,
+        coverage: policy.completeWith
       };
     }
     failLookup(now, policy) {
@@ -509,7 +517,7 @@
     async function lookup(media, interested) {
       const ticket = epoch.ticket();
       const known = titles.peek(media) ?? await titles.load(media) ?? RatedTitle.unseen(media);
-      if (known.lookupVerdict(clock.now()) !== "due" || !interested())
+      if (known.lookupVerdict(clock.now(), policy) !== "due" || !interested())
         return titleRatingsOf(known.ratings);
       const baseline = known.beginLookup();
       let scores;
@@ -572,7 +580,7 @@
   function createTrackPosterRatings(deps) {
     const { titles, epoch, clock, scheduler } = deps;
     function settled(query, media) {
-      return titles.peek(media)?.satisfies(query.card, query.selection, clock.now()) === true;
+      return titles.peek(media)?.satisfies(query.card, query.selection, clock.now(), deps.policy) === true;
     }
     return (query) => {
       const { media, card, selection } = query;
@@ -645,7 +653,7 @@
     const observe = createObserveCard(titles, epoch, clock, policy);
     const refresh = createRefreshTitleRatings({ titles, queue, source, epoch, clock, policy, diagnostics });
     const show = createShowPosterRatings(titles);
-    const track = createTrackPosterRatings({ titles, epoch, clock, scheduler, show, observe, refresh });
+    const track = createTrackPosterRatings({ titles, epoch, clock, policy, scheduler, show, observe, refresh });
     const clear = createClearRatingsCache(epoch, queue, titles);
     const service = createPosterRatingsService(track, clear, { tmdbCatalogs: ports.tmdbCatalogs });
     return { service, titles, observe, refresh, show, clear };
@@ -758,6 +766,7 @@
     return key.type + ":" + key.id;
   }
   var v1Fields = { imdb: "imdb", kp: "kp" };
+  var legacyCoverage = ["imdb", "kp"];
   function finite(value) {
     return typeof value === "number" && Number.isFinite(value);
   }
@@ -768,6 +777,11 @@
     const fields = { ...raw };
     return ratingsFrom((source) => parseScore(fields[v1Fields[source]]));
   }
+  function decodeCoverage(raw) {
+    if (!Array.isArray(raw))
+      return legacyCoverage;
+    return ratingSources.filter((source) => raw.includes(source));
+  }
   function encodeTitle(title) {
     const stored = { ...encodeScores(title.ratings), expires: title.freshness.expiresAt };
     if (title.retry)
@@ -776,6 +790,8 @@
       stored.partialCard = true;
     if (title.lastCard)
       stored.lastCard = encodeScores(title.lastCard);
+    if (title.coverage.join() !== legacyCoverage.join())
+      stored.sources = [...title.coverage];
     return stored;
   }
   function decodeTitle(raw, key) {
@@ -788,7 +804,8 @@
       freshness: { expiresAt: raw.expires },
       retry: "retryAfter" in raw && finite(raw.retryAfter) ? { notBefore: raw.retryAfter } : null,
       partialCard: "partialCard" in raw && raw.partialCard === true,
-      lastCard: card && typeof card === "object" && "imdb" in card && "kp" in card ? decodeScores(card) : null
+      lastCard: card && typeof card === "object" && "imdb" in card && "kp" in card ? decodeScores(card) : null,
+      coverage: decodeCoverage("sources" in raw ? raw.sources : undefined)
     };
   }
 

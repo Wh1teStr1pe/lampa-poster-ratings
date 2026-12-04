@@ -27,3 +27,4 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0021 · Compose once and give each collaborator a narrow role](0021-composition-and-narrow-roles.md) | D9, D25 | Accepted |
 | [0022 · Group ports and adapters by kind and keep the core pure](0022-ports-by-kind.md) | D6, D7, D14 | Accepted |
 | [0023 · Report every recovered failure and widen the executable checks](0023-failure-reporting-and-check-scope.md) | D14, D15, D23, D25 | Accepted |
+| [0024 · Record which sources a stored title's freshness covers](0024-source-coverage-in-stored-titles.md) | D11, D24 | Accepted |

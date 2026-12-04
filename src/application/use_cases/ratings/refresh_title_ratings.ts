@@ -38,7 +38,7 @@ export function createRefreshTitleRatings(deps: RefreshDependencies): RefreshTit
   async function lookup(media: MediaKey, interested: () => boolean): Promise<TitleRatings> {
     const ticket = epoch.ticket();
     const known = titles.peek(media) ?? await titles.load(media) ?? RatedTitle.unseen(media);
-    if (known.lookupVerdict(clock.now()) !== 'due' || !interested()) return titleRatingsOf(known.ratings);
+    if (known.lookupVerdict(clock.now(), policy) !== 'due' || !interested()) return titleRatingsOf(known.ratings);
     const baseline = known.beginLookup();
     let scores: Ratings | undefined;
     let failure: { readonly error: unknown } | undefined;

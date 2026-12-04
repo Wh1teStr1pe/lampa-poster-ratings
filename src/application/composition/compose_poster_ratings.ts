@@ -43,7 +43,7 @@ export function composePosterRatings(ports: PosterRatingsPorts) {
   const observe = createObserveCard(titles, epoch, clock, policy);
   const refresh = createRefreshTitleRatings({ titles, queue, source, epoch, clock, policy, diagnostics });
   const show = createShowPosterRatings(titles);
-  const track = createTrackPosterRatings({ titles, epoch, clock, scheduler, show, observe, refresh });
+  const track = createTrackPosterRatings({ titles, epoch, clock, policy, scheduler, show, observe, refresh });
   const clear = createClearRatingsCache(epoch, queue, titles);
   const service: PosterRatingsService = createPosterRatingsService(track, clear, { tmdbCatalogs: ports.tmdbCatalogs });
   return { service, titles, observe, refresh, show, clear };

@@ -204,3 +204,26 @@ test('evicting unindexed rows never deletes the title being written', async () =
   await repository.save(titleFrom(film, { imdb: '8.0', kp: null, expires: 1000 }));
   assert.equal((await repository.find(film)).status, 'found');
 });
+
+test('a v1 record without a coverage field covers IMDb and Kinopoisk, and a narrower coverage is stored', async () => {
+  const factory = new IDBFactory();
+  const legacy = await openVersionOne(factory);
+  const tx = legacy.transaction('ratings', 'readwrite');
+  tx.objectStore('ratings').put({ imdb: '8.6', kp: '7.0', expires: 5000 }, 'movie:7');
+  await committed(tx);
+  legacy.close();
+  const repository = indexedDbTitleRepository(factory);
+  const found = await repository.find({ type: 'movie', id: '7' });
+  assert.ok(found.status === 'found');
+  assert.deepEqual(found.title.snapshot().coverage, ['imdb', 'kp']);
+  await repository.save(titleFrom(film, { imdb: '8.0', kp: null, expires: 5, sources: ['imdb'] }));
+  const db = await openVersionOne(factory);
+  try {
+    const stored = await new Promise<unknown>((resolve, reject) => {
+      const request = db.transaction('ratings').objectStore('ratings').get('movie:42');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    assert.deepEqual(stored, { imdb: '8.0', kp: null, expires: 5, sources: ['imdb'] });
+  } finally { db.close(); }
+});

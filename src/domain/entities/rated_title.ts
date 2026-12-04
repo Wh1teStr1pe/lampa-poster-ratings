@@ -1,8 +1,9 @@
 import { hasNewScore, overlay, remember, type CardObservation } from '../value_objects/card_observation';
 import { blocks, isFresh, isNever, never, type Freshness, type RetryWindow } from '../value_objects/lifetime';
 import type { MediaKey } from '../value_objects/media_key';
+import type { RatingSource } from '../value_objects/rating_source';
 import { hasSelected, isEmpty, noRatings, ratingsFrom, type Ratings } from '../value_objects/ratings';
-import { cardSeedFreshness, failedLookupRetry, isCompleteFor, lookupFreshness, type RatingsPolicy } from '../value_objects/ratings_policy';
+import { cardSeedFreshness, covers, failedLookupRetry, isCompleteFor, lookupFreshness, type RatingsPolicy } from '../value_objects/ratings_policy';
 import type { SourceSelection } from '../value_objects/source_selection';
 
 export interface RatedTitleState {
@@ -13,6 +14,8 @@ export interface RatedTitleState {
   // Scores came from a card that lacked a source a lookup can supply; a lookup may fill the gap at once.
   readonly partialCard: boolean;
   readonly lastCard: CardObservation | null;
+  // The sources the freshness was established for. A provider that supplies more makes the title due.
+  readonly coverage: readonly RatingSource[];
 }
 
 // What a lookup needs to know about the title at the moment it started.
@@ -30,7 +33,7 @@ export class RatedTitle {
   private constructor(private state: RatedTitleState) {}
 
   static unseen(key: MediaKey): RatedTitle {
-    return new RatedTitle({ key, ratings: noRatings, freshness: never, retry: null, partialCard: false, lastCard: null });
+    return new RatedTitle({ key, ratings: noRatings, freshness: never, retry: null, partialCard: false, lastCard: null, coverage: [] });
   }
 
   static restore(state: RatedTitleState): RatedTitle {
@@ -49,15 +52,20 @@ export class RatedTitle {
     return overlay(this.state.ratings, this.state.lastCard, card);
   }
 
+  // Current for the sources the policy expects.
+  private isCurrent(now: number, policy: RatingsPolicy): boolean {
+    return isFresh(this.state.freshness, now) && covers(policy, this.state.coverage);
+  }
+
   // Whether a lookup should run now.
-  lookupVerdict(now: number): LookupVerdict {
+  lookupVerdict(now: number, policy: RatingsPolicy): LookupVerdict {
     if (blocks(this.state.retry, now)) return 'backoff';
-    return !this.state.partialCard && isFresh(this.state.freshness, now) ? 'fresh' : 'due';
+    return !this.state.partialCard && this.isCurrent(now, policy) ? 'fresh' : 'due';
   }
 
   // Whether a view of this card can skip loading and refreshing.
-  satisfies(card: Ratings, selection: SourceSelection, now: number): boolean {
-    if (!isFresh(this.state.freshness, now) || hasNewScore(this.state.lastCard, card)) return false;
+  satisfies(card: Ratings, selection: SourceSelection, now: number, policy: RatingsPolicy): boolean {
+    if (!this.isCurrent(now, policy) || hasNewScore(this.state.lastCard, card)) return false;
     return !this.state.partialCard || hasSelected(this.state.ratings, selection);
   }
 
@@ -76,6 +84,7 @@ export class RatedTitle {
       ratings,
       lastCard: remember(this.state.lastCard, card),
       freshness: firstScores ? cardSeedFreshness(policy, now) : this.state.freshness,
+      coverage: firstScores ? policy.completeWith : this.state.coverage,
       partialCard: (firstScores || this.state.partialCard) && !isCompleteFor(policy, ratings),
     };
     return true;
@@ -97,6 +106,7 @@ export class RatedTitle {
       retry: null,
       partialCard: false,
       lastCard,
+      coverage: policy.completeWith,
     };
   }
 

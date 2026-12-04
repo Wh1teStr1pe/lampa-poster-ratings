@@ -1,5 +1,6 @@
 import type { MediaKey } from '../../../domain/value_objects/media_key';
 import { noRatings } from '../../../domain/value_objects/ratings';
+import type { RatingsPolicy } from '../../../domain/value_objects/ratings_policy';
 import { selectsAny } from '../../../domain/value_objects/source_selection';
 import type { PosterQuery } from '../../dto/poster_query';
 import { selectSources, type TitleRatings } from '../../dto/title_ratings';
@@ -43,6 +44,7 @@ export interface TrackDependencies {
   readonly titles: TitleLookup & TitleHolds;
   readonly epoch: EpochTickets;
   readonly clock: Clock;
+  readonly policy: RatingsPolicy;
   readonly scheduler: Scheduler;
   readonly show: ShowPosterRatings;
   readonly observe: ObserveCard;
@@ -65,7 +67,7 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
 
   // A view needs no work when memory already satisfies its card and selection.
   function settled(query: PosterQuery, media: MediaKey) {
-    return titles.peek(media)?.satisfies(query.card, query.selection, clock.now()) === true;
+    return titles.peek(media)?.satisfies(query.card, query.selection, clock.now(), deps.policy) === true;
   }
 
   return query => {
