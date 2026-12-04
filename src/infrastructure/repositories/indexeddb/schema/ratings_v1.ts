@@ -1,5 +1,7 @@
-import type { CacheEntry } from '../../../../application/ports/ratings_repository';
-import { score } from '../../../../domain/value_objects/ratings';
+import type { RatedTitleState } from '../../../../domain/entities/rated_title';
+import type { MediaKey } from '../../../../domain/value_objects/media_key';
+import { ratingsFrom, type Ratings } from '../../../../domain/value_objects/ratings';
+import { parseScore } from '../../../../domain/value_objects/score';
 
 export const databaseName = 'lampa-poster-ratings';
 export const databaseVersion = 1;
@@ -9,35 +11,50 @@ export function createVersionOne(db: IDBDatabase) {
   db.createObjectStore(ratingsStore).createIndex('expires', 'expires');
 }
 
-interface StoredRatingV1 {
+// Version 1 keys a record as "movie:42" or "tv:42".
+export function storageKey(key: MediaKey): string {
+  return key.type + ':' + key.id;
+}
+
+interface StoredScoresV1 {
   imdb: string | null;
   kp: string | null;
+}
+
+interface StoredRatingV1 extends StoredScoresV1 {
   expires: number;
   retryAfter?: number;
   partialCard?: true;
-  lastCard?: { imdb: string | null; kp: string | null };
+  lastCard?: StoredScoresV1;
 }
 
-export function encodeEntry(entry: CacheEntry): StoredRatingV1 {
-  const stored: StoredRatingV1 = { imdb: entry.imdb, kp: entry.kp, expires: entry.expires };
-  if (entry.retryAfter !== undefined) stored.retryAfter = entry.retryAfter;
-  if (entry.partialCard) stored.partialCard = true;
-  if (entry.lastCard) stored.lastCard = { imdb: entry.lastCard.imdb, kp: entry.lastCard.kp };
+function finite(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function decodeScores(raw: object): Ratings {
+  const fields: Record<string, unknown> = { ...raw };
+  return ratingsFrom(source => parseScore(fields[source]));
+}
+
+export function encodeTitle(title: RatedTitleState): StoredRatingV1 {
+  const stored: StoredRatingV1 = { imdb: title.ratings.imdb, kp: title.ratings.kp, expires: title.freshness.expiresAt };
+  if (title.retry) stored.retryAfter = title.retry.notBefore;
+  if (title.partialCard) stored.partialCard = true;
+  if (title.lastCard) stored.lastCard = { imdb: title.lastCard.imdb, kp: title.lastCard.kp };
   return stored;
 }
 
-export function decodeEntry(raw: unknown): CacheEntry | null {
-  if (!raw || typeof raw !== 'object' || !('expires' in raw) ||
-      typeof raw.expires !== 'number' || !Number.isFinite(raw.expires)) return null;
+// An undecodable record yields null and is treated as absent.
+export function decodeTitle(raw: unknown, key: MediaKey): RatedTitleState | null {
+  if (!raw || typeof raw !== 'object' || !('expires' in raw) || !finite(raw.expires)) return null;
   const card = 'lastCard' in raw && raw.lastCard;
-  const lastCard = card && typeof card === 'object' && 'imdb' in card && 'kp' in card
-    ? { imdb: score(card.imdb), kp: score(card.kp) } : undefined;
   return {
-    ...('retryAfter' in raw && typeof raw.retryAfter === 'number' && Number.isFinite(raw.retryAfter) && { retryAfter: raw.retryAfter }),
-    ...('partialCard' in raw && raw.partialCard === true && { partialCard: true as const }),
-    ...(lastCard && { lastCard }),
-    expires: raw.expires,
-    imdb: score('imdb' in raw && raw.imdb),
-    kp: score('kp' in raw && raw.kp),
+    key,
+    ratings: decodeScores(raw),
+    freshness: { expiresAt: raw.expires },
+    retry: 'retryAfter' in raw && finite(raw.retryAfter) ? { notBefore: raw.retryAfter } : null,
+    partialCard: 'partialCard' in raw && raw.partialCard === true,
+    lastCard: card && typeof card === 'object' && 'imdb' in card && 'kp' in card ? decodeScores(card) : null,
   };
 }

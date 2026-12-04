@@ -1,29 +1,28 @@
-export interface Ratings {
-  readonly imdb: string | null;
-  readonly kp: string | null;
+import { ratingSources, type RatingSource } from './rating_source';
+import type { Score } from './score';
+import type { SourceSelection } from './source_selection';
+
+// Independent IMDb and Kinopoisk scores. A null score is unknown.
+export type Ratings = { readonly [source in RatingSource]: Score | null };
+
+export const noRatings: Ratings = { imdb: null, kp: null };
+
+export function ratingsFrom(read: (source: RatingSource) => Score | null): Ratings {
+  return { imdb: read('imdb'), kp: read('kp') };
 }
 
-export const emptyRatings: Ratings = { imdb: null, kp: null };
-
-export function score(raw: unknown): string | null {
-  if (typeof raw !== 'number' && typeof raw !== 'string') return null;
-  const text = String(raw).trim().replace(',', '.');
-  if (!/^\d+(?:\.\d+)?$/.test(text)) return null;
-  const value = Number(text);
-  return value >= 1 && value <= 10 ? value.toFixed(1) : null;
+export function isComplete(ratings: Ratings): boolean {
+  return ratingSources.every(source => ratings[source] !== null);
 }
 
-export interface MediaKey {
-  readonly type: 'movie' | 'tv';
-  readonly id: string;
+export function isEmpty(ratings: Ratings): boolean {
+  return ratingSources.every(source => ratings[source] === null);
 }
 
-export function mediaKey(type: MediaKey['type'], raw: unknown): MediaKey | null {
-  if (typeof raw !== 'string' && typeof raw !== 'number') return null;
-  const id = String(raw);
-  return /^[1-9]\d*$/.test(id) ? { type, id } : null;
+export function hasSelected(ratings: Ratings, selection: SourceSelection): boolean {
+  return ratingSources.every(source => !selection[source] || ratings[source] !== null);
 }
 
-export function cacheKey(media: MediaKey): string {
-  return media.type + ':' + media.id;
+export function pick(ratings: Ratings, selection: SourceSelection): Ratings {
+  return ratingsFrom(source => selection[source] ? ratings[source] : null);
 }

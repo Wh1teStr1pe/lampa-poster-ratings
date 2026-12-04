@@ -1,17 +1,32 @@
 const { existsSync } = require('node:fs');
-const displayContract = 'application/use_cases/display_poster_ratings\\.ts$';
 
-// The strings are project-relative paths after module resolution.
+const contracts = 'application/contracts/';
+const host = 'presentation/lampa/host/';
+const presenters = 'presentation/lampa/presenters/';
+const views = 'presentation/lampa/views/';
+const settings = 'presentation/lampa/settings/';
+
+// Who may import what. The strings are project-relative paths after module resolution.
+// See docs/architecture/guides/layers.md for the responsibility of each location.
 const allowed = {
   'domain/value_objects': ['domain/value_objects/'],
   'domain/services': ['domain/value_objects/', 'domain/services/'],
   'domain/entities': ['domain/value_objects/', 'domain/services/', 'domain/entities/'],
-  'application/ports': ['domain/', 'application/ports/'],
-  'application/dto': ['domain/', 'application/dto/'],
-  'application/use_cases': ['domain/', 'application/ports/', 'application/dto/', 'application/use_cases/'],
-  'infrastructure/cub': ['domain/', 'application/ports/', 'infrastructure/cub/'],
-  'infrastructure/repositories/indexeddb': ['domain/', 'application/ports/', 'infrastructure/repositories/indexeddb/'],
-  presentation: [displayContract, 'presentation/'],
+  'application/ports': ['domain/value_objects/', 'domain/entities/', 'application/ports/'],
+  'application/dto': ['domain/value_objects/', 'application/dto/'],
+  'application/session': ['domain/value_objects/', 'domain/entities/', 'application/ports/', 'application/session/'],
+  'application/use_cases': ['domain/', 'application/ports/', 'application/dto/', 'application/session/', 'application/use_cases/'],
+  'application/mappers': ['domain/value_objects/', 'domain/services/', contracts, 'application/dto/', 'application/mappers/'],
+  'application/facade': [contracts, 'application/mappers/', 'application/dto/', 'application/use_cases/', 'application/facade/'],
+  'application/contracts': [],
+  'infrastructure/cub': ['domain/value_objects/', 'application/ports/', 'infrastructure/cub/'],
+  'infrastructure/repositories/indexeddb': ['domain/value_objects/', 'domain/entities/', 'application/ports/', 'infrastructure/repositories/indexeddb/'],
+  'infrastructure/system': ['application/ports/', 'infrastructure/system/'],
+  'presentation/lampa/host': [contracts, host],
+  'presentation/lampa/presenters': [contracts, presenters],
+  'presentation/lampa/views': [presenters, views],
+  'presentation/lampa/settings': [contracts, host, settings],
+  'presentation/lampa/controllers': [contracts, host, presenters, views, settings, 'presentation/lampa/controllers/'],
 };
 
 const productionLayers = Object.keys(allowed).map(layer => layer + '/').join('|');
@@ -24,7 +39,7 @@ const forbidden = Object.entries(allowed).map(([layer, targets]) => ({
   to: {
     // Check all project-local imports, including files outside src/.
     dependencyTypes: ['local', 'localmodule', 'aliased'],
-    pathNot: '^src/(?:' + targets.join('|') + ')',
+    ...(targets.length ? { pathNot: '^src/(?:' + targets.join('|') + ')' } : {}),
   },
 }));
 
@@ -36,12 +51,6 @@ module.exports = {
       severity: 'error',
       from: { path: '^src/bootstrap\\.ts$' },
       to: { dependencyTypes: ['local', 'localmodule', 'aliased'], pathNot: '^src/(?:' + productionLayers + ')' },
-    },
-    {
-      name: 'self-contained-display-contract',
-      severity: 'error',
-      from: { path: '^src/' + displayContract },
-      to: {},
     },
     {
       // Name a module after its responsibility, not after its kind.

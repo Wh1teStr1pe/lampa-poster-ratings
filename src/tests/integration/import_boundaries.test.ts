@@ -75,43 +75,66 @@ test('project directories containing node_modules in their names are still check
 test('presentation cannot directly import a shared application DTO', () => {
   const result = checkImports({
     'application/dto/result': 'export interface Result { count: number }',
-    'presentation/lampa/probe': "export type { Result } from '../../application/dto/result';",
+    'presentation/lampa/controllers/probe': "export type { Result } from '../../../application/dto/result';",
   });
-  assert.match(result.output, /boundary-presentation/);
+  assert.match(result.output, /boundary-presentation-lampa-controllers/);
 });
 
 test('presentation cannot depend on domain functions or domain types', () => {
   const result = checkImports({
     'domain/value_objects/score': 'export type Score = string; export const score = () => "8.0";',
-    'presentation/lampa/value': "export { score } from '../../domain/value_objects/score';",
-    'presentation/lampa/type': "export type { Score } from '../../domain/value_objects/score';",
+    'presentation/lampa/presenters/value': "export { score } from '../../../domain/value_objects/score';",
+    'presentation/lampa/host/type': "export type { Score } from '../../../domain/value_objects/score';",
   });
-  assert.match(result.output, /boundary-presentation: src\/presentation\/lampa\/value.ts/);
-  assert.match(result.output, /boundary-presentation: src\/presentation\/lampa\/type.ts/);
+  assert.match(result.output, /boundary-presentation-lampa-presenters: src\/presentation\/lampa\/presenters\/value.ts/);
+  assert.match(result.output, /boundary-presentation-lampa-host: src\/presentation\/lampa\/host\/type.ts/);
 });
 
-test('presentation consumes the display contract and cannot reach its implementation', () => {
+test('presentation consumes the public contract and cannot reach the facade or use cases', () => {
   const modules = {
-    'application/use_cases/display_poster_ratings': 'export interface DisplayPosterRatings { clear(): void }',
-    'application/use_cases/create_display_poster_ratings': 'export const createDisplayPosterRatings = () => ({});',
-    'presentation/lampa/result': "export type { DisplayPosterRatings } from '../../application/use_cases/display_poster_ratings';",
+    'application/contracts/poster_ratings': 'export interface PosterRatingsService { clear(): Promise<void> }',
+    'application/facade/poster_ratings_service': 'export const createPosterRatingsService = () => ({});',
+    'presentation/lampa/controllers/result': "export type { PosterRatingsService } from '../../../application/contracts/poster_ratings';",
   };
   const allowed = checkImports(modules);
   assert.equal(allowed.status, 0, allowed.output);
   const forbidden = checkImports({
     ...modules,
-    'presentation/lampa/factory': "export * from '../../application/use_cases/create_display_poster_ratings';",
+    'presentation/lampa/controllers/factory': "export * from '../../../application/facade/poster_ratings_service';",
   });
-  assert.match(forbidden.output, /boundary-presentation: src\/presentation\/lampa\/factory.ts/);
+  assert.match(forbidden.output, /boundary-presentation-lampa-controllers: src\/presentation\/lampa\/controllers\/factory.ts/);
 });
 
-test('the public display contract cannot expose a domain type through a re-export', () => {
+test('the public contract cannot expose a domain type through a re-export', () => {
   const result = checkImports({
     'domain/value_objects/score': 'export type Score = string;',
-    'application/use_cases/display_poster_ratings': "export type { Score } from '../../domain/value_objects/score';",
-    'presentation/lampa/probe': "export type { Score } from '../../application/use_cases/display_poster_ratings';",
+    'application/contracts/poster_ratings': "export type { Score } from '../../domain/value_objects/score';",
+    'presentation/lampa/controllers/probe': "export type { Score } from '../../../application/contracts/poster_ratings';",
   });
-  assert.match(result.output, /self-contained-display-contract/);
+  assert.match(result.output, /boundary-application-contracts/);
+});
+
+test('views draw view models and cannot read the contract, and the host cannot reach views', () => {
+  const result = checkImports({
+    'application/contracts/poster_ratings': 'export interface DisplayedRatings { imdb: string | null }',
+    'presentation/lampa/presenters/badge': 'export interface BadgeViewModel { label: string | null }',
+    'presentation/lampa/views/badge': "export type { BadgeViewModel } from '../presenters/badge';",
+    'presentation/lampa/views/probe': "export type { DisplayedRatings } from '../../../application/contracts/poster_ratings';",
+    'presentation/lampa/host/probe': "export * from '../views/badge';",
+  });
+  assert.match(result.output, /boundary-presentation-lampa-views: src\/presentation\/lampa\/views\/probe.ts/);
+  assert.match(result.output, /boundary-presentation-lampa-host: src\/presentation\/lampa\/host\/probe.ts/);
+  assert.doesNotMatch(result.output, /views\/badge.ts →/);
+});
+
+test('session state cannot depend on use cases, and ports cannot depend on sessions', () => {
+  const result = checkImports({
+    'application/use_cases/show': 'export const show = 1;',
+    'application/session/store': "export { show } from '../use_cases/show';",
+    'application/ports/clock': "export * from '../session/store';",
+  });
+  assert.match(result.output, /boundary-application-session/);
+  assert.match(result.output, /boundary-application-ports/);
 });
 
 test('placement rules include isolated modules without imports or importers', () => {

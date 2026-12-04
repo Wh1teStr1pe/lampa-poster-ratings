@@ -1,7 +1,29 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IDBFactory, forceCloseDatabase } from 'fake-indexeddb';
-import { indexedDbRatings } from '../../infrastructure/repositories/indexeddb/indexeddb_ratings';
+import type { RatedTitleRepository } from '../../application/ports/title_repository';
+import type { MediaKey } from '../../domain/value_objects/media_key';
+import { indexedDbTitleRepository } from '../../infrastructure/repositories/indexeddb/indexeddb_title_repository';
+import { flatten, titleFrom, type FlatEntry } from '../support/builders';
+
+function key(id: string): MediaKey {
+  const [type, value] = id.split(':');
+  return { type: type === 'tv' ? 'tv' : 'movie', id: value ?? '' };
+}
+
+// Reads and writes flat records through the repository port.
+function indexedDbRatings(factory: IDBFactory | undefined) {
+  const repository: RatedTitleRepository = indexedDbTitleRepository(factory);
+  return {
+    async read(id: string): Promise<FlatEntry | null> {
+      const found = await repository.find(key(id));
+      if (found.status === 'unavailable') throw new Error('unavailable');
+      return found.status === 'found' ? flatten(found.title) : null;
+    },
+    write: (id: string, entry: FlatEntry) => repository.save(titleFrom(key(id), entry)),
+    clear: () => repository.clear(),
+  };
+}
 
 test('the repository round-trips entries across connections and clears committed data', async () => {
   const db = new IDBFactory();
@@ -40,9 +62,9 @@ test('the repository reads an existing v1 record after reopening the database', 
   });
 });
 
-test('only v1 storage fields are written when an application value has additional properties', async () => {
+test('only v1 storage fields are written for a title', async () => {
   const factory = new IDBFactory();
-  const value = { imdb: null, kp: '8.1', expires: 1000, requestId: 'application-only' };
+  const value = { imdb: null, kp: '8.1', expires: 1000 };
   await indexedDbRatings(factory).write('movie:1', value);
   const db = await openVersionOne(factory);
   try {
@@ -117,4 +139,23 @@ test('unindexed records still count toward the persistent cache limit', async ()
     }), 10000);
     assert.equal((await repo.read('movie:42'))?.imdb, '8.0');
   } finally { db.close(); }
+});
+
+test('a storage failure is reported as unavailable rather than as a missing title', async () => {
+  const repository = indexedDbTitleRepository(undefined);
+  assert.deepEqual(await repository.find({ type: 'movie', id: '1' }), { status: 'unavailable' });
+  await assert.rejects(repository.clear(), { name: 'RatingsStorageError', kind: 'unavailable' });
+});
+
+test('an undecodable record is absent', async () => {
+  const factory = new IDBFactory();
+  const db = await openVersionOne(factory);
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('ratings', 'readwrite');
+    tx.objectStore('ratings').put({ imdb: '8.0', expires: 'later' }, 'movie:5');
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+  });
+  db.close();
+  assert.deepEqual(await indexedDbTitleRepository(factory).find({ type: 'movie', id: '5' }), { status: 'absent' });
 });

@@ -1,0 +1,275 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { RatedTitle } from '../../../domain/entities/rated_title';
+import type { MediaKey } from '../../../domain/value_objects/media_key';
+import type { Ratings } from '../../../domain/value_objects/ratings';
+import { scores, type FlatEntry } from '../../support/builders';
+import { createCore } from '../../support/core';
+import { entryRepository } from '../../support/entry_repository';
+import { settle } from '../../support/manual_scheduler';
+
+const media: MediaKey = { type: 'movie', id: '1' };
+const oneDay = 86_400_000;
+const both = { imdb: true, kp: true };
+const blank = scores();
+
+test('partial scores retry after a day; a failed refresh preserves the score and backs off', async () => {
+  let time = 0;
+  let calls = 0;
+  let stored: FlatEntry | null = null;
+  const core = createCore(entryRepository({
+    read: () => stored,
+    write: (_key, entry) => { stored = entry; },
+  }), {
+    async fetch() {
+      if (++calls === 1) return { imdb: '8.0', kp: null };
+      throw new Error('offline');
+    },
+  }, () => time);
+  await core.refreshed(media);
+  time = oneDay - 1;
+  await core.refreshed(media);
+  assert.equal(calls, 1);
+  time = oneDay;
+  assert.equal((await core.refreshed(media)).imdb, '8.0');
+  assert.equal(calls, 2);
+  time += 299_999;
+  await core.refreshed(media);
+  assert.equal(calls, 2);
+  time++;
+  await core.refreshed(media);
+  assert.equal(calls, 3);
+});
+
+test('a response arriving after cache reset cannot restore old scores', async () => {
+  let complete!: (ratings: { imdb: string; kp: null }) => void;
+  let started!: () => void;
+  const sending = new Promise<void>(resolve => { started = resolve; });
+  let writes = 0;
+  let updates = 0;
+  const core = createCore(entryRepository({ write: () => { writes++; } }), {
+    fetch() { return new Promise(resolve => { complete = resolve; started(); }); },
+  }, () => 0);
+  core.refresh(media, () => updates++);
+  await sending;
+  await core.clear();
+  complete({ imdb: '8.0', kp: null });
+  await settle();
+  assert.equal(core.peek(media).imdb, null);
+  assert.equal(updates, 0);
+  assert.equal(writes, 0);
+});
+
+test('a failed persistent reset is reported and a later reset can succeed', async () => {
+  const failure = new Error('Transaction aborted');
+  let stored: FlatEntry | null = { imdb: '8.6', kp: null, expires: oneDay };
+  let attempts = 0;
+  const core = createCore(entryRepository({
+    read: () => stored,
+    write: (_key, entry) => { stored = entry; },
+    clear: () => {
+      if (++attempts === 1) throw failure;
+      stored = null;
+    },
+  }), { async fetch() { throw new Error('Unexpected request'); } }, () => 0);
+  await core.observe(media, blank);
+  await assert.rejects(core.clear(), failure);
+  assert.equal((await core.observe(media, blank)).ratings.imdb, '8.6');
+  await core.clear();
+  assert.equal((await core.observe(media, blank)).ratings.imdb, null);
+});
+
+test('a failing subscriber does not block other subscribers or subsequent refreshes', async () => {
+  let calls = 0;
+  const core = createCore(entryRepository(), { async fetch() { calls++; return { imdb: '8.2', kp: null }; } }, () => 0);
+  const delivered: Ratings[] = [];
+  core.refresh(media, () => { throw new Error('Detached renderer'); });
+  core.refresh(media, async () => { throw new Error('Asynchronous renderer failed'); });
+  core.refresh(media, result => delivered.push(result));
+  await settle();
+  assert.deepEqual(delivered.map(value => value.imdb), ['8.2']);
+  assert.equal((await core.refreshed(media)).imdb, '8.2');
+  assert.equal(calls, 1);
+});
+
+test('a failed lookup keeps its freshness deadline and retry window across card changes and restart', async () => {
+  let time = oneDay;
+  let stored: FlatEntry = { imdb: '8.1', kp: '7.9', expires: time };
+  let calls = 0;
+  const start = () => createCore(entryRepository({
+    read: () => stored,
+    write: (_key, entry) => { stored = entry; },
+  }), { async fetch() {
+    if (++calls === 1) throw new Error('offline');
+    return { imdb: '8.4', kp: '7.9' };
+  } }, () => time);
+  let core = start();
+  await core.refreshed(media);
+  await settle();
+  assert.equal(stored.expires, oneDay);
+  assert.equal(stored.retryAfter, oneDay + 300_000);
+  assert.equal(core.fresh(media, blank, both), false);
+  await core.observe(media, scores('8.2'));
+  time += 299_999;
+  core = start();
+  assert.equal((await core.refreshed(media)).imdb, '8.2');
+  assert.equal(calls, 1);
+  time++;
+  assert.equal((await core.refreshed(media)).imdb, '8.4');
+  await settle();
+  assert.equal(stored.retryAfter, undefined);
+  assert.equal(stored.expires, time + 7 * oneDay);
+});
+
+test('the first host scores after a cold failure get their own freshness deadline', async () => {
+  let time = 1000;
+  let calls = 0;
+  const core = createCore(entryRepository(), { async fetch() { calls++; throw new Error('offline'); } }, () => time);
+  await core.refreshed(media);
+  await core.observe(media, scores('8.1'));
+  assert.equal(core.fresh(media, blank, { imdb: true, kp: false }), true);
+  assert.equal(core.fresh(media, blank, both), false);
+  await core.refreshed(media);
+  assert.equal(calls, 1);
+  await core.observe(media, scores(null, '7.9'));
+  time += 300_000;
+  assert.equal(core.fresh(media, blank, both), true);
+  await core.refreshed(media);
+  assert.equal(calls, 1);
+  time = 1000 + 7 * oneDay;
+  assert.equal(core.fresh(media, blank, both), false);
+});
+
+test('a delayed persistent read cannot overwrite ratings refreshed during that read', async () => {
+  let confirmRead!: () => void;
+  let finishRead!: (value: FlatEntry) => void;
+  let finishFetch!: (value: { imdb: string; kp: string }) => void;
+  const started = new Promise<void>(resolve => { confirmRead = resolve; });
+  let startFetch!: () => void;
+  const fetching = new Promise<void>(resolve => { startFetch = resolve; });
+  let reads = 0;
+  const core = createCore(entryRepository({
+    read() {
+      if (++reads === 1) return null;
+      return new Promise<FlatEntry>(resolve => { finishRead = resolve; confirmRead(); });
+    },
+  }), { fetch() {
+    startFetch();
+    return new Promise(resolve => { finishFetch = resolve; });
+  } }, () => oneDay);
+  const remote = core.refreshed(media);
+  await fetching;
+  const local = core.observe(media, blank);
+  await started;
+  finishFetch({ imdb: '8.4', kp: '7.9' });
+  await remote;
+  finishRead({ imdb: '5.0', kp: null, expires: 0 });
+  assert.equal((await local).ratings.imdb, '8.4');
+  assert.equal(core.peek(media).imdb, '8.4');
+});
+
+test('slow background persistence for one film does not hold up another film', async () => {
+  let finishWrite!: () => void;
+  let reads = 0;
+  const core = createCore(entryRepository({
+    read: () => { reads++; return null; },
+    write: () => new Promise<void>(resolve => { finishWrite = resolve; }),
+  }), { async fetch() { return { imdb: '8.1', kp: '7.8' }; } }, () => 100);
+  await core.refreshed(media);
+  const other = core.observe({ type: 'tv', id: media.id }, blank);
+  await settle(1);
+  try { assert.equal(reads, 2); }
+  finally { finishWrite(); await other; }
+});
+
+test('unsubscribing one registration leaves another registration of the same callback active', async () => {
+  let delivered = 0;
+  const core = createCore(entryRepository(), { async fetch() { return { imdb: '8.1', kp: '7.8' }; } }, () => 100);
+  const update = () => { delivered++; };
+  const leave = core.refresh(media, update);
+  core.refresh(media, update);
+  leave();
+  await settle();
+  assert.equal(delivered, 1);
+});
+
+test('an expired CUB value is kept when a refresh omits it', async () => {
+  let time = 0;
+  let result: { imdb: string | null; kp: string | null } = { imdb: '8.5', kp: '7.5' };
+  const core = createCore(entryRepository(), { async fetch() { return result; } }, () => time);
+  await core.observe(media, scores('8.0', '7.0'));
+  time += 7 * oneDay;
+  assert.equal((await core.refreshed(media)).imdb, '8.5');
+  time += 7 * oneDay;
+  result = { imdb: null, kp: '7.7' };
+  const refreshed = await core.refreshed(media);
+  assert.equal(refreshed.imdb, '8.5');
+  assert.equal(refreshed.kp, '7.7');
+});
+
+test('a refresh requested by a subscriber reevaluates freshness after the completed job', async () => {
+  let time = 0;
+  let calls = 0;
+  const core = createCore(entryRepository(), {
+    async fetch() { calls++; return { imdb: calls === 1 ? '8.1' : '8.2', kp: null }; },
+  }, () => time);
+  const next = await new Promise<Ratings>(resolve => core.refresh(media, () => {
+    time += oneDay;
+    core.refresh(media, resolve);
+  }));
+  assert.equal(next.imdb, '8.2');
+  assert.equal(calls, 2);
+});
+
+test('a view can cancel a queued title during delivery before that title calls CUB', async () => {
+  const started: string[] = [];
+  const replies = new Map<string, (value: { imdb: string; kp: null }) => void>();
+  const core = createCore(entryRepository(), {
+    fetch({ id }) {
+      started.push(id);
+      return new Promise(resolve => replies.set(id, resolve));
+    },
+  }, () => oneDay);
+  const second: MediaKey = { ...media, id: '2' };
+  const third: MediaKey = { ...media, id: '3' };
+  let cancelQueued!: () => void;
+  core.refresh(media, () => cancelQueued(), RatedTitle.unseen(media));
+  core.refresh(second, () => {}, RatedTitle.unseen(second));
+  cancelQueued = core.refresh(third, () => {}, RatedTitle.unseen(third));
+  assert.deepEqual(started, ['1', '2']);
+  replies.get('1')!({ imdb: '8.1', kp: null });
+  await settle();
+  for (const reply of replies.values()) reply({ imdb: '8.2', kp: null });
+  assert.deepEqual(started, ['1', '2']);
+});
+
+test('a refresh without scores keeps the scores that are already known', async () => {
+  let stored: FlatEntry | null = { imdb: '8.1', kp: '7.9', expires: 0 };
+  const core = createCore(entryRepository({
+    read: () => stored,
+    write: (_key, entry) => { stored = entry; },
+  }), { async fetch() { return { imdb: null, kp: null }; } }, () => 1000);
+  const shown = await core.refreshed(media);
+  assert.deepEqual([shown.imdb, shown.kp], ['8.1', '7.9']);
+  await settle();
+  assert.deepEqual([stored?.imdb, stored?.kp], ['8.1', '7.9']);
+});
+
+test('a refresh with one score keeps the other known score', async () => {
+  const core = createCore(entryRepository({ read: () => ({ imdb: '8.1', kp: '7.9', expires: 0 }) }),
+    { async fetch() { return { imdb: '8.3', kp: null }; } }, () => 1000);
+  const shown = await core.refreshed(media);
+  assert.deepEqual([shown.imdb, shown.kp], ['8.3', '7.9']);
+});
+
+test('a failed refresh after an unreadable store does not overwrite the stored record', async () => {
+  const writes: FlatEntry[] = [];
+  const core = createCore(entryRepository({
+    read() { throw new Error('storage stalled'); },
+    write: (_key, entry) => { writes.push(entry); },
+  }), { async fetch() { throw new Error('offline'); } }, () => 1000);
+  await core.refreshed(media);
+  await settle();
+  assert.deepEqual(writes, []);
+  assert.deepEqual(core.diagnostics.map(event => event.code), ['ratings_source.failed']);
+});

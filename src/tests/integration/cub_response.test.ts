@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cubRatings } from '../../infrastructure/cub/ratings_source';
-import type { MediaKey } from '../../domain/value_objects/ratings';
+import { cubRatings, type CubRequest } from '../../infrastructure/cub/ratings_source';
+import type { MediaKey } from '../../domain/value_objects/media_key';
 
 function lookup(payload: unknown) {
   const source = cubRatings(() => 'cub.example', () => 'test', () => 'ru', () => ({
@@ -37,8 +37,19 @@ test('CUB falls back to English for a missing or malformed TMDB language', async
 
 test('CUB rejects malformed or different IDs even if coercion would match the movie', async () => {
   for (const id of [[42], {}, null, false, 43, '042']) {
-    await assert.rejects(lookup({ id, imdb_rating: 9 }), /CUB lookup failed/);
+    await assert.rejects(lookup({ id, imdb_rating: 9 }), { name: 'RatingsSourceError', kind: 'mismatch' });
   }
+  for (const payload of [null, 'text', { imdb_rating: 9 }]) {
+    await assert.rejects(lookup(payload), { name: 'RatingsSourceError', kind: 'malformed' });
+  }
+});
+
+test('CUB reports a missing host, a host failure and a thrown request as typed failures', async () => {
+  const fetch = (domain: string, request: Partial<CubRequest>) =>
+    cubRatings(() => domain, () => 'test', () => 'ru', () => ({ native() {}, ...request })).fetch({ type: 'movie', id: '42' });
+  await assert.rejects(fetch('', {}), { kind: 'not_configured' });
+  await assert.rejects(fetch('cub.example', { native(_url, _success, failure) { failure(); } }), { kind: 'transport' });
+  await assert.rejects(fetch('cub.example', { native() { throw new Error('bridge'); } }), { kind: 'transport' });
 });
 
 test('CUB accepts matching string and number IDs and distinguishes missing scores from failures', async () => {

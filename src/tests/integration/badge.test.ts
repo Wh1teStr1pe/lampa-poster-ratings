@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
-import { drawBadge } from '../../presentation/lampa/badge';
+import { presentPosterBadge } from '../../presentation/lampa/presenters/poster_badge_presenter';
+import { drawBadge as drawModel } from '../../presentation/lampa/views/badge_view';
+
+const drawBadge = (view: HTMLElement, ratings: { imdb: string | null; kp: string | null }) => drawModel(view, presentPosterBadge(ratings));
 
 test('a real replacement hides the native score, identical scores reuse the node and an empty result restores it', async () => {
   const window = new Window();

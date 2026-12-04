@@ -1,12 +1,15 @@
-import type { RatingsSource } from '../../application/ports/ratings_source';
+import { RatingsSourceError, type RatingsSource } from '../../application/ports/ratings_source';
 import type { Ratings } from '../../domain/value_objects/ratings';
-import { parseRatingsResponse } from './ratings_response';
+import { decodeCubTitle } from './cub_title_payload';
 
 export interface CubRequest {
   native(url: string, success: (data: unknown) => void, failure: () => void, body: null, options: {dataType: 'json'}): void;
   timeout?(ms: number): void;
   clear?(): void;
 }
+
+const hostTimeoutMs = 5000;
+const deadlineMs = 6000;
 
 // CUB adds IMDb and Kinopoisk scores to the TMDB detail query that Lampa itself sends.
 // Other query shapes are usually redirected to plain TMDB, which has no such scores.
@@ -23,25 +26,25 @@ export function cubRatings(domain: () => string, apiKey: () => string, language:
     async fetch(media) {
       const host = domain();
       const key = apiKey();
-      if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)+$/i.test(host) || !key) throw new Error('CUB unavailable');
+      if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)+$/i.test(host) || !key) throw new RatingsSourceError('not_configured');
       const url = 'https://tmdb.' + host + '/3/' + media.type + '/' + media.id + '?api_key=' + encodeURIComponent(key) + '&' + detailQuery(language());
       const request = createRequest();
       return new Promise<Ratings>((resolve, reject) => {
-        const fail = () => { clearTimeout(timer); reject(new Error('CUB lookup failed')); };
+        const fail = (error: RatingsSourceError) => { clearTimeout(timer); reject(error); };
         const timer = setTimeout(async () => {
-          fail();
+          fail(new RatingsSourceError('timeout'));
           try { await request.clear?.(); }
           catch { /* The lookup has already failed. Host cleanup is best effort. */ }
-        }, 6000);
+        }, deadlineMs);
         try {
-          request.timeout?.(5000);
+          request.timeout?.(hostTimeoutMs);
           request.native(url, raw => {
             clearTimeout(timer);
-            const ratings = parseRatingsResponse(raw, media);
-            if (ratings === null) return fail();
-            resolve(ratings);
-          }, fail, null, { dataType: 'json' });
-        } catch { fail(); }
+            const decoded = decodeCubTitle(raw, media);
+            if (typeof decoded === 'string') return fail(new RatingsSourceError(decoded));
+            resolve(decoded);
+          }, () => fail(new RatingsSourceError('transport')), null, { dataType: 'json' });
+        } catch (error) { fail(new RatingsSourceError('transport', error)); }
       });
     },
   };

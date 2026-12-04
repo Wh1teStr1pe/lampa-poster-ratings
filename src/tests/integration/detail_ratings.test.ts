@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
-import { drawDetailRatings } from '../../presentation/lampa/detail_ratings';
+import { presentDetailRatings } from '../../presentation/lampa/presenters/detail_ratings_presenter';
+import { drawDetailRatings } from '../../presentation/lampa/views/detail_ratings_view';
 
 for (const cardify of [true, false]) {
   test(cardify ? 'Cardify shows ratings beside the age label' : 'the default theme replaces native scores and preserves its fallback', async () => {
@@ -13,7 +14,7 @@ for (const cardify of [true, false]) {
         (cardify ? '' : native) + '<div class="full-start__pg">16+</div><div class="full-start__status">Released</div></div></div></div>';
       const row = win.document.querySelector('.full-start-new__rate-line')!;
       const age = row.querySelector('.full-start__pg')!;
-      const draw = (imdb: string | null, kp: string | null) => drawDetailRatings(row as unknown as HTMLElement, { imdb, kp });
+      const draw = (imdb: string | null, kp: string | null) => drawDetailRatings(row as unknown as HTMLElement, presentDetailRatings({ imdb, kp }));
       draw('8.1', '7.9');
       const badges = row.querySelectorAll('[data-lpr-source]');
       assert.equal(badges.length, 2);
