@@ -3,7 +3,9 @@ const displayContract = 'application/use_cases/display_poster_ratings\\.ts$';
 
 // The strings are project-relative paths after module resolution.
 const allowed = {
-  domain: ['domain/'],
+  'domain/value_objects': ['domain/value_objects/'],
+  'domain/services': ['domain/value_objects/', 'domain/services/'],
+  'domain/entities': ['domain/value_objects/', 'domain/services/', 'domain/entities/'],
   'application/ports': ['domain/', 'application/ports/'],
   'application/dto': ['domain/', 'application/dto/'],
   'application/use_cases': ['domain/', 'application/ports/', 'application/dto/', 'application/use_cases/'],
@@ -40,6 +42,13 @@ module.exports = {
       severity: 'error',
       from: { path: '^src/' + displayContract },
       to: {},
+    },
+    {
+      // Name a module after its responsibility, not after its kind.
+      name: 'no-generic-module-names',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '^src/tests/' },
+      to: { path: '/(?:common|helpers|helper|utils|util)(?:/|[.]ts$)' },
     },
     {
       name: 'keep-core-independent',

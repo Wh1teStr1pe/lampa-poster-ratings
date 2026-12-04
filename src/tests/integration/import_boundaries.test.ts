@@ -135,3 +135,32 @@ test('bootstrap wires registered production modules and rejects unregistered loc
   });
   assert.match(result.output, /boundary-bootstrap/);
 });
+
+test('domain values cannot depend on services or entities, and services cannot depend on entities', () => {
+  const result = checkImports({
+    'domain/entities/title': 'export class Title {}',
+    'domain/services/policy': "export type { Title } from '../entities/title';",
+    'domain/value_objects/value': "export type { Title } from '../entities/title';",
+    'domain/value_objects/other': "export * from '../services/policy';",
+  });
+  assert.match(result.output, /boundary-domain-services: src\/domain\/services\/policy.ts/);
+  assert.match(result.output, /boundary-domain-value_objects: src\/domain\/value_objects\/value.ts/);
+  assert.match(result.output, /boundary-domain-value_objects: src\/domain\/value_objects\/other.ts/);
+});
+
+test('an entity may use domain services and values', () => {
+  const result = checkImports({
+    'domain/value_objects/score': 'export type Score = string;',
+    'domain/services/merge': "import type { Score } from '../value_objects/score'; export const pick = (a: Score) => a;",
+    'domain/entities/title': "export { pick } from '../services/merge';",
+  });
+  assert.equal(result.status, 0, result.output);
+});
+
+test('production modules cannot be named common, helpers or utils', () => {
+  const result = checkImports({
+    'domain/value_objects/utils': 'export const id = 1;',
+    'domain/value_objects/score': "export { id } from './utils';",
+  });
+  assert.match(result.output, /no-generic-module-names/);
+});

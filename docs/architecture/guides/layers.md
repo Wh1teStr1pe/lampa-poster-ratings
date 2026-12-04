@@ -4,7 +4,9 @@ The source entry is `src/bootstrap.ts`. Bun bundles it into the standalone brows
 
 | Location | Responsibility | Allowed internal dependencies |
 | --- | --- | --- |
-| `src/domain/{value_objects,entities,services}/` | Media identity, score invariants and entity-owned behavior | Domain |
+| `src/domain/value_objects/` | Media identity, score invariants and other immutable values | Value objects |
+| `src/domain/services/` | Stateless domain policies over values | Services, value objects |
+| `src/domain/entities/` | Identity with owned state transitions | Entities, services, value objects |
 | `src/application/ports/` | Define the ratings source and repository contracts in terms understood by the use cases | Ports, domain |
 | `src/application/dto/` | Application data shared by at least two distinct use cases | Application DTOs, domain |
 | `src/application/use_cases/` | Coordinate retrieval, shared in-flight requests and cache updates | Use cases, application DTOs, ports, domain |

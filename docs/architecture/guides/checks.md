@@ -18,6 +18,8 @@ The hook checks both runtime and type-only imports from presentation. Its only a
 
 The hook rejects imports between the CUB and IndexedDB adapters in both directions. It permits a use case to import from `application/dto/`. Reviewers verify that two distinct use cases share the contract before extracting a DTO. The integration suite exercises both allowed and forbidden imports against the real dependency-cruiser configuration.
 
+Inside the domain, value objects import only value objects, services also import value objects, and entities also import services. A production module named `common`, `helper(s)` or `util(s)` fails the check: name a module after its responsibility.
+
 Every source module must belong to a registered location, including an isolated module with zero imports and zero importers. An isolated module inside a registered layer is valid.
 
 Review responsibilities, runtime data validation, dependency injection and calls to browser globals during code review. The import graph only captures dependencies visible to static analysis. Follow the red, green, refactor cycle. For a focused iteration, run a single test file or filter by name. Run `bun test src/tests/unit`, then `bun run build` before `bun test src/tests/integration`. Run `bun run typecheck` to check the inner layers with an ECMAScript-only library, the browser entry with DOM types, and the test sources with their own configuration. Verify scrolling on the target TV separately.
