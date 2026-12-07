@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,15 +9,42 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const script = (name: string) => join(root, 'scripts/checks', name);
 
+// Hooks inherit variables such as GIT_INDEX_FILE that point at the repository being committed.
+// A fixture repository drops them, or its commands would write into that repository's index.
+function fixtureEnv(extra: Readonly<Record<string, string>> = {}): Record<string, string | undefined> {
+  const inherited = Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'));
+  return { ...Object.fromEntries(inherited), GIT_CONFIG_GLOBAL: '/dev/null', ...extra };
+}
+
 function run(name: string, args: readonly string[], cwd = root) {
-  const result = spawnSync(process.execPath, [script(name), ...args], { cwd, encoding: 'utf8' });
+  const env = cwd === root ? process.env : fixtureEnv();
+  const result = spawnSync(process.execPath, [script(name), ...args], { cwd, encoding: 'utf8', env });
   return { status: result.status, output: result.stdout + result.stderr };
 }
 
 function git(cwd: string, ...args: string[]) {
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null' } });
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', env: fixtureEnv() });
   assert.equal(result.status, 0, result.stderr);
 }
+
+// Git exports GIT_INDEX_FILE to the hooks of `git commit -a`, and the fast suite runs in those hooks.
+test('a fixture repository leaves the index of the commit that runs the hooks alone', () => {
+  const outer = mkdtempSync(join(tmpdir(), 'outer-index-'));
+  const repo = mkdtempSync(join(tmpdir(), 'fixture-'));
+  const inherited = process.env['GIT_INDEX_FILE'];
+  try {
+    process.env['GIT_INDEX_FILE'] = join(outer, 'index');
+    git(repo, 'init', '-q');
+    writeFileSync(join(repo, 'a.txt'), 'a\n');
+    git(repo, 'add', 'a.txt');
+    assert.equal(existsSync(join(outer, 'index')), false);
+  } finally {
+    if (inherited === undefined) delete process.env['GIT_INDEX_FILE'];
+    else process.env['GIT_INDEX_FILE'] = inherited;
+    rmSync(outer, { recursive: true, force: true });
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
 
 test('the documentation of this repository has no broken links', () => {
   const result = run('doc_links/check_doc_links.ts', []);
@@ -203,7 +230,7 @@ test('a pushed commit made without the hooks is checked, one made before the che
     commit();
     stage({ 'README.md': '# New\n' });
     git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'Update readme');
-    const env = { ...process.env, PRE_COMMIT_FROM_REF: '0000000000000000000000000000000000000000', PRE_COMMIT_TO_REF: 'HEAD' };
+    const env = fixtureEnv({ PRE_COMMIT_FROM_REF: '0000000000000000000000000000000000000000', PRE_COMMIT_TO_REF: 'HEAD' });
     const all = spawnSync(process.execPath, [script('pushed/check_pushed_commits.ts')], { cwd: repo, encoding: 'utf8', env });
     assert.equal(all.status, 1);
     assert.match(all.stdout + all.stderr, /found 1 problem[\s\S]*Conventional Commits/);
