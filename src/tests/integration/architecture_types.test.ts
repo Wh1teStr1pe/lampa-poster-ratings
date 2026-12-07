@@ -78,10 +78,10 @@ function entityCopies(p: TypedProgram): string[] {
 }
 
 const mutators = ['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse', 'fill', 'copyWithin', 'set', 'add', 'delete', 'clear'];
+const mutable = (type: ts.Type) => (type.isUnion() ? type.types : [type]).some(part => mutators.some(name => part.getProperty(name)));
 
 // A value object holds no collection that can change: arrays, maps and sets are read-only.
 function mutableValueParts(p: TypedProgram): string[] {
-  const mutable = (type: ts.Type) => (type.isUnion() ? type.types : [type]).some(part => mutators.some(name => part.getProperty(name)));
   return p.files('src/domain/value_objects/').flatMap(file => file.statements
     .filter((statement): statement is ts.InterfaceDeclaration | ts.TypeAliasDeclaration => ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement))
     .flatMap(declaration => {
@@ -103,6 +103,25 @@ function ports(p: TypedProgram): Set<ts.Symbol> {
     .flatMap(declaration => p.checker.getSymbolAtLocation(declaration.name) ?? [])));
 }
 
+// A module is loaded once per page, so a top-level collection that can change is state shared by
+// every caller, also when a factory or a call creates it.
+function mutableModuleValues(p: TypedProgram): string[] {
+  return p.files('src/').flatMap(file => file.statements.filter(ts.isVariableStatement).flatMap(statement =>
+    statement.declarationList.declarations.filter(declaration => mutable(p.checker.getTypeAtLocation(declaration.name)))
+      .map(declaration => at(p, declaration) + ' ' + declaration.name.getText())));
+}
+
+// A port is an interface: an object alias with methods would escape the rules that read ports.
+// A function type such as a cancel callback, and a union of names, are not ports.
+function aliasPorts(p: TypedProgram): string[] {
+  const behaves = (type: ts.Type, at: ts.Node) => (type.flags & (ts.TypeFlags.Object | ts.TypeFlags.Intersection)) !== 0 &&
+    type.getCallSignatures().length === 0 &&
+    type.getProperties().some(property => p.checker.getTypeOfSymbolAtLocation(property, at).getCallSignatures().length > 0);
+  return p.files('src/application/ports/').flatMap(file => file.statements.filter(ts.isTypeAliasDeclaration)
+    .filter(alias => behaves(p.checker.getTypeAtLocation(alias.name), alias))
+    .map(alias => alias.name.text));
+}
+
 // A port stays narrow, counting what it inherits.
 function widePorts(p: TypedProgram): string[] {
   return [...ports(p)].flatMap(port => {
@@ -120,7 +139,8 @@ function portLiterals(p: TypedProgram): string[] {
   const isPort = (type: ts.Type | undefined): boolean => !!type &&
     (portSymbols.has(symbolOf(type) as ts.Symbol) || (type.aliasTypeArguments ?? []).some(isPort) || (type.isUnionOrIntersection() && type.types.some(isPort)));
   return p.files('src/').filter(file => !portImplementationPlaces.test(p.path(file))).flatMap(file => descendants(file)
-    .filter(node => ts.isObjectLiteralExpression(node) || ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isClassExpression(node))
+    .filter(node => ts.isObjectLiteralExpression(node) || ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isClassExpression(node) ||
+      (ts.isCallExpression(node) && node.expression.getText() === 'Object.freeze'))
     .filter(node => isPort(p.checker.getContextualType(node as ts.Expression)))
     .map(node => at(p, node)));
 }
@@ -185,6 +205,36 @@ test('value objects hold no array, map or set that can change', () => {
   assert.deepEqual(mutableValueParts(planted), ['Policy.tags', 'Policy.byName', 'Policy.seen', 'Names']);
 });
 
+test('no module keeps a collection that can change at the top level, however it was created', () => {
+  assert.deepEqual(mutableModuleValues(productionProgram()), []);
+  const planted = fixtureProgram({
+    'src/presentation/lampa/views/cache.ts': [
+      'function createCache() { return new Map<string, number>(); }',
+      'export const cache = createCache();',
+      "export const names = 'a,b'.split(',');",
+      "export const fixed = Object.freeze('a,b'.split(','));",
+      'export const lookup: ReadonlyMap<string, number> = createCache();',
+    ].join('\n'),
+  });
+  assert.deepEqual(mutableModuleValues(planted), ['src/presentation/lampa/views/cache.ts:2 cache', 'src/presentation/lampa/views/cache.ts:3 names']);
+});
+
+test('a port is an interface, not an alias', () => {
+  assert.deepEqual(aliasPorts(productionProgram()), []);
+  const planted = fixtureProgram({
+    'src/application/ports/system/clock.ts': [
+      'export type Clock = { now(): number };',
+      'interface A { a(): void }',
+      'interface B { b(): void }',
+      'export type Both = A & B;',
+      'export type Cancel = () => void;',
+      "export type Kind = 'timeout' | 'blocked';",
+      'export type Event = { readonly code: string };',
+    ].join('\n'),
+  });
+  assert.deepEqual(aliasPorts(planted), ['Clock', 'Both']);
+});
+
 test('a port stays narrow, counting the members it inherits', () => {
   assert.deepEqual(widePorts(productionProgram()), []);
   const methods = (prefix: string) => [1, 2, 3, 4, 5].map(index => prefix + index + '(): void;').join(' ');
@@ -203,10 +253,11 @@ test('a literal passed or returned where a port is expected is an implementation
       'function deliver(diagnostics: Diagnostics, event: DiagnosticEvent) { diagnostics.report(event.code); }',
       "export function run() { deliver({ report() {} }, { code: 'x' }); }",
       "export function narrow(): Pick<Diagnostics, 'report'> { return { report: () => {} }; }",
+      'export function frozen() { deliver(Object.freeze({ report() {} }), { code: "y" }); }',
     ].join('\n'),
     'src/infrastructure/system/console_diagnostics.ts': "import type { Diagnostics } from '../../application/ports/system/diagnostics';\nexport const consoleDiagnostics: Diagnostics = { report() {} };\n",
   });
-  assert.deepEqual(portLiterals(planted), ['src/application/use_cases/deliver.ts:3', 'src/application/use_cases/deliver.ts:4']);
+  assert.deepEqual(portLiterals(planted), ['src/application/use_cases/deliver.ts:3', 'src/application/use_cases/deliver.ts:4', 'src/application/use_cases/deliver.ts:5']);
 });
 
 test('only the IndexedDB adapter restores a title or reads its state', () => {

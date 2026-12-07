@@ -5,7 +5,7 @@ import { parseScore } from '../../../domain/value_objects/score';
 
 // The sources CUB supplies and the response field of each.
 const cubFields = Object.freeze({ imdb: 'imdb_rating', kp: 'kp_rating' } as const) satisfies Partial<Record<RatingSource, string>>;
-export const cubSources = Object.keys(cubFields) as (keyof typeof cubFields)[];
+export const cubSources = Object.freeze(Object.keys(cubFields) as (keyof typeof cubFields)[]);
 
 export type CubTitleDecoding = Ratings | 'malformed' | 'mismatch';
 

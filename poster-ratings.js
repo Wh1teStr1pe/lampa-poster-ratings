@@ -746,7 +746,7 @@
 
   // src/infrastructure/external/cub/cub_title_payload.ts
   var cubFields = Object.freeze({ imdb: "imdb_rating", kp: "kp_rating" });
-  var cubSources = Object.keys(cubFields);
+  var cubSources = Object.freeze(Object.keys(cubFields));
   function decodeCubTitle(raw, expected) {
     if (!raw || typeof raw !== "object" || !("id" in raw))
       return "malformed";
