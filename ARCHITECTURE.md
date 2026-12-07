@@ -7,7 +7,7 @@ The plugin shows IMDb and Kinopoisk ratings on Lampa posters and detail pages. I
 | Where does a new file, DTO, port or rule belong? | [Layers and placement](docs/architecture/guides/layers.md) |
 | What is a rated title, and which rules does it enforce? | [Domain model](docs/architecture/guides/domain.md) |
 | Which imports are allowed? | [Executable rules](.dependency-cruiser.cjs) and [checks](docs/architecture/guides/checks.md) |
-| How does this map to the reference project architecture proposal? | [Canon map](docs/architecture/canon-map.md) |
+| How does this map to the reference architecture? | [Canon map](docs/architecture/canon-map.md) |
 | Why is it built this way? | [Decision log](docs/adr/README.md) |
 | How are changes verified? | [Development rules](AGENTS.md) and [testing](docs/architecture/guides/testing.md) |
 

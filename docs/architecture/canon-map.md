@@ -1,6 +1,6 @@
 # Canon map
 
-This plugin applies the architecture proposed for the reference project in its 13 ADRs with decisions D1–D28. The table maps each canon decision (Dn) to its implementation here. A row marked *not applicable* names the reason in one line.
+This plugin applies a reference Clean Architecture and DDD proposal of 13 decision records with decisions D1–D28. The table maps each canon decision (Dn) to its implementation here. A row marked *not applicable* names the reason in one line.
 
 | Canon decision | In this plugin | Where |
 |---|---|---|
