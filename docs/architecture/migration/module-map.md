@@ -23,6 +23,6 @@ Use this index to find the owner before changing code. Paths are relative to `sr
 | Badge and detail view models, DOM drawing, styles, plugin markers | `presentation/lampa/presenters/*`, `presentation/lampa/views/*` |
 | Settings screen | `presentation/lampa/settings/settings_screen.ts` |
 | Binding cards to the service | `presentation/lampa/controllers/poster_controller.ts` |
-| Executable specifications and shared fakes | `tests/unit/{domain,application,presentation,types}/`, `tests/integration/` (with `application/` for the composed graph and the port contracts), `tests/support/`, browser HTML in `tests/integration/fixtures/` |
+| Executable specifications and shared fakes | `tests/unit/{domain,application,presentation,types,scripts}/`, `tests/integration/` (with `application/` for the composed graph and `scripts/` for the repository check commands), `tests/support/`, browser HTML in `tests/integration/fixtures/` |
 
 The moves to this structure kept the database name, version, store, keys and fields, and the settings keys.

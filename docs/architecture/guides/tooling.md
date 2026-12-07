@@ -1,6 +1,6 @@
 # Toolchain and contribution workflow
 
-Why: ADRs [0011](../../adr/0011-executable-checks.md), [0019](../../adr/0019-architecture-checks.md), [0026](../../adr/0026-pinned-bun-and-staged-hooks.md), [0027](../../adr/0027-repository-checks.md).
+Why: ADRs [0011](../../adr/0011-executable-checks.md), [0013](../../adr/0013-documentation-ownership.md), [0019](../../adr/0019-architecture-checks.md), [0026](../../adr/0026-pinned-bun-and-staged-hooks.md), [0027](../../adr/0027-repository-checks.md), [0029](../../adr/0029-checks-that-cannot-be-skipped.md).
 
 Bun 1.3.10 and typos 1.51.1 are pinned in [mise.toml](../../../mise.toml); Bun is also pinned and in `packageManager` and `engines` of [package.json](../../../package.json): the committed bundle is compared byte for byte with a fresh build, so every machine must build with the same Bun. Dependencies are locked in [bun.lock](../../../bun.lock). Install mise or Bun 1.3.10, a Node.js runtime compatible with dependency-cruiser, and prek. From the repository root:
 
@@ -22,7 +22,7 @@ prek install
 
 A hook never changes generated files: when the bundle is stale, the commit fails and asks for `bun run build`. The file hygiene hooks fix whitespace in place and fail the commit so the fix can be reviewed and staged. Run a stage by hand with `prek run --all-files` or `prek run --hook-stage pre-push --all-files`.
 
-TypeScript checks the core with ECMAScript libraries, the browser entry with DOM types, and tests with their own configuration. The browser build produces the root IIFE that the Chromium tests load.
+TypeScript checks the core with ECMAScript libraries, the browser entry with DOM types, and tests and repository checks with their own configurations. The browser build produces the root IIFE that the Chromium tests load.
 
 ## Repository checks
 

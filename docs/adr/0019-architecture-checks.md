@@ -1,6 +1,6 @@
 # 0019. Check the full layer matrix and module size
 
-Status: Accepted, amended by [0023](0023-failure-reporting-and-check-scope.md)
+Status: Accepted, amended by [0023](0023-failure-reporting-and-check-scope.md), [0025](0025-boundaries-by-types-and-rules.md), [0027](0027-repository-checks.md) and [0028](0028-architecture-rules-in-hooks.md)
 Date: 2026-12-04
 
 ## Decision

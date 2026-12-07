@@ -1,6 +1,6 @@
 # Rendering in Lampa
 
-Why: ADRs [0008](../../adr/0008-host-rendering.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md).
+Why: ADRs [0006](../../adr/0006-lampa-and-bootstrap.md), [0008](../../adr/0008-host-rendering.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md).
 
 The presenter observes existing and newly inserted poster cards across catalog rows via DOM selectors. Collections are excluded. Detail pages arrive via Lampa's `full` event with type `complite` (host spelling). Presentation maps the host input once per preparation and calls the [public contract](../../../src/application/contracts/poster_ratings.ts).
 

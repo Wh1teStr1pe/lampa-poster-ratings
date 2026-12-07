@@ -1,6 +1,6 @@
 # Architecture decisions
 
-Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accepted decision records a choice and its consequences. For a new decision use the next number, status, date, context, decision, alternatives and consequences. Use status `proposed` during review; record `accepted` on adoption and link a superseding ADR when the decision changes.
+Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accepted decision records a choice and its consequences. For a new decision use the next number, status, date, context, decision, alternatives and consequences. Use status `proposed` during review; record `accepted` on adoption and link a superseding ADR when the decision changes. ADRs 0001–0022 predate this template and may lack some sections ([0030](0030-recorded-exceptions.md)).
 
 | Decision | Canon decisions ([map](../architecture/canon-map.md)) | Status |
 |---|---|---|
@@ -9,12 +9,12 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0003 · Model ratings and media identity as values](0003-domain-values.md) | D4, D5–D5c | Superseded by 0014 |
 | [0004 · Route explicit cache reset through application](0004-cache-reset.md) | D6, D6a–D6c, D22 | Accepted; amended by 0015 |
 | [0005 · Own source and repository contracts in application](0005-ports-and-adapters.md) | D6, D7, D10 | Accepted |
-| [0006 · Assemble host dependencies in bootstrap](0006-lampa-and-bootstrap.md) | D8, D9, D16 | Accepted; amended by 0015 |
+| [0006 · Assemble host dependencies in bootstrap](0006-lampa-and-bootstrap.md) | D8, D9, D16 | Accepted; amended by 0015 and 0021 |
 | [0007 · Keep data contracts with their owner](0007-schemas-and-dtos.md) | D11–D15 | Accepted; amended by 0016 |
 | [0008 · Render inside the existing host layout](0008-host-rendering.md) | D18 | Accepted |
 | [0009 · Share work by media key](0009-request-lifecycle.md) | D20, D21 | Accepted; amended by 0018 |
 | [0010 · Test policy, adapter contracts and the shipped bundle](0010-test-boundaries.md) | D17 | Accepted |
-| [0011 · Check imports at commit time](0011-executable-checks.md) | D23, D26 | Accepted; amended by 0019 |
+| [0011 · Check imports at commit time](0011-executable-checks.md) | D23, D26 | Accepted; amended by 0019, 0026 and 0027 |
 | [0012 · Preserve installed data across module changes](0012-compatible-migration.md) | D24 | Accepted |
 | [0013 · Keep architecture and contributor instructions in the repository](0013-documentation-ownership.md) | D1, D28 | Accepted |
 | [0014 · Model a rated title as an entity](0014-rated-title-entity.md) | D5, D5b | Accepted; transition style superseded by 0020 |
@@ -22,7 +22,7 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0016 · Type failures at ports and report them once](0016-typed-errors-and-diagnostics.md) | D14, D15 | Accepted; amended by 0023 |
 | [0017 · Keep each limit with its owner](0017-constants-and-policies.md) | D13 | Accepted |
 | [0018 · Run the view lifecycle in the application](0018-clock-scheduler-lifecycle.md) | D10, D20 | Accepted |
-| [0019 · Check the full layer matrix and module size](0019-architecture-checks.md) | D23, D26, D27 | Accepted; amended by 0023 |
+| [0019 · Check the full layer matrix and module size](0019-architecture-checks.md) | D23, D26, D27 | Accepted; amended by 0023, 0025, 0027 and 0028 |
 | [0020 · Apply the DDD roles strictly](0020-strict-ddd-roles.md) | D5b, D12 | Accepted |
 | [0021 · Compose once and give each collaborator a narrow role](0021-composition-and-narrow-roles.md) | D9, D25 | Accepted |
 | [0022 · Group ports and adapters by kind and keep the core pure](0022-ports-by-kind.md) | D6, D7, D14 | Accepted |
@@ -33,3 +33,4 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0027 · Check repository rules with small tested scripts and standard tools](0027-repository-checks.md) | D23, D26, D27, D28 | Accepted |
 | [0028 · Check the DDD roles, thresholds and boundary records on every commit](0028-architecture-rules-in-hooks.md) | D5b, D12, D23, D25, D26 | Accepted |
 | [0029 · Make the repository checks hold for deletions, renames and their own changes](0029-checks-that-cannot-be-skipped.md) | D23, D26, D27 | Accepted |
+| [0030 · Record the exceptions the reviews kept](0030-recorded-exceptions.md) | D5b, D12, D25 | Accepted |

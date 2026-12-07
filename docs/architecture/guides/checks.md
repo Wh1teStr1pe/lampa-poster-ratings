@@ -1,6 +1,6 @@
 # Architecture checks
 
-Why: ADRs [0019](../../adr/0019-architecture-checks.md), [0023](../../adr/0023-failure-reporting-and-check-scope.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md), [0028](../../adr/0028-architecture-rules-in-hooks.md), [0029](../../adr/0029-checks-that-cannot-be-skipped.md).
+Why: ADRs [0019](../../adr/0019-architecture-checks.md), [0023](../../adr/0023-failure-reporting-and-check-scope.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md), [0028](../../adr/0028-architecture-rules-in-hooks.md), [0029](../../adr/0029-checks-that-cannot-be-skipped.md), [0030](../../adr/0030-recorded-exceptions.md).
 
 Install Node.js (a version supported by the pinned dependency-cruiser), Bun and prek. From the repository root run:
 
@@ -30,7 +30,7 @@ A unit test may not import an adapter, the composition, bootstrap, an integratio
 
 [`architecture_rules.test.ts`](../../../src/tests/integration/architecture_rules.test.ts) checks the DDD roles: an exported use case signature does not name `RatedTitle`, its state or its view; value objects are readonly data, not classes; domain and application modules keep no `let`, unfrozen object or array literal, or shared instance at the top level; `application/contracts/` declares only types; and every port that an adapter names has a `*_contract.test.ts` that names it.
 
-Review responsibilities, runtime data validation, dependency injection and calls to browser globals during code review. The import graph only captures dependencies visible to static analysis. Follow the red, green, refactor cycle. For a focused iteration, run a single test file or filter by name. Run `bun test src/tests/unit`, then `bun run build` before `bun test src/tests/integration`. Run `bun run typecheck` to check the inner layers with an ECMAScript-only library, the browser entry with DOM types, and the test sources with their own configuration. Verify scrolling on the target TV separately.
+Review responsibilities, runtime data validation, dependency injection and calls to browser globals during code review. The import graph only captures dependencies visible to static analysis. Follow the red, green, refactor cycle. For a focused iteration, run a single test file or filter by name. Run `bun test src/tests/unit`, then `bun run build` before `bun test src/tests/integration`. Run `bun run typecheck` to check the inner layers with an ECMAScript-only library, the browser entry with DOM types, the test sources and the repository checks with their own configurations. Verify scrolling on the target TV separately.
 
 The integration suite exercises the distributed bundle in headless Chromium on offline default and Cardify detail fixtures. After installing dependencies, run `bunx playwright-core install chromium` once. Rebuild the bundle before testing changes to its source.
 
@@ -64,5 +64,8 @@ Each principle is checked on three tiers, as in the canon: a mechanical rule tha
 | `composePosterRatingsParts` is exported | Tests observe the graph bootstrap builds | Tests can observe through the public contract alone |
 | Composition roots skip the fan-out metric | They wire every collaborator | Never; they are the composition |
 | `RatedTitle.restore` accepts a decoded state | The schema validates it first | A second storage format needs its own decoder |
+| The track use case returns a plan and a tracking handle | Tracking a view has a lifetime; the handle carries no entity | Never; ratings still reach the view as `TitleRatings` |
+| `wantsRatings` lives with `PosterQuery` | Moving it would raise the track use case above the fan-out threshold | The track use case is split |
+| `TitleRecords` includes `peek`, and two use cases get or create a title | Narrowing them changes the use case test fakes | A change that needs those tests anyway |
 
 Review the changes in responsibilities and the number of dependencies when a module grows. The import graph and TypeScript enforce structure. Contract tests enforce observable behavior. Review covers the domain meaning of operations, exception handling and ownership of state. Measure scrolling and repeat requests on a target device before making a performance claim.

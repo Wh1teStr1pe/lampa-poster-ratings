@@ -1,6 +1,6 @@
 # Layers and placement
 
-Why: ADRs [0002](../../adr/0002-package-and-layers.md), [0015](../../adr/0015-application-structure.md), [0020](../../adr/0020-strict-ddd-roles.md), [0021](../../adr/0021-composition-and-narrow-roles.md), [0022](../../adr/0022-ports-by-kind.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md).
+Why: ADRs [0002](../../adr/0002-package-and-layers.md), [0005](../../adr/0005-ports-and-adapters.md), [0016](../../adr/0016-typed-errors-and-diagnostics.md), [0017](../../adr/0017-constants-and-policies.md), [0015](../../adr/0015-application-structure.md), [0020](../../adr/0020-strict-ddd-roles.md), [0021](../../adr/0021-composition-and-narrow-roles.md), [0022](../../adr/0022-ports-by-kind.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md).
 
 The source entry is `src/bootstrap.ts`. Bun bundles it into the standalone browser script at the repository root. dependency-cruiser enforces the table below; the [executable rules](../../../.dependency-cruiser.cjs) are the source of truth.
 
@@ -9,13 +9,13 @@ The source entry is `src/bootstrap.ts`. Bun bundles it into the standalone brows
 | `domain/value_objects/` | Immutable values, their invariants and their own rules | Value objects |
 | `domain/services/` | Rules that span several entities. None exist yet | Services, value objects |
 | `domain/entities/` | Identity with owned state transitions; a method changes only its own instance | Entities, services, value objects |
-| `application/ports/{external,repositories,system}/` | What the application needs from each kind of technology, and its typed errors | Ports of the same kind, `ports/errors`; external and repositories also value objects, repositories also entities |
+| `application/ports/{external,repositories,system}/` | What the application needs from each kind of technology, and its typed errors | Ports of the same kind; external and repositories also `ports/errors` and value objects, repositories also entities |
 | `application/ports/errors/` | The shared base of typed port failures | Nothing |
 | `application/dto/` | Request and response models shared by two or more use cases | DTOs, value objects |
 | `application/session/` | Application state outside the domain: title memory, unreadable marks, persistence order, title store, refresh queue, cache epoch | Session, ports, entities, value objects |
 | `application/use_cases/<context>/` | One scenario per file; returns response models, never entities | Use cases, session, DTOs, ports, domain |
 | `application/contracts/` | The public contract for presentation | Nothing |
-| `application/mappers/` | Pure conversions between contract shapes and application models | Mappers, contracts, DTOs, value objects |
+| `application/mappers/` | Pure conversions between contract shapes and application models | Mappers, contracts, DTOs, value objects, domain services |
 | `application/facade/` | Implements the public contract with the use cases | Facade, contracts, mappers, DTOs, use cases |
 | `application/composition/` | Builds the application object graph from ports | Composition, facade, use cases, session, ports, DTOs, contracts, value objects |
 | `infrastructure/external/cub/` | CUB transport, query shape and payload decoding | Same adapter, external ports, `ports/errors`, value objects |

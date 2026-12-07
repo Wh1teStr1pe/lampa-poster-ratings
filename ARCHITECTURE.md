@@ -25,7 +25,7 @@ bootstrap      ─► every production layer
 src/
   bootstrap.ts                            composition root: picks adapters, starts the UI
   domain/
-    value_objects/                        Score, MediaKey, Ratings, CardObservation, SourceSelection, lifetime, RatingsPolicy
+    value_objects/                        Score, MediaKey, RatingSource, Ratings, CardObservation, SourceSelection, lifetime, RatingsPolicy
     services/                             rules spanning several entities (none yet)
     entities/                             RatedTitle: one title's ratings; methods change the title itself
   application/

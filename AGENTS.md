@@ -5,7 +5,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the a
 - Write all repository text in English, including this file, documentation, code comments, UI strings, and commit messages.
 - Follow all five SOLID principles. Check import boundaries with prek and review behavioral contracts and responsibilities when changing a layer.
 - Write plugin source in strict TypeScript. Treat unknown Lampa and CUB payloads as `unknown` and validate them at the adapter boundary.
-- Use `bun run typecheck` to check core, browser and test types, Bun for tests and browser builds, and a single IIFE file named `poster-ratings.js` for distribution.
+- Use `bun run typecheck` to check core, browser, test and script types, Bun for tests and browser builds, and a single IIFE file named `poster-ratings.js` for distribution.
 - Use Lampa's DOM and settings API for presentation and IndexedDB for persistent ratings.
 - Record changes to architectural boundaries in an ADR, in the same commit as the import rules, and update the relevant guide and tests.
 - Presentation may depend on its own layer and `application/contracts/` only. Domain rules belong in the domain; scenarios belong in use cases.
@@ -20,7 +20,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the a
 1. One reason to change: the change serves one actor.
 2. Dependencies point inward and the import check passes.
 3. A port carries no technology: no `IDB*`, `XMLHttpRequest` or `Lampa` types in its signature.
-4. Titles are addressed by `MediaKey`, not by a string.
+4. Titles are addressed by `MediaKey`, or `MediaKeyId` inside the session, never by a plain string.
 5. A port has at most seven members, and a port with several implementations has a contract test that covers failures.
 6. A failure crossing a port is typed and has a `code()`.
 7. A recovered failure is reported once, where it is handled.
@@ -37,4 +37,4 @@ Do not name modules `common`, `helpers` or `utils`, raise an architecture thresh
 - A test added for existing behaviour is a characterization test: say so in the commit and prove it by breaking the rule it pins and watching it fail.
 - Run the touched tests while working. The pre-commit hook runs the fast checks, the commit-msg hook checks the message, and the pre-push hook runs the full suite; install them with `prek install` and do not bypass them.
 - Place isolated tests of rules and use cases in `src/tests/unit/`. Place tests that exercise collaborating production components or real adapter contracts in `src/tests/integration/`.
-- For a regression, reproduce the failure through the affected entry point. Run both suites before committing.
+- For a regression, reproduce the failure through the affected entry point. The hooks run the fast suites on commit and the full suite on push.

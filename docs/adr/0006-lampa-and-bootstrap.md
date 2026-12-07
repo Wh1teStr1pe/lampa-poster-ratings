@@ -1,6 +1,6 @@
 # 0006. Assemble host dependencies in bootstrap
 
-Status: Accepted, amended by [0015](0015-application-structure.md): bootstrap injects the `PosterRatingsService` facade
+Status: Accepted, amended by [0015](0015-application-structure.md): bootstrap injects the `PosterRatingsService` facade; [0021](0021-composition-and-narrow-roles.md) moves the graph into `composePosterRatings`
 Date: 2026-11-27
 
 ## Context
