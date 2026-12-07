@@ -90,9 +90,12 @@ test('domain and application code reach time, logging and the browser only throu
   assert.deepEqual(found, []);
 });
 
+// A port has behaviour: an interface with a method. Data interfaces such as events are payloads.
 function portNames(): Set<string> {
+  const behaves = (member: ts.TypeElement) => ts.isMethodSignature(member) || ts.isCallSignatureDeclaration(member) ||
+    (ts.isPropertySignature(member) && member.type !== undefined && ts.isFunctionTypeNode(member.type));
   return new Set(sourcesUnder('src/application/ports/').flatMap(source => source.syntax.statements
-    .filter(ts.isInterfaceDeclaration).map(node => node.name.text)));
+    .filter(ts.isInterfaceDeclaration).filter(node => node.members.some(behaves)).map(node => node.name.text)));
 }
 
 // Ports are implemented by adapters and test fakes only; the composition merely passes them on.
@@ -102,8 +105,12 @@ test('ports are implemented only in infrastructure and tests', () => {
   const ports = portNames();
   const implementations = productionSources.filter(source => !portImplementationPlaces.test(source.path)).flatMap(source =>
     descendants(source.syntax).flatMap(node => {
-      const typed = ts.isVariableDeclaration(node) && node.type && node.initializer ? node.type.getText(source.syntax)
-        : ts.isSatisfiesExpression(node) ? node.type.getText(source.syntax)
+      // A value typed as a port: an annotated variable or property, a satisfies or as expression,
+      // a function that returns one, or a class that implements one.
+      const annotated = (ts.isVariableDeclaration(node) || ts.isPropertyDeclaration(node)) && node.type && node.initializer;
+      const returns = (ts.isFunctionDeclaration(node) || ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isMethodDeclaration(node)) && node.type && node.body;
+      const typed = annotated || returns ? node.type?.getText(source.syntax)
+        : ts.isSatisfiesExpression(node) || ts.isAsExpression(node) ? node.type.getText(source.syntax)
         : ts.isClassDeclaration(node) ? node.heritageClauses?.flatMap(clause => clause.types.map(type => type.getText(source.syntax))).join(',') : undefined;
       return (typed?.split(/[^A-Za-z]+/) ?? []).filter(name => ports.has(name)).map(name => source.path + ': ' + name);
     }));
