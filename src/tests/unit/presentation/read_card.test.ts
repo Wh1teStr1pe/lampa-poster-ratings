@@ -21,3 +21,12 @@ test('a card without a media type but with a series field is a series', () => {
   assert.equal(readCard({ id: 5, first_air_date: '2020-01-01' })?.type, 'tv');
   assert.equal(readCard({ id: 5, title: 'Film' })?.type, 'movie');
 });
+
+test('a person known for a department and an episode have no title ratings', () => {
+  assert.equal(readCard({ id: 42, name: 'Actor', known_for_department: 'Acting' }), null);
+  assert.equal(readCard({ id: 42, name: 'Pilot', episode_number: 1 }), null);
+});
+
+test('a card with only an original series name is a series', () => {
+  assert.equal(readCard({ id: 5, original_name: 'Show' })?.type, 'tv');
+});

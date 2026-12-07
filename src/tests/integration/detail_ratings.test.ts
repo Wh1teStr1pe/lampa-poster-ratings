@@ -56,3 +56,14 @@ test('the injected style hides the native TMDB, IMDb and Kinopoisk scores of an 
     assert.deepEqual(shown, [false, false, false, true, true, true, true, true]);
   } finally { await win.happyDOM.close(); }
 });
+
+test('the injected style wins over an inline display Lampa sets on a native score', async () => {
+  const win = new Window();
+  try {
+    installStyles(win.document as unknown as Document);
+    win.document.body.innerHTML = '<div class="lpr-detail-active"><div class="rate--imdb" style="display:flex"></div></div>' +
+      '<div class="card__view has-poster-ratings"><div class="card__vote" style="display:block"></div></div>';
+    const shown = [...win.document.querySelectorAll('.rate--imdb, .card__vote')].map(node => win.getComputedStyle(node).display);
+    assert.deepEqual(shown, ['none', 'none']);
+  } finally { await win.happyDOM.close(); }
+});

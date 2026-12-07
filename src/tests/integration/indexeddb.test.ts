@@ -284,6 +284,22 @@ test('eviction removes the next earliest title when the written one expires firs
   check.close();
 });
 
+test('a store already over the limit shrinks to the limit at the next write', async () => {
+  const factory = new IDBFactory();
+  const db = await openVersionOne(factory);
+  const tx = db.transaction('ratings', 'readwrite');
+  for (let i = 0; i < 10003; i++) tx.objectStore('ratings').put({ imdb: '7.0', kp: null, expires: 20000 - i }, 'movie:' + i);
+  await committed(tx);
+  db.close();
+  await indexedDbRatings(factory).write('tv:42', { imdb: '8.0', kp: null, expires: 30000 });
+  const check = await openVersionOne(factory);
+  const total = await new Promise<number>(resolve => { const r = check.transaction('ratings').objectStore('ratings').count(); r.onsuccess = () => resolve(r.result); });
+  check.close();
+  assert.equal(total, 10000);
+  const repository = indexedDbRatings(factory);
+  assert.deepEqual(await Promise.all(['movie:10002', 'movie:9999', 'movie:9998'].map(async id => (await repository.read(id)) === null)), [true, true, false]);
+});
+
 test('eviction leaves exactly the limit when the written title is the first unindexed key', async () => {
   const factory = new IDBFactory();
   const repository = indexedDbTitleRepository(factory);

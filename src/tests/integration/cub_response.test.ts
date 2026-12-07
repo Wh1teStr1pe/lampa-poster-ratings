@@ -63,6 +63,12 @@ test('CUB reports a missing host, a host failure and a thrown request as typed f
   await assert.rejects(missingLanguage.fetch(key('movie', '42')), { name: 'RatingsSourceError', kind: 'not_configured' });
 });
 
+test('a CUB setting that cannot be read keeps the reason for diagnostics', async () => {
+  const unreadable = new TypeError('no manifest');
+  const missingDomain = cubRatingsOf(() => { throw unreadable; }, () => 'test', () => 'ru', () => ({ native() {} }));
+  await assert.rejects(missingDomain.fetch(key('movie', '42')), { kind: 'not_configured', reason: unreadable });
+});
+
 test('CUB accepts matching string and number IDs and distinguishes missing scores from failures', async () => {
   assert.deepEqual(await lookup({ id: 42, kp_rating: 8 }), { imdb: null, kp: '8.0' });
   assert.deepEqual(await lookup({ id: '42' }), { imdb: null, kp: null });

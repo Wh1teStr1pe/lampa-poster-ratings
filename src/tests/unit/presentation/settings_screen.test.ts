@@ -24,7 +24,7 @@ test('the settings are toggles named after the plugin and on by default', () => 
     { name: 'poster_ratings_enrich', type: 'trigger', default: true },
     { name: 'poster_ratings_clear', type: 'button' },
   ]);
-  assert.equal(params[2]?.field.name, 'Fetch and refresh ratings through CUB');
+  assert.deepEqual(params.slice(0, 3).map(({ field }) => field.name), ['Show IMDb', 'Show Kinopoisk', 'Fetch and refresh ratings through CUB']);
 });
 
 test('a setting stored as false or "false" turns its source off, anything else leaves it on', () => {

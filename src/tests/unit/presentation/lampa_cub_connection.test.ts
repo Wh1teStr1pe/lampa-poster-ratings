@@ -7,11 +7,11 @@ class UnusedRequest {
 }
 
 const host = (manifest: { cub_domain?: unknown }, key: () => unknown) =>
-  ({ Manifest: manifest, TMDB: { key }, Storage: { field: () => 'en' }, Reguest: UnusedRequest });
+  ({ Manifest: manifest, TMDB: { key }, Storage: { field: (name: string) => name === 'tmdb_lang' ? 'en' : 'other' }, Reguest: UnusedRequest });
 
 test('the CUB connection reads the domain and API key Lampa provides', () => {
   const connection = lampaCubConnection(host({ cub_domain: 'cub.example' }, () => 'secret'));
-  assert.deepEqual([connection.domain(), connection.apiKey()], ['cub.example', 'secret']);
+  assert.deepEqual([connection.domain(), connection.apiKey(), connection.language()], ['cub.example', 'secret', 'en']);
 });
 
 test('a domain or API key that is not a string counts as missing', () => {
