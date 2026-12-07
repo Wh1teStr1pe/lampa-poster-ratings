@@ -1,5 +1,7 @@
 # Testing
 
+Why: ADRs [0010](../../adr/0010-test-boundaries.md), [0023](../../adr/0023-failure-reporting-and-check-scope.md).
+
 Use TDD. Reproduce a defect at the narrowest entry point that still exercises the failing contract, watch the test fail for the intended reason, then fix it. Rebuild the bundle and run every suite before committing.
 
 | Level | Covers | Where |

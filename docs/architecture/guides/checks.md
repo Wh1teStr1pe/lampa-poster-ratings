@@ -1,5 +1,7 @@
 # Architecture checks
 
+Why: ADRs [0019](../../adr/0019-architecture-checks.md), [0023](../../adr/0023-failure-reporting-and-check-scope.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md).
+
 Install Node.js (a version supported by the pinned dependency-cruiser), Bun and prek. From the repository root run:
 
 ```sh
@@ -40,12 +42,23 @@ Report the reviewed scope, automated results, manual findings and any unverified
 
 ## SOLID review
 
-| Principle | Evidence to check in a change |
-|---|---|
-| Single responsibility | Identify who owns the rule: Lampa layout, rating transitions, scenario orchestration, CUB transport or stored record format. Separate changes with independent reasons to vary. |
-| Open/closed | Adding a source or storage technology implements the existing application port. Add an extension point when there is a concrete variation. |
-| Liskov substitution | Run every implementation of a port through the same contract test, such as [the repository contract](../../../src/tests/integration/title_repository_contract.test.ts), covering both successful and failed operations. Verify missing ratings, cache reset errors, retries and completion order where relevant. |
-| Interface segregation | Review each consumer's actual calls. Keep display DTOs, rendering and settings separate from storage and network methods. |
-| Dependency inversion | Run the import check. Inspect bootstrap wiring and test the use case with controlled dependencies. |
+Each principle is checked on three tiers, as in the canon: a mechanical rule that fails the build, a metric with a baseline that may only decrease, and what only review can judge.
+
+| Principle | Mechanical rule | Metric | Review |
+|---|---|---|---|
+| Single responsibility | Layer matrix and banned generic names | Module length ≤ 150 lines; fan-out ≤ 14 imports outside composition roots | Name the one actor that would ask to change the module: Lampa layout, rating rules, scenario orchestration, CUB transport or stored format |
+| Open/closed | New sources fail to compile until the contract mappers, the presentation source registry and the v1 schema describe them | None | A new technology adds a port of its kind and an adapter; a new source edits only the places the compiler names |
+| Liskov substitution | Every implementation of a port, including test fakes, passes the same contract test, failures included | None | Timing and ordering that a contract test cannot express |
+| Interface segregation | None | Port interfaces ≤ 7 members | Each consumer receives the narrowest role (`TitleLookup`, `EpochTickets`, `RefreshSubscriptions`) |
+| Dependency inversion | Core free of time, logging and browser globals; ports implemented only in adapters and tests; adapters see only ports of their kind | None | Bootstrap picks adapters; `composePosterRatings` wires the application |
+
+### Exceptions
+
+| Exception | Why | Removed when |
+|---|---|---|
+| The Lampa host reads the CUB settings | The CUB adapter must not see Lampa | The plugin has its own CUB settings |
+| `composePosterRatingsParts` is exported | Tests observe the graph bootstrap builds | Tests can observe through the public contract alone |
+| Composition roots skip the fan-out metric | They wire every collaborator | Never; they are the composition |
+| `RatedTitle.restore` accepts a decoded state | The schema validates it first | A second storage format needs its own decoder |
 
 Review the changes in responsibilities and the number of dependencies when a module grows. The import graph and TypeScript enforce structure. Contract tests enforce observable behavior. Review covers the domain meaning of operations, exception handling and ownership of state. Measure scrolling and repeat requests on a target device before making a performance claim.

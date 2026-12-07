@@ -1,5 +1,7 @@
 # Domain model
 
+Why: ADRs [0014](../../adr/0014-rated-title-entity.md), [0020](../../adr/0020-strict-ddd-roles.md), [0024](../../adr/0024-source-coverage-in-stored-titles.md).
+
 The domain describes what the plugin knows about the ratings of TMDB titles. It has no I/O, no clock and no storage format.
 
 ## Values

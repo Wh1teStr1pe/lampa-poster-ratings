@@ -1,5 +1,7 @@
 # Layers and placement
 
+Why: ADRs [0002](../../adr/0002-package-and-layers.md), [0015](../../adr/0015-application-structure.md), [0020](../../adr/0020-strict-ddd-roles.md), [0021](../../adr/0021-composition-and-narrow-roles.md), [0022](../../adr/0022-ports-by-kind.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md).
+
 The source entry is `src/bootstrap.ts`. Bun bundles it into the standalone browser script at the repository root. dependency-cruiser enforces the table below; the [executable rules](../../../.dependency-cruiser.cjs) are the source of truth.
 
 | Location | Responsibility | May import |
@@ -7,7 +9,8 @@ The source entry is `src/bootstrap.ts`. Bun bundles it into the standalone brows
 | `domain/value_objects/` | Immutable values, their invariants and their own rules | Value objects |
 | `domain/services/` | Rules that span several entities. None exist yet | Services, value objects |
 | `domain/entities/` | Identity with owned state transitions; a method changes only its own instance | Entities, services, value objects |
-| `application/ports/{external,repositories,system}/` | What the application needs from each kind of technology, and its typed errors | Ports, entities, value objects |
+| `application/ports/{external,repositories,system}/` | What the application needs from each kind of technology, and its typed errors | Ports of the same kind, `ports/errors`; external and repositories also value objects, repositories also entities |
+| `application/ports/errors/` | The shared base of typed port failures | Nothing |
 | `application/dto/` | Request and response models shared by two or more use cases | DTOs, value objects |
 | `application/session/` | Application state outside the domain: title memory, unreadable marks, persistence order, title store, refresh queue, cache epoch | Session, ports, entities, value objects |
 | `application/use_cases/<context>/` | One scenario per file; returns response models, never entities | Use cases, session, DTOs, ports, domain |
@@ -15,25 +18,28 @@ The source entry is `src/bootstrap.ts`. Bun bundles it into the standalone brows
 | `application/mappers/` | Pure conversions between contract shapes and application models | Mappers, contracts, DTOs, value objects |
 | `application/facade/` | Implements the public contract with the use cases | Facade, contracts, mappers, DTOs, use cases |
 | `application/composition/` | Builds the application object graph from ports | Composition, facade, use cases, session, ports, DTOs, contracts, value objects |
-| `infrastructure/external/cub/` | CUB transport, query shape and payload decoding | Same adapter, ports, value objects |
-| `infrastructure/repositories/indexeddb/` | IndexedDB connection, eviction and the versioned schema | Same adapter, ports, entities, value objects |
-| `infrastructure/system/` | Browser clock, timers and console | Same adapter, ports |
-| `presentation/lampa/host/` | Lampa globals, readiness, events, markup, card payloads and visibility | Host, contracts |
-| `presentation/lampa/presenters/` | View models from displayed ratings | Presenters, contracts |
-| `presentation/lampa/views/` | DOM drawing, styles and the plugin's own markers | Views, presenter view models |
-| `presentation/lampa/settings/` | The settings screen and preference reading | Settings, host, contracts |
-| `presentation/lampa/controllers/` | Binds visible cards to the ratings service | Controllers, host, presenters, views, settings, contracts |
+| `infrastructure/external/cub/` | CUB transport, query shape and payload decoding | Same adapter, external ports, `ports/errors`, value objects |
+| `infrastructure/repositories/indexeddb/` | IndexedDB connection, eviction and the versioned schema | Same adapter, repository ports, `ports/errors`, entities, value objects |
+| `infrastructure/system/` | Browser clock, timers and console | Same adapter, system ports |
+| `presentation/lampa/sources/` | The one registry of displayed sources: labels, setting names, card fields, native score classes | Sources, contracts |
+| `presentation/lampa/markup/` | Lampa's markup that host and views both rely on | Markup |
+| `presentation/lampa/host/` | Lampa globals, readiness, events, card payloads, visibility and CUB settings | Host, sources, markup, contracts |
+| `presentation/lampa/presenters/` | View models from displayed ratings | Presenters, sources, contracts |
+| `presentation/lampa/views/` | DOM drawing, styles and the plugin's own markers | Views, sources, markup, presenter view models |
+| `presentation/lampa/settings/` | The settings screen and preference reading | Settings, sources, host, contracts |
+| `presentation/lampa/controllers/` | Binds visible cards to the ratings service | Controllers, sources, markup, host, presenters, views, settings, contracts |
 | `bootstrap.ts` | Composition root: picks the adapters and starts the UI | Every production layer |
 | `tests/` | Executable specifications and shared fakes | Everything |
 
-Only the title store and the composition may import `application/ports/repositories/`: the title store is the single writer of rated titles. No production module may import tests, and domain and application code may import neither npm packages nor Node built-ins. A test rejects time, timers, randomness, logging and browser globals in domain and application code, so they arrive only through ports.
+Only adapters, ports, the composition and tests may implement a port. Only the title store and the composition may import `application/ports/repositories/`: the title store is the single writer of rated titles. No production module may import tests, and domain and application code may import neither npm packages nor Node built-ins. A test rejects time, timers, randomness, logging and browser globals in domain and application code, so they arrive only through ports.
 
 ## DDD roles
 
 - An **entity** has an identity and a lifecycle. Its methods change its own state; it never returns a new copy of itself. `RatedTitle` is the only entity.
 - A **value object** is immutable and owns the rules about itself, such as `RatingsPolicy` computing freshness or `MediaKey` deciding which card ID is a TMDB ID.
 - A **domain service** holds a rule that belongs to no single entity or value, typically spanning several entities. There is none yet; do not move single-entity rules there.
-- A **repository** loads and saves entities. `RatedTitleRepository` returns `RatedTitle`; the title store wraps it with memory and ordering.
+- A **repository** loads and saves entities. `RatedTitleRepository` returns `RatedTitle`; the title store wraps it with memory and ordering. Readers get a read-only `RatedTitleView` from `peek`; only `TitleRecords` hands out titles that can change.
+- **Identity** is typed: a `MediaKey` comes only from `parseMediaKey`, and session parts address titles by `MediaKeyId`, never by a plain string.
 - A **use case** orchestrates: it loads an entity, calls its methods, saves it and returns a response model (`TitleRatings`). It holds no business rule and never hands out an entity. A use case that serves a view sends its results through an output boundary (`RatingsView`).
 
 ## Where code belongs

@@ -1,5 +1,7 @@
 # Event loop, request sharing and cache consistency
 
+Why: ADRs [0009](../../adr/0009-request-lifecycle.md), [0018](../../adr/0018-clock-scheduler-lifecycle.md), [0023](../../adr/0023-failure-reporting-and-check-scope.md).
+
 The browser event loop owns host callbacks and the DOM. One plugin instance shares one title store, one refresh queue and one cache epoch across poster and detail views. [Bootstrap](../../../src/bootstrap.ts) wires them.
 
 | Stage | Owner | Lifetime |

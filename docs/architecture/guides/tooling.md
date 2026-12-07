@@ -1,5 +1,7 @@
 # Toolchain and contribution workflow
 
+Why: ADRs [0011](../../adr/0011-executable-checks.md), [0019](../../adr/0019-architecture-checks.md).
+
 Use the locked dependencies in [package.json](../../../package.json) and [bun.lock](../../../bun.lock). Install Bun, a Node.js runtime compatible with dependency-cruiser and prek. From the repository root:
 
 ```sh

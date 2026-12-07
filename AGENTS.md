@@ -32,5 +32,8 @@ Do not name modules `common`, `helpers` or `utils`, raise an architecture thresh
 - For a bug fix, first write a test that reproduces the bug as the user sees it. For a feature, first write tests for the requested behavior.
 - If no honest test is possible, say so in the report and the commit. Do not write a weak test that would pass without the change.
 - In the commit message of a feature or fix, state how the test failed before the change (`Red before: ...`) and that it passes after.
+- A refactor changes structure only, with its tests unchanged. A change of behaviour goes into its own `fix` or `feat` commit with its red test.
+- A test added for existing behaviour is a characterization test: say so in the commit and prove it by breaking the rule it pins and watching it fail.
+- Run the touched tests while working and the full suite before every commit; it takes about ten seconds.
 - Place isolated tests of rules and use cases in `src/tests/unit/`. Place tests that exercise collaborating production components or real adapter contracts in `src/tests/integration/`.
 - For a regression, reproduce the failure through the affected entry point. Run both suites before committing.

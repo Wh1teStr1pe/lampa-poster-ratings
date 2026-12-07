@@ -36,13 +36,16 @@ src/
     use_cases/ratings/                    show, observe, refresh, clear and track
     session/                              title memory, unreadable marks, write order, title store, refresh queue, epoch
     ports/{external,repositories,system}/ RatingsSource, RatedTitleRepository, Clock, Scheduler, Diagnostics
+    ports/errors/                         the shared base of typed port failures
     composition/                          builds the object graph from ports
   infrastructure/
     external/cub/                         CUB query shape, transport and payload decoding
     repositories/indexeddb/               connection, eviction and the versioned schema
     system/                               clock, scheduler and diagnostics of the browser
   presentation/lampa/
-    host/                                 Lampa globals, readiness, events, markup, card payloads and visibility
+    sources/                              the one registry of displayed sources
+    markup/                               Lampa markup shared by host and views
+    host/                                 Lampa globals, readiness, CUB settings, events, card payloads and visibility
     presenters/                           view models for posters and detail rows
     views/                                DOM drawing, styles and plugin markers
     settings/                             the plugin's settings screen
@@ -54,7 +57,7 @@ Presentation sees only `application/contracts`. Use cases depend on the domain a
 
 ## Invariants
 
-- A rated title is changed only through its own methods, which change that instance, and only the title store persists it. [Domain](docs/architecture/guides/domain.md)
+- A rated title is changed only through its own methods, which change that instance; readers get a read-only view, and only the title store persists it. [Domain](docs/architecture/guides/domain.md)
 - A score missing from a lookup is unknown and never erases a known score. A failed lookup keeps known scores and their freshness.
 - A cache reset advances one epoch. Work started in an earlier epoch cannot write to the cache or reach a view. [Concurrency](docs/architecture/guides/threading.md)
 - A stored record that could not be read is not overwritten until a later read succeeds or the cache is reset.
@@ -63,7 +66,7 @@ Presentation sees only `application/contracts`. Use cases depend on the domain a
 
 ## Glossary
 
-**Rated title** is the plugin's knowledge about one TMDB title: its scores, freshness, retry window and the last scores its cards showed. **Media key** is a TMDB media type and ID. **Card score** is a score the current Lampa card carries. **Lookup** asks CUB for a title's scores. **Enrichment** is the setting that allows lookups. **Freshness** is the moment until which known scores are current. **Retry window** delays the next lookup after a failure. **Epoch** is the period between two cache resets. **Cardify** is a Lampa theme with its own detail layout.
+**Rated title** is the plugin's knowledge about one TMDB title: its scores, freshness, retry window, the last scores its cards showed and the sources its freshness covers. **Media key** is a TMDB media type and ID. **Card score** is a score the current Lampa card carries. **Lookup** asks CUB for a title's scores. **Enrichment** is the setting that allows lookups. **Freshness** is the moment until which known scores are current. **Retry window** delays the next lookup after a failure. **Epoch** is the period between two cache resets. **Cardify** is a Lampa theme with its own detail layout.
 
 ## Documentation
 
