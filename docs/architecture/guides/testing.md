@@ -14,8 +14,29 @@ Use TDD. Reproduce a defect at the narrowest entry point that still exercises th
 | Integration | Use cases with the real CUB adapter, the CUB decoder, the IndexedDB adapter against an independently created v1 database, presenters with views on a DOM | `src/tests/integration/` |
 | Browser | The shipped bundle in Chromium on offline Lampa and Cardify fixtures | `host_lifecycle.test.ts`, `detail_layout.test.ts` |
 | Tooling | Each repository check rule in isolation, and each command against a temporary git repository | `src/tests/unit/scripts/`, `src/tests/integration/scripts/` |
-| Architecture | Import rules against real dependency-cruiser, the metrics and DDD rules of the syntax tree, and a bundle that matches the sources | `import_boundaries.test.ts`, `architecture_metrics.test.ts`, `architecture_rules.test.ts`, `bundle_freshness.test.ts` |
+| Architecture | Import rules against real dependency-cruiser, the metrics and DDD rules of the syntax tree and of the type checker, each with planted violations, and a bundle that matches the sources | `import_boundaries.test.ts`, `architecture_metrics.test.ts`, `architecture_rules.test.ts`, `architecture_types.test.ts`, `bundle_freshness.test.ts` |
 
 Shared fakes live in `src/tests/support/`. [`core.ts`](../../../src/tests/support/core.ts) calls the same `composePosterRatings` as bootstrap, so a test exercises the real collaboration with controlled ports.
 
 For full host acceptance, install the exact bundle on Lampa, visit at least two catalog sections, scroll away and back, then open the same title in details. Try both themes, both single-source preferences and a card without scores. Navigate away during the 300 ms delay and inspect request counts for repeated keys. Record the Lampa version, theme, WebView and cache state before reporting performance; browser fixtures do not establish on-device frame times.
+
+## Surviving mutants
+
+A mutation run changes one rule at a time and runs the whole suite. A mutant that survives is either a gap, which gets a test, or equivalent: no caller can tell it from the original. These survivors are equivalent or not observable, and stay without a test:
+
+| Mutant | Why no test tells it apart |
+|---|---|
+| The refresh takes its baseline from the title in memory instead of the loaded one | The title store returns the title in memory when there is one |
+| IndexedDB runs every upgrade step instead of those after the old version | There is one step, and it runs only from version 0 |
+| The v1 decoder drops its type check of `retryAfter` | `retryNotBefore` rejects anything that is not a finite number |
+| A settled title is shown with the card's scores instead of none | Observing the card has already put its scores into the title |
+| The persistence order never forgets a finished write | Only memory grows; the order of writes stays the same |
+| The contract lists IMDb after Kinopoisk | Key order is not part of the contract; presentation has its own display order |
+| The facade's tracking for `keeps` drops `redraw` and `dispose` | `keeps` reads only `pending` |
+| The facade passes the use case's ratings without mapping them | The domain and the contract name the same sources; a new domain source fails to compile until the mapper describes it |
+| Eviction reads one key more, or goes on when nothing is in excess | The extra read deletes nothing |
+| The poster badge goes first in its view instead of last | The badge is positioned absolutely above the native content |
+| A detail score is found at any depth of its row | The plugin only adds scores as direct children of the row |
+| The link check drops its test for a bare `#` and the backticks of headings | The empty-anchor check and the punctuation filter cover both |
+| A changed file reported as a copy is read as a rename | git reports copies only with `-C`, which the checks never pass |
+| dependency-cruiser's rule for check rules drops the optional `node:` prefix | dependency-cruiser reports `node:fs` as `fs` |
