@@ -1,10 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { LampaHost } from '../../../presentation/lampa/host/lampa_host';
 import { lampaCubConnection } from '../../../presentation/lampa/host/lampa_cub_connection';
 
-const host = (manifest: unknown, key: () => unknown) =>
-  ({ Manifest: manifest, TMDB: { key }, Storage: { field: () => 'en' } }) as unknown as LampaHost;
+class UnusedRequest {
+  native() {}
+}
+
+const host = (manifest: { cub_domain?: unknown }, key: () => unknown) =>
+  ({ Manifest: manifest, TMDB: { key }, Storage: { field: () => 'en' }, Reguest: UnusedRequest });
 
 test('the CUB connection reads the domain and API key Lampa provides', () => {
   const connection = lampaCubConnection(host({ cub_domain: 'cub.example' }, () => 'secret'));
