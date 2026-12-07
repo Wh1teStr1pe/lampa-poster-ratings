@@ -26,7 +26,7 @@ export interface FlatEntry {
   readonly sources?: readonly RatingSource[];
 }
 
-export function stateFrom(key: MediaKey, entry: FlatEntry): RatedTitleState {
+function stateFrom(key: MediaKey, entry: FlatEntry): RatedTitleState {
   return {
     key,
     ratings: asRatings(entry),

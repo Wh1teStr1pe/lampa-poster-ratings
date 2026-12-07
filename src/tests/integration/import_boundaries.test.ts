@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -12,12 +12,14 @@ function checkImports(modules: Record<string, string>) {
   const cwd = mkdtempSync(join(tmpdir(), 'ratings-imports-'));
   try {
     for (const [name, source] of Object.entries(modules)) {
-      const file = join(cwd, 'src', name + '.ts');
+      // A name starting with "scripts/" is a repository check; any other name lives in src/.
+      const file = join(cwd, name.startsWith('scripts/') ? '' : 'src', name + '.ts');
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, source);
     }
     const result = spawnSync(resolve(root, 'node_modules/.bin/depcruise'),
-      ['--config', resolve(root, '.dependency-cruiser.cjs'), 'src'], { cwd, encoding: 'utf8' });
+      ['--config', resolve(root, '.dependency-cruiser.cjs'), ...['src', 'scripts'].filter(directory => existsSync(join(cwd, directory)))],
+      { cwd, encoding: 'utf8' });
     if (result.error) throw result.error;
     return { status: result.status, output: result.stdout + result.stderr };
   } finally { rmSync(cwd, { recursive: true, force: true }); }
@@ -196,4 +198,22 @@ test('use cases cannot write rated titles past the title store', () => {
   });
   assert.match(result.output, /repository-only-through-title-store: src\/application\/use_cases\/ratings\/bypass.ts/);
   assert.doesNotMatch(result.output, /title_store.ts →/);
+});
+
+test('the plugin and the repository checks cannot import each other', () => {
+  const result = checkImports({
+    'domain/value_objects/score': 'export const score = 1;',
+    'scripts/checks/probe': "export { score } from '../../src/domain/value_objects/score';",
+    'domain/value_objects/probe': "export * from '../../../scripts/checks/probe';",
+  });
+  assert.match(result.output, /scripts-must-not-import-plugin: scripts\/checks\/probe.ts/);
+  assert.match(result.output, /plugin-must-not-import-scripts: src\/domain\/value_objects\/probe.ts/);
+});
+
+test('repository checks cannot use generic module names either', () => {
+  const result = checkImports({
+    'scripts/checks/helpers': 'export const x = 1;',
+    'scripts/checks/probe': "export { x } from './helpers';",
+  });
+  assert.match(result.output, /no-generic-module-names: scripts\/checks\/probe.ts/);
 });

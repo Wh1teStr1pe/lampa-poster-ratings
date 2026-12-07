@@ -72,8 +72,21 @@ module.exports = {
       // Name a module after its responsibility, not after its kind.
       name: 'no-generic-module-names',
       severity: 'error',
-      from: { path: '^src/', pathNot: '^src/tests/' },
+      from: { path: '^(?:src|scripts)/', pathNot: '^src/tests/' },
       to: { path: '/(?:common|helpers|helper|utils|util)(?:/|[.]ts$)' },
+    },
+    {
+      // Repository checks and the plugin are separate programs; only tests may use both.
+      name: 'plugin-must-not-import-scripts',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '^src/tests/' },
+      to: { path: '^scripts/' },
+    },
+    {
+      name: 'scripts-must-not-import-plugin',
+      severity: 'error',
+      from: { path: '^scripts/' },
+      to: { path: '^src/' },
     },
     {
       name: 'keep-core-independent',

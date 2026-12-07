@@ -12,6 +12,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the a
 - Read the [layer guide](docs/architecture/guides/layers.md) before placing new code. Wire use cases in `application/composition/` and pick adapters in `src/bootstrap.ts`.
 - Follow the [type ownership rules](docs/architecture/guides/layers.md#where-code-belongs) for use-case DTOs, port contracts, external payloads and versioned storage schemas.
 - Run the [architecture check](docs/architecture/guides/checks.md) when changing imports or boundaries. Use Conventional Commits.
+- Repository checks in `scripts/checks/` follow the same rules: a pure rule and a thin command per check, typed, tested and never importing the plugin. See the [toolchain guide](docs/architecture/guides/tooling.md#repository-checks).
 - Include an [architecture audit](docs/architecture/guides/checks.md#architecture-audit) in every code review, including follow-up reviews after fixes. Report its findings alongside the behavioral test results.
 
 ## Review checklist

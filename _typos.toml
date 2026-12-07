@@ -1,0 +1,7 @@
+[files]
+# Generated from src/, which typos already checks.
+extend-exclude = ["poster-ratings.js"]
+
+[default.extend-words]
+# Lampa spells the type of its detail page event this way; the plugin must match it.
+complite = "complite"

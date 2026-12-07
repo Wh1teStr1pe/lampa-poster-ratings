@@ -17,7 +17,7 @@ function sources(directory: string): string[] {
   });
 }
 
-const production = sources(join(root, 'src'));
+const production = [...sources(join(root, 'src')), ...sources(join(root, 'scripts'))];
 
 test('every port interface stays small enough for its consumers', () => {
   const wide: string[] = [];

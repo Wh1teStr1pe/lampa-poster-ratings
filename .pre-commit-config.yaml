@@ -16,9 +16,56 @@ repos:
 
   - repo: local
     hooks:
+      - id: bun-version
+        name: Check that the running Bun is the pinned one
+        entry: bun scripts/checks/bun/check_bun_version.ts
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: lockfile
+        name: Check that bun.lock matches package.json
+        entry: bun install --frozen-lockfile
+        language: system
+        pass_filenames: false
+        files: ^(package\.json|bun\.lock)$
+
+      - id: english-only
+        name: Check that repository text is English
+        entry: bun scripts/checks/english/check_english_only.ts
+        language: system
+        types: [text]
+
+      - id: typos
+        name: Check spelling
+        entry: typos --force-exclude
+        language: system
+        types: [text]
+
+      - id: doc-links
+        name: Check links and anchors in the documentation
+        entry: bun scripts/checks/doc_links/check_doc_links.ts
+        language: system
+        pass_filenames: false
+        files: \.md$
+
+      - id: accepted-adrs
+        name: Check that accepted ADRs change only their status
+        entry: bun scripts/checks/adr/check_accepted_adrs.ts
+        language: system
+        pass_filenames: false
+        files: ^docs/adr/
+
+      - id: unused-code
+        name: Check for unused files, exports and dependencies
+        entry: bun run check:unused
+        language: system
+        pass_filenames: false
+        files: \.(ts|json)$
+
       - id: architecture
         name: Check import boundaries
-        entry: sh scripts/check-imports.sh
+        entry: bun run check:architecture
         language: system
         pass_filenames: false
         always_run: true

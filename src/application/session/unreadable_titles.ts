@@ -1,6 +1,6 @@
 import type { MediaKeyId } from '../../domain/value_objects/media_key';
 // Marks beyond this many titles forget the oldest.
-export const unreadableCapacity = 1000;
+const unreadableCapacity = 1000;
 
 // Titles whose stored record could not be read. Their writes are held back so a title
 // built without that record cannot replace it. Only a successful read or a reset clears

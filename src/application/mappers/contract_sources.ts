@@ -6,4 +6,5 @@ export const contractSources = ['imdb', 'kp'] as const satisfies readonly Rating
 
 type ContractSource = (typeof contractSources)[number];
 type Exhaustive = [RatingSource] extends [ContractSource] ? true : never;
-export const contractCoversEverySource: Exhaustive = true;
+const contractCoversEverySource: Exhaustive = true;
+void contractCoversEverySource;

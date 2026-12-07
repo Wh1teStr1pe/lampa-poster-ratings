@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const rules = {
-  subject: fileURLToPath(new URL('../../../scripts/commit-message/conventional_subject.sh', import.meta.url)),
-  evidence: fileURLToPath(new URL('../../../scripts/commit-message/tdd_evidence.sh', import.meta.url)),
+  subject: fileURLToPath(new URL('../../../../scripts/commit-message/conventional_subject.sh', import.meta.url)),
+  evidence: fileURLToPath(new URL('../../../../scripts/commit-message/tdd_evidence.sh', import.meta.url)),
 };
 
 function check(message: string, rule: keyof typeof rules) {
