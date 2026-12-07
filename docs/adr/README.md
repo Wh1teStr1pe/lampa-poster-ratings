@@ -29,3 +29,4 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0023 · Report every recovered failure and widen the executable checks](0023-failure-reporting-and-check-scope.md) | D14, D15, D23, D25 | Accepted |
 | [0024 · Record which sources a stored title's freshness covers](0024-source-coverage-in-stored-titles.md) | D11, D24 | Accepted |
 | [0025 · Enforce boundaries by types and executable rules](0025-boundaries-by-types-and-rules.md) | D5, D6, D7, D23, D25 | Accepted |
+| [0026 · Pin Bun and run the checks in staged Git hooks](0026-pinned-bun-and-staged-hooks.md) | D23, D26 | Accepted |

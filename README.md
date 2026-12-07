@@ -20,6 +20,6 @@ Complete results stay fresh for seven days. Missing or partial results become el
 
 ## Development
 
-Install dependencies with `bun install --frozen-lockfile` and the test browser with `bunx playwright-core install chromium`. Run `bun run typecheck`, `bun run build`, then `bun run test`. The browser tests load the built `poster-ratings.js`.
+Bun is pinned to 1.3.10. With mise, run `mise trust` and `mise install`. Install dependencies with `bun install --frozen-lockfile`, the test browser with `bunx playwright-core install chromium`, and the Git hooks with `prek install`. Run `bun run typecheck`, `bun run build`, then `bun run test`. The browser tests load the built `poster-ratings.js`. See the [toolchain guide](docs/architecture/guides/tooling.md) for what each hook checks.
 
 Start with the [architecture map](ARCHITECTURE.md). The [architecture index](docs/architecture/README.md) links to the implementation guides, migration references and decision log.

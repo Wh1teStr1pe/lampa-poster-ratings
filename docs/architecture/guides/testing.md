@@ -13,6 +13,7 @@ Use TDD. Reproduce a defect at the narrowest entry point that still exercises th
 | Contract | The same repository scenarios, including failures, against IndexedDB and the test fake | `src/tests/integration/title_repository_contract.test.ts` |
 | Integration | Use cases with the real CUB adapter, the CUB decoder, the IndexedDB adapter against an independently created v1 database, presenters with views on a DOM | `src/tests/integration/` |
 | Browser | The shipped bundle in Chromium on offline Lampa and Cardify fixtures | `host_lifecycle.test.ts`, `detail_layout.test.ts` |
+| Tooling | Each commit message rule against accepted and rejected messages | `commit_message_check.test.ts` |
 | Architecture | Import rules against real dependency-cruiser, port width, module length, entity methods that change their own instance, a core free of time, logging and browser globals, and a bundle that matches the sources | `import_boundaries.test.ts`, `architecture_metrics.test.ts`, `bundle_freshness.test.ts` |
 
 Shared fakes live in `src/tests/support/`. [`core.ts`](../../../src/tests/support/core.ts) calls the same `composePosterRatings` as bootstrap, so a test exercises the real collaboration with controlled ports.

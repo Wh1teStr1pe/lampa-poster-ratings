@@ -1,9 +1,58 @@
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
+
 repos:
+  - repo: builtin
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^(poster-ratings\.js|src/tests/integration/fixtures/)
+      - id: end-of-file-fixer
+        exclude: ^(poster-ratings\.js|src/tests/integration/fixtures/)
+      - id: check-merge-conflict
+      - id: check-json
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: detect-private-key
+
   - repo: local
     hooks:
       - id: architecture
-        name: Check TypeScript and JavaScript import boundaries
+        name: Check import boundaries
         entry: sh scripts/check-imports.sh
         language: system
         pass_filenames: false
         always_run: true
+
+      - id: typecheck
+        name: Check types of core, browser and tests
+        entry: bun run typecheck
+        language: system
+        pass_filenames: false
+        files: \.(ts|json)$
+
+      - id: fast-tests
+        name: Run unit tests and architecture, boundary and bundle checks
+        entry: bun test --timeout 30000 src/tests/unit src/tests/integration/architecture_metrics.test.ts src/tests/integration/import_boundaries.test.ts src/tests/integration/bundle_freshness.test.ts
+        language: system
+        pass_filenames: false
+        files: ^(src/|scripts/|poster-ratings\.js$|package\.json$|bun\.lock$|\.dependency-cruiser\.cjs$|tsconfig.*\.json$)
+
+      - id: conventional-subject
+        name: Check the subject follows Conventional Commits
+        entry: sh scripts/commit-message/conventional_subject.sh
+        language: system
+        stages: [commit-msg]
+
+      - id: tdd-evidence
+        name: Check a feat or fix states its red test
+        entry: sh scripts/commit-message/tdd_evidence.sh
+        language: system
+        stages: [commit-msg]
+
+      - id: full-suite
+        name: Run every test, including Chromium
+        entry: bun run test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
