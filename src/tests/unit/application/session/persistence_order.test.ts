@@ -85,5 +85,5 @@ test('a failed write does not make later reads of its title fail', async () => {
   const id = titleId('1');
   await order.write(id, async () => { throw new Error('disk'); }).catch(() => {});
   await settle(2);
-  await order.readable(id);
+  await assert.doesNotReject(order.readable(id));
 });

@@ -38,3 +38,13 @@ test('an observation that outlives a reset returns no scores and saves nothing',
   assert.deepEqual(await observe(media, scores(8.1)), { imdb: null, kp: null });
   assert.equal(saved.length, 0);
 });
+
+test('a title that reached memory while the record was read is the one that observes the card', async () => {
+  const stored = RatedTitle.unseen(media);
+  const newer = titleFrom(media, { imdb: '7.0', kp: '6.0', expires: 5000 });
+  const saved: RatedTitle[] = [];
+  const titles: TitleRecords = { peek: () => newer, current: () => newer, load: async () => stored, save: title => { saved.push(title); } };
+  const observe = createObserveCard(titles, valid, { now: () => 100 }, defaultRatingsPolicy);
+  assert.deepEqual(await observe(media, scores(8.1)), { imdb: '8.1', kp: '6.0' });
+  assert.ok(saved.length === 1 && saved[0] === newer);
+});

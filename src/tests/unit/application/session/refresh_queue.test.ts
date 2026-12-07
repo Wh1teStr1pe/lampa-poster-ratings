@@ -60,3 +60,92 @@ test('a cancelled running lookup is still shared with a later subscriber of the 
   await tick();
   assert.deepEqual(received, ['A']);
 });
+
+// Fills both lookup slots and returns the functions that finish them.
+const busy = (queue: ReturnType<typeof createRefreshQueue<string>>, started: string[]) => {
+  const finish = new Map<string, (value: string) => void>();
+  for (const id of ['1', '2']) {
+    queue.subscribe(key(id), () => {}, () => { started.push(id); return new Promise<string>(resolve => finish.set(id, resolve)); });
+  }
+  return finish;
+};
+
+test('cancelling one of two listeners of a queued lookup keeps it for the other', async () => {
+  const queue = createRefreshQueue<string>(createCacheEpoch(), { report: () => {} });
+  const started: string[] = [];
+  const finish = busy(queue, started);
+  const received: string[] = [];
+  const cancel = queue.subscribe(key('3'), value => received.push('cancelled ' + value), async () => { started.push('3'); return '6.5'; });
+  queue.subscribe(key('3'), value => received.push('kept ' + value), async () => 'unused');
+  cancel();
+  finish.get('1')!('8.0');
+  await tick();
+  assert.deepEqual([started, received], [['1', '2', '3'], ['kept 6.5']]);
+});
+
+test('a lookup that fails unexpectedly is reported once as a lookup defect', async () => {
+  const reports: unknown[] = [];
+  const queue = createRefreshQueue<string>(createCacheEpoch(), { report: event => { reports.push(event); } });
+  queue.subscribe(key('1'), () => {}, async () => { throw new Error('defect'); });
+  await tick();
+  assert.deepEqual(reports, [{ code: 'ratings_lookup.failed' }]);
+});
+
+test('a reset drops queued lookups and the listeners of running ones', async () => {
+  const queue = createRefreshQueue<string>(createCacheEpoch(), { report: () => {} });
+  const started: string[] = [];
+  const received: string[] = [];
+  const finish = busy(queue, started);
+  queue.subscribe(key('1'), value => received.push('running ' + value), async () => 'unused');
+  queue.subscribe(key('3'), value => received.push('queued ' + value), async () => { started.push('3'); return '6.5'; });
+  queue.clear();
+  finish.get('1')!('8.0');
+  await tick();
+  assert.deepEqual([started, received], [['1', '2'], []]);
+});
+
+test('a lookup queued after a reset is not dropped when a lookup from before the reset finishes', async () => {
+  const queue = createRefreshQueue<string>(createCacheEpoch(), { report: () => {} });
+  const started: string[] = [];
+  const received: string[] = [];
+  const finish = busy(queue, started);
+  queue.clear();
+  queue.subscribe(key('1'), value => received.push('after reset ' + value), async () => { started.push('1 again'); return '7.5'; });
+  finish.get('1')!('8.0');
+  await tick();
+  assert.deepEqual([started, received], [['1', '2', '1 again'], ['after reset 7.5']]);
+});
+
+test('a lookup that finishes after the cache epoch moved serves nobody', async () => {
+  const epoch = createCacheEpoch();
+  const queue = createRefreshQueue<string>(epoch, { report: () => {} });
+  const received: string[] = [];
+  let finish!: (value: string) => void;
+  queue.subscribe(key('1'), value => received.push(value), () => new Promise<string>(resolve => { finish = resolve; }));
+  epoch.advance();
+  finish('8.0');
+  await tick();
+  assert.deepEqual(received, []);
+});
+
+test('a running lookup learns when no listener waits for it any more', async () => {
+  const queue = createRefreshQueue<string>(createCacheEpoch(), { report: () => {} });
+  let interested!: () => boolean;
+  const cancel = queue.subscribe(key('1'), () => {}, wants => { interested = wants; return new Promise<string>(() => {}); });
+  assert.equal(interested(), true);
+  cancel();
+  assert.equal(interested(), false);
+});
+
+test('the same callback subscribed twice stays served after one of its subscriptions is cancelled', async () => {
+  const queue = createRefreshQueue<string>(createCacheEpoch(), { report: () => {} });
+  const received: string[] = [];
+  const listener = (value: string) => { received.push(value); };
+  let finish!: (value: string) => void;
+  const cancel = queue.subscribe(key('1'), listener, () => new Promise<string>(resolve => { finish = resolve; }));
+  queue.subscribe(key('1'), listener, async () => 'unused');
+  cancel();
+  finish('8.0');
+  await tick();
+  assert.deepEqual(received, ['8.0']);
+});

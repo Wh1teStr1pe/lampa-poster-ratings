@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { blocks, freshUntil, isFresh, isNever, never, retryNotBefore } from '../../../domain/value_objects/lifetime';
 import { defaultRatingsPolicy, lookupFreshness, policyFor } from '../../../domain/value_objects/ratings_policy';
 import { mediaKeyFromCatalog as resolveMediaKey, parseMediaKey, mediaKeyId } from '../../../domain/value_objects/media_key';
 import { hasAllOf, hasSelected, pick } from '../../../domain/value_objects/ratings';
@@ -49,4 +50,19 @@ test('scientific and hexadecimal notations are not scores', () => {
 
 test('an explicit TMDB ID of zero does not fall back to the catalog ID', () => {
   assert.equal(resolveMediaKey({ type: 'movie', tmdbId: 0, catalogId: 99, catalog: null }, tmdbCatalogs), null);
+});
+
+test('a freshness or retry window exists only for a finite moment and cannot be changed', () => {
+  for (const moment of [NaN, Infinity, -Infinity]) assert.deepEqual([freshUntil(moment), retryNotBefore(moment)], [null, null]);
+  const freshness = freshUntil(2000)!;
+  const retry = retryNotBefore(3000)!;
+  assert.deepEqual([freshness.expiresAt, retry.notBefore], [2000, 3000]);
+  assert.ok(Object.isFrozen(freshness) && Object.isFrozen(retry) && Object.isFrozen(never));
+});
+
+test('never is the zero moment, the only one that counts as never current', () => {
+  assert.equal(never.expiresAt, 0);
+  assert.deepEqual([never, freshUntil(0)!, freshUntil(-1)!, freshUntil(1)!].map(isNever), [true, true, false, false]);
+  assert.deepEqual([isFresh(freshUntil(1001)!, 1000), isFresh(freshUntil(1000)!, 1000)], [true, false]);
+  assert.deepEqual([blocks(null, 1000), blocks(retryNotBefore(1001), 1000), blocks(retryNotBefore(1000), 1000)], [false, true, false]);
 });

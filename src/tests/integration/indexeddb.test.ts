@@ -301,3 +301,42 @@ test('eviction leaves exactly the limit when the written title is the first unin
   assert.equal(total, 10000);
   check.close();
 });
+
+// Stores a raw v1 record under `id` and returns the title the repository reads for it.
+async function decodedV1(id: string, record: object) {
+  const factory = new IDBFactory();
+  await indexedDbTitleRepository(factory).save(RatedTitle.unseen(testKey('movie', '1')));
+  const db = await openVersionOne(factory);
+  const tx = db.transaction('ratings', 'readwrite');
+  tx.objectStore('ratings').put(record, id);
+  await committed(tx);
+  db.close();
+  const found = await indexedDbTitleRepository(factory).find(key(id));
+  assert.ok(found.status === 'found');
+  return found.title.snapshot();
+}
+
+test('a coverage of Kinopoisk alone or of no source survives a round trip', async () => {
+  const repository = indexedDbTitleRepository(new IDBFactory());
+  for (const sources of [['kp'], []] as const) {
+    await repository.save(titleFrom(film, { imdb: null, kp: '7.0', expires: 5, sources }));
+    const found = await repository.find(film);
+    assert.ok(found.status === 'found');
+    assert.deepEqual(found.title.snapshot().coverage, sources);
+  }
+});
+
+test('stored coverage is read in the canonical source order', async () => {
+  assert.deepEqual((await decodedV1('movie:42', { imdb: '8.0', kp: '7.0', expires: 5, sources: ['imdb', 'kp'] })).coverage, ['imdb', 'kp']);
+  assert.deepEqual((await decodedV1('movie:42', { imdb: '8.0', kp: '7.0', expires: 5, sources: ['kp', 'imdb'] })).coverage, ['imdb', 'kp']);
+});
+
+test('a stored last card is read back with its scores', async () => {
+  const state = await decodedV1('movie:42', { imdb: '8.0', kp: null, expires: 5, partialCard: true, lastCard: { imdb: '8.0', kp: null } });
+  assert.deepEqual(state.lastCard, { imdb: '8.0', kp: null });
+});
+
+test('a last card without both v1 score fields is no last card', async () => {
+  const state = await decodedV1('movie:42', { imdb: '8.0', kp: null, expires: 5, partialCard: true, lastCard: { imdb: '8.0' } });
+  assert.deepEqual([state.partialCard, state.lastCard], [true, null]);
+});

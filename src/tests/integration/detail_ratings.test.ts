@@ -46,11 +46,13 @@ test('a detail score label follows a changed score', async () => {
   } finally { await win.happyDOM.close(); }
 });
 
-test('the injected style hides the native IMDb and Kinopoisk detail scores', async () => {
+test('the injected style hides the native TMDB, IMDb and Kinopoisk scores of an active detail row only', async () => {
   const win = new Window();
   try {
     installStyles(win.document as unknown as Document);
-    const css = win.document.head.querySelector('style')!.textContent;
-    assert.ok(css.includes('.lpr-detail-active > .rate--imdb') && css.includes('.lpr-detail-active > .rate--kp'));
+    win.document.body.innerHTML = ['lpr-detail-active', 'other'].map(row =>
+      '<div class="' + row + '"><div class="rate--tmdb"></div><div class="rate--imdb"></div><div class="rate--kp"></div><div class="full-start__pg"></div></div>').join('');
+    const shown = [...win.document.querySelectorAll('body > div > div')].map(node => win.getComputedStyle(node).display !== 'none');
+    assert.deepEqual(shown, [false, false, false, true, true, true, true, true]);
   } finally { await win.happyDOM.close(); }
 });

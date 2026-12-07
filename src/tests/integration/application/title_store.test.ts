@@ -123,3 +123,29 @@ test('a repository that rejects its read is unavailable, not absent', async () =
   });
   assert.equal(await titles.load(media), null);
 });
+
+test('a write that fails without a code of its own is reported as a failed storage write', async () => {
+  const events: DiagnosticEvent[] = [];
+  const titles = createTitleStore({
+    repository: { find: async () => ({ status: 'absent' }), save: () => Promise.reject(new Error('port broken')), clear: async () => {} },
+    epoch: createCacheEpoch(), memory: createTitleMemory(), unreadable: createUnreadableTitles(), order: createPersistenceOrder(),
+    diagnostics: { report: event => { events.push(event); } },
+  });
+  titles.save(RatedTitle.unseen(media));
+  await settle(2);
+  assert.deepEqual(events, [{ code: 'ratings_storage.failed' }]);
+});
+
+test('a read that finishes after the cache epoch moved yields nothing and keeps nothing', async () => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const epoch = createCacheEpoch();
+  const titles = createTitleStore({
+    repository: entryRepository({ read: async () => { await gate; return { imdb: '7.0', kp: null, expires: 5 }; } }), epoch,
+    memory: createTitleMemory(), unreadable: createUnreadableTitles(), order: createPersistenceOrder(), diagnostics: { report: () => {} },
+  });
+  const loading = titles.load(media);
+  epoch.advance();
+  release();
+  assert.deepEqual([await loading, titles.current(media)], [null, undefined]);
+});

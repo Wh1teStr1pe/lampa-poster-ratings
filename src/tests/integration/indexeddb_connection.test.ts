@@ -5,70 +5,116 @@ import { indexedDbTitleRepository } from '../../infrastructure/repositories/inde
 import { key, titleFrom } from '../support/builders';
 
 const film = key('movie', '42');
+const someTitle = () => titleFrom(film, { imdb: '8.0', kp: null, expires: 5 });
+const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+const failure = (promise: Promise<unknown>) => promise.then(() => assert.fail('expected a failure'), (error: unknown) => error as { kind?: string; reason?: unknown });
 
-// A database whose transactions follow a script, to reach the timing paths fake-indexeddb cannot.
-function scriptedFactory(script: (tx: Record<string, any>, record: { modes: string[]; aborts: number }) => void) {
-  const record = { modes: [] as string[], aborts: 0 };
-  const tx: Record<string, any> = {
-    objectStore: () => ({ get: () => ({}), put: () => ({}), count: () => ({}), clear: () => ({}) }),
-    abort() { record.aborts++; queueMicrotask(() => tx.onabort?.()); },
-  };
-  const db = { transaction: (_store: string, mode: string) => { record.modes.push(mode); queueMicrotask(() => script(tx, record)); return tx; }, close() {} };
-  const request: Record<string, any> = {};
-  const factory = { open() { queueMicrotask(() => { request.result = db; request.onsuccess?.(); }); return request; } } as unknown as IDBFactory;
+interface Record_ { opens: number; closes: number; aborts: number; modes: string[]; dbs: Record<string, any>[] }
+
+// A database whose transactions follow a script, to reach the paths fake-indexeddb cannot.
+function scriptedFactory(script: (tx: Record<string, any>) => void, options: { abort?: () => void; transaction?: () => void } = {}) {
+  const record: Record_ = { opens: 0, closes: 0, aborts: 0, modes: [], dbs: [] };
+  const factory = {
+    open() {
+      record.opens++;
+      const request: Record<string, any> = {};
+      const db: Record<string, any> = {
+        transaction(_store: string, mode: string) {
+          options.transaction?.();
+          record.modes.push(mode);
+          const tx: Record<string, any> = {
+            objectStore: () => ({ get: () => ({}), put: () => ({}), count: () => ({}), clear: () => ({}) }),
+            abort() { record.aborts++; options.abort?.(); queueMicrotask(() => tx.onabort?.()); },
+          };
+          queueMicrotask(() => script(tx));
+          return tx;
+        },
+        close() { record.closes++; },
+      };
+      record.dbs.push(db);
+      queueMicrotask(() => { request.result = db; request.onsuccess?.(); });
+      return request;
+    },
+  } as unknown as IDBFactory;
   return { factory, record };
 }
-const someTitle = () => titleFrom(film, { imdb: '8.0', kp: null, expires: 5 });
+const completes = (tx: Record<string, any>) => tx.oncomplete?.();
 
-
-test('a failed open is retried by the next operation', async () => {
+test('a failed open reports the cause and is retried by the next operation', async () => {
   const existing = new IDBFactory();
   await new Promise<void>((resolve, reject) => { const r = existing.open('lampa-poster-ratings', 2); r.onsuccess = () => { r.result.close(); resolve(); }; r.onerror = () => reject(r.error); });
   const fresh = new IDBFactory();
   let calls = 0;
   const factory = { open(name: string, version?: number) { return calls++ === 0 ? existing.open(name, version) : fresh.open(name, version); } } as unknown as IDBFactory;
   const repository = indexedDbTitleRepository(factory);
-  await assert.rejects(repository.save(titleFrom(film, { imdb: '8.0', kp: null, expires: 5 })), { kind: 'unavailable' });
-  await repository.save(titleFrom(film, { imdb: '8.0', kp: null, expires: 5 }));
+  const error = await failure(repository.save(someTitle()));
+  assert.equal(error.kind, 'unavailable');
+  assert.equal((error.reason as DOMException).name, 'VersionError');
+  await repository.save(someTitle());
   assert.equal((await repository.find(film)).status, 'found');
 });
 
-test('a throwing factory reports unavailable, and an undefined factory too', async () => {
-  const throwing = indexedDbTitleRepository({ open() { throw new DOMException('denied', 'SecurityError'); } } as unknown as IDBFactory);
-  await assert.rejects(throwing.clear(), { kind: 'unavailable' });
+test('a factory that throws reports unavailable with what it threw', async () => {
+  const denied = new DOMException('denied', 'SecurityError');
+  const error = await failure(indexedDbTitleRepository({ open() { throw denied; } } as unknown as IDBFactory).clear());
+  assert.deepEqual([error.kind, error.reason], ['unavailable', denied]);
 });
 
 test('an absent factory reports unavailable without a cause', async () => {
-  const error = await indexedDbTitleRepository(undefined).clear().catch((e: unknown) => e);
-  assert.equal((error as { reason?: unknown }).reason, undefined);
+  const error = await failure(indexedDbTitleRepository(undefined).clear());
+  assert.deepEqual([error.kind, error.reason], ['unavailable', undefined]);
 });
 
-test('a transaction that outlasts the budget is aborted and rejects as a timeout', async () => {
+test('a transaction the database refuses to start reports unavailable with the cause', async () => {
+  const closing = new DOMException('closing', 'InvalidStateError');
+  const { factory } = scriptedFactory(completes, { transaction: () => { throw closing; } });
+  const error = await failure(indexedDbTitleRepository(factory).save(someTitle()));
+  assert.deepEqual([error.kind, error.reason], ['unavailable', closing]);
+});
+
+test('a transaction that outlasts the 500 ms budget is aborted once and rejects as a timeout', async () => {
   const { factory, record } = scriptedFactory(() => {});
-  await assert.rejects(indexedDbTitleRepository(factory).save(someTitle()), { kind: 'timeout' });
+  const started = Date.now();
+  const error = await failure(indexedDbTitleRepository(factory).save(someTitle()));
+  const elapsed = Date.now() - started;
+  assert.equal(error.kind, 'timeout');
   assert.equal(record.aborts, 1);
+  assert.ok(elapsed >= 490 && elapsed < 900, `timed out after ${elapsed} ms`);
 });
 
-test('the timed out transaction is aborted', async () => {
-  const { factory, record } = scriptedFactory(() => {});
-  await indexedDbTitleRepository(factory).save(someTitle()).catch(() => {});
-  assert.equal(record.aborts, 1);
+test('a transaction that finishes just inside the budget succeeds', async () => {
+  const { factory, record } = scriptedFactory(tx => { setTimeout(() => tx.oncomplete?.(), 400); });
+  await assert.doesNotReject(indexedDbTitleRepository(factory).save(someTitle()));
+  assert.equal(record.aborts, 0);
 });
 
-test('an aborted transaction rejects as aborted', async () => {
-  const { factory } = scriptedFactory(tx => tx.onabort?.());
-  await assert.rejects(indexedDbTitleRepository(factory).save(someTitle()), { kind: 'aborted' });
+test('a transaction that finished as the budget ran out keeps its result', async () => {
+  const { factory } = scriptedFactory(tx => { setTimeout(() => tx.oncomplete?.(), 600); }, { abort: () => { throw new DOMException('finished', 'InvalidStateError'); } });
+  await assert.doesNotReject(indexedDbTitleRepository(factory).save(someTitle()));
 });
 
-test('a transaction that finishes within 200 ms succeeds', async () => {
-  const { factory } = scriptedFactory(tx => { setTimeout(() => tx.oncomplete?.(), 200); });
-  await indexedDbTitleRepository(factory).save(someTitle());
+test('an aborted transaction rejects as aborted with the transaction error', async () => {
+  const quota = new DOMException('full', 'QuotaExceededError');
+  const { factory } = scriptedFactory(tx => { tx.error = quota; tx.onabort?.(); });
+  const error = await failure(indexedDbTitleRepository(factory).save(someTitle()));
+  assert.deepEqual([error.kind, error.reason], ['aborted', quota]);
 });
 
-test('a read opens a readonly transaction', async () => {
-  const { factory, record } = scriptedFactory(tx => tx.oncomplete?.());
-  await indexedDbTitleRepository(factory).find(film);
-  assert.deepEqual(record.modes, ['readonly']);
+test('a finished or aborted transaction stops its budget timer', async () => {
+  const completed = scriptedFactory(completes);
+  await indexedDbTitleRepository(completed.factory).save(someTitle());
+  const aborted = scriptedFactory(tx => tx.onabort?.());
+  await failure(indexedDbTitleRepository(aborted.factory).save(someTitle()));
+  await pause(600);
+  assert.deepEqual([completed.record.aborts, aborted.record.aborts], [0, 0]);
+});
+
+test('a read opens a readonly transaction and a write a readwrite one', async () => {
+  const { factory, record } = scriptedFactory(completes);
+  const repository = indexedDbTitleRepository(factory);
+  await repository.find(film);
+  await repository.clear();
+  assert.deepEqual(record.modes, ['readonly', 'readwrite']);
 });
 
 test('an open that never answers rejects as a timeout', async () => {
@@ -82,6 +128,26 @@ test('a blocked open rejects at once instead of waiting for the budget', async (
   const started = Date.now();
   await assert.rejects(indexedDbTitleRepository(factory).save(someTitle()), { kind: 'timeout' });
   assert.ok(Date.now() - started < 300);
+});
+
+test('a database another tab wants to upgrade is closed and reopened by the next operation', async () => {
+  const { factory, record } = scriptedFactory(completes);
+  const repository = indexedDbTitleRepository(factory);
+  await repository.clear();
+  record.dbs[0]!.onversionchange();
+  await repository.clear();
+  assert.deepEqual([record.closes, record.opens], [1, 2]);
+});
+
+test('a late close of a replaced database keeps the connection that replaced it', async () => {
+  const { factory, record } = scriptedFactory(completes);
+  const repository = indexedDbTitleRepository(factory);
+  await repository.clear();
+  record.dbs[0]!.onclose();
+  await repository.clear();
+  record.dbs[0]!.onversionchange();
+  await repository.clear();
+  assert.equal(record.opens, 2);
 });
 
 test('another tab upgrading the database is not blocked by this connection', async () => {

@@ -17,10 +17,10 @@ const immediateQueue: RefreshSubscriptions<TitleRatings> = {
   subscribe(_media, listener, run) { void run(() => true).then(listener); return () => {}; },
 };
 
-function refreshWith(title: RatedTitle, source: RatingsSource, valid = true) {
+function refreshWith(title: RatedTitle, source: RatingsSource, valid = true, memory: () => RatedTitle | undefined = () => title) {
   const saved: RatedTitle[] = [];
   const events: DiagnosticEvent[] = [];
-  const titles: TitleRecords = { peek: () => title, current: () => title, load: async () => title, save: t => { saved.push(t); } };
+  const titles: TitleRecords = { peek: memory, current: memory, load: async () => title, save: t => { saved.push(t); } };
   const refresh = createRefreshTitleRatings({
     titles, queue: immediateQueue, source, policy: defaultRatingsPolicy, clock: { now: () => 1000 },
     epoch: { ticket: () => ({ valid: () => valid }) }, diagnostics: { report: event => { events.push(event); } },
@@ -59,4 +59,30 @@ test('a lookup that outlives a reset changes and saves nothing', async () => {
   const { delivered, saved } = refreshWith(title, answering(8.1, 7.5), false);
   assert.deepEqual(await delivered, { imdb: '7.0', kp: null });
   assert.deepEqual([saved.length, title.ratings.imdb], [0, '7.0']);
+});
+
+test('the title in memory decides whether a lookup is due, not the stored one', async () => {
+  let calls = 0;
+  const stored = titleFrom(media, { imdb: '7.0', kp: null, expires: 0 });
+  const inMemory = titleFrom(media, { imdb: '7.5', kp: '6.0', expires: 5000 });
+  const { delivered } = refreshWith(stored, { provides: ['imdb', 'kp'], fetch: async () => { calls++; return scores(8.1, 7.5); } }, true, () => inMemory);
+  assert.deepEqual([await delivered, calls], [{ imdb: '7.5', kp: '6.0' }, 0]);
+});
+
+test('a title that reached memory during the lookup is the one completed and saved', async () => {
+  const stored = titleFrom(media, { imdb: '7.0', kp: null, expires: 0 });
+  const observed = titleFrom(media, { imdb: '7.0', kp: null, expires: 0 });
+  let inMemory: RatedTitle | undefined;
+  const source: RatingsSource = { provides: ['imdb', 'kp'], fetch: async () => { inMemory = observed; return scores(8.1, 7.5); } };
+  const { delivered, saved } = refreshWith(stored, source, true, () => inMemory);
+  assert.deepEqual(await delivered, { imdb: '8.1', kp: '7.5' });
+  assert.ok(saved.length === 1 && saved[0] === observed);
+  assert.equal(stored.ratings.imdb, '7.0');
+});
+
+test('a source failure without a code of its own is reported as a failed source', async () => {
+  const title = titleFrom(media, { imdb: '7.0', kp: null, expires: 0 });
+  const { delivered, events } = refreshWith(title, { provides: ['imdb', 'kp'], fetch: async () => { throw new Error('bug'); } });
+  await delivered;
+  assert.deepEqual(events, [{ code: 'ratings_source.failed' }]);
 });

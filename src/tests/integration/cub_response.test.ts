@@ -35,7 +35,7 @@ test('CUB is asked with the detail query that Lampa sends for the same title', a
 });
 
 test('CUB falls back to English for a missing or malformed TMDB language', async () => {
-  for (const language of ['', null, 'ru&x=1', 42]) {
+  for (const language of ['', null, 'ru&x=1', 42, ['ru'], { toString: () => 'ru' }]) {
     assert.match(await requestedUrl(language), /&include_image_language=en,null&language=en$/);
   }
 });
