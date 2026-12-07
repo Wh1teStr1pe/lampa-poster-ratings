@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import type { Clock } from '../../application/ports/system/clock';
+import type { Diagnostics } from '../../application/ports/system/diagnostics';
 import type { Scheduler } from '../../application/ports/system/scheduler';
 import { browserScheduler } from '../../infrastructure/system/browser_scheduler';
 import { consoleDiagnostics } from '../../infrastructure/system/console_diagnostics';
@@ -31,12 +33,14 @@ for (const [name, create] of Object.entries(schedulers)) {
 
 test('the system clock reads the current time and console diagnostics write one debug line', () => {
   const before = Date.now();
-  const now = systemClock.now();
+  const clock: Clock = systemClock;
+  const now = clock.now();
   assert.ok(now >= before && now <= Date.now());
   const lines: unknown[] = [];
   const original = console.debug;
   console.debug = (...args: unknown[]) => { lines.push(args.join(' ')); };
-  try { consoleDiagnostics.report({ code: 'ratings_storage.timeout', detail: 'tx' }); }
+  const diagnostics: Diagnostics = consoleDiagnostics;
+  try { diagnostics.report({ code: 'ratings_storage.timeout', detail: 'tx' }); }
   finally { console.debug = original; }
   assert.deepEqual(lines, ['[poster-ratings] ratings_storage.timeout: tx']);
 });

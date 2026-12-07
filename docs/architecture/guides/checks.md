@@ -1,6 +1,6 @@
 # Architecture checks
 
-Why: ADRs [0019](../../adr/0019-architecture-checks.md), [0023](../../adr/0023-failure-reporting-and-check-scope.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md).
+Why: ADRs [0019](../../adr/0019-architecture-checks.md), [0023](../../adr/0023-failure-reporting-and-check-scope.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md), [0028](../../adr/0028-architecture-rules-in-hooks.md).
 
 Install Node.js (a version supported by the pinned dependency-cruiser), Bun and prek. From the repository root run:
 
@@ -24,7 +24,11 @@ Inside the domain, value objects import only value objects, services also import
 
 Every source module must belong to a registered location, including an isolated module with zero imports and zero importers. An isolated module inside a registered layer is valid.
 
-[`architecture_metrics.test.ts`](../../../src/tests/integration/architecture_metrics.test.ts) keeps each port interface to at most seven members and each production module to at most 150 lines. [`bundle_freshness.test.ts`](../../../src/tests/integration/bundle_freshness.test.ts) fails when the committed bundle differs from a fresh build. Only the title store and the composition may import repository ports: the title store is the single writer of rated titles. Raise neither threshold; split the module or the port instead. The same test rejects an entity instance method that creates or returns a new entity, and time, timers, randomness, logging or browser globals in domain and application code.
+A unit test may not import an adapter, the composition, bootstrap, an integration test or the browser support: a test that needs them is an integration test. A commit that changes the configuration must add or update an ADR, and every layer in its matrix must be named in the [layer guide](layers.md).
+
+[`architecture_metrics.test.ts`](../../../src/tests/integration/architecture_metrics.test.ts) keeps each port interface to at most seven members, each production module to at most 150 lines and each function to at most 18 paths. The thresholds live in [`architecture_thresholds.ts`](../../../src/tests/support/architecture_thresholds.ts); a hook rejects a commit that raises or removes one. [`bundle_freshness.test.ts`](../../../src/tests/integration/bundle_freshness.test.ts) fails when the committed bundle differs from a fresh build. Only the title store and the composition may import repository ports: the title store is the single writer of rated titles. Raise no threshold; split the module, the function or the port instead. The same test rejects an entity instance method that creates or returns a new entity, and time, timers, randomness, logging or browser globals in domain and application code.
+
+[`architecture_rules.test.ts`](../../../src/tests/integration/architecture_rules.test.ts) checks the DDD roles: an exported use case signature does not name `RatedTitle`, its state or its view; value objects are readonly data, not classes; domain and application modules keep no `let`, unfrozen object or array literal, or shared instance at the top level; `application/contracts/` declares only types; and every port that an adapter names has a `*_contract.test.ts` that names it.
 
 Review responsibilities, runtime data validation, dependency injection and calls to browser globals during code review. The import graph only captures dependencies visible to static analysis. Follow the red, green, refactor cycle. For a focused iteration, run a single test file or filter by name. Run `bun test src/tests/unit`, then `bun run build` before `bun test src/tests/integration`. Run `bun run typecheck` to check the inner layers with an ECMAScript-only library, the browser entry with DOM types, and the test sources with their own configuration. Verify scrolling on the target TV separately.
 
@@ -46,11 +50,11 @@ Each principle is checked on three tiers, as in the canon: a mechanical rule tha
 
 | Principle | Mechanical rule | Metric | Review |
 |---|---|---|---|
-| Single responsibility | Layer matrix and banned generic names | Module length ≤ 150 lines; fan-out ≤ 14 imports outside composition roots | Name the one actor that would ask to change the module: Lampa layout, rating rules, scenario orchestration, CUB transport or stored format |
+| Single responsibility | Layer matrix and banned generic names | Module length ≤ 150 lines; fan-out ≤ 14 imports outside composition roots; ≤ 18 paths per function | Name the one actor that would ask to change the module: Lampa layout, rating rules, scenario orchestration, CUB transport or stored format |
 | Open/closed | New sources fail to compile until the contract mappers, the presentation source registry and the v1 schema describe them | None | A new technology adds a port of its kind and an adapter; a new source edits only the places the compiler names |
-| Liskov substitution | Every implementation of a port, including test fakes, passes the same contract test, failures included | None | Timing and ordering that a contract test cannot express |
+| Liskov substitution | Every implementation of a port, including test fakes, passes the same contract test, failures included; a port with an adapter but no contract test fails the build | None | Timing and ordering that a contract test cannot express |
 | Interface segregation | None | Port interfaces ≤ 7 members | Each consumer receives the narrowest role (`TitleLookup`, `EpochTickets`, `RefreshSubscriptions`) |
-| Dependency inversion | Core free of time, logging and browser globals; ports implemented only in adapters and tests; adapters see only ports of their kind | None | Bootstrap picks adapters; `composePosterRatings` wires the application |
+| Dependency inversion | Core free of time, logging, browser globals and module state; ports implemented only in adapters and tests; adapters see only ports of their kind; the public contract declares only types | None | Bootstrap picks adapters; `composePosterRatings` wires the application |
 
 ### Exceptions
 

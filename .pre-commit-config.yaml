@@ -70,6 +70,27 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: boundary-adr
+        name: Check that a boundary change comes with its ADR
+        entry: bun scripts/checks/adr/check_boundary_adr.ts
+        language: system
+        pass_filenames: false
+        files: ^\.dependency-cruiser\.cjs$
+
+      - id: documented-layers
+        name: Check that every layer in the rules is in the layer guide
+        entry: bun scripts/checks/layers/check_documented_layers.ts
+        language: system
+        pass_filenames: false
+        files: ^(\.dependency-cruiser\.cjs|docs/architecture/guides/layers\.md)$
+
+      - id: threshold-baseline
+        name: Check that no architecture threshold is raised
+        entry: bun scripts/checks/thresholds/check_threshold_baseline.ts
+        language: system
+        pass_filenames: false
+        files: ^src/tests/support/architecture_thresholds\.ts$
+
       - id: typecheck
         name: Check types of core, browser and tests
         entry: bun run typecheck
@@ -78,8 +99,8 @@ repos:
         files: \.(ts|json)$
 
       - id: fast-tests
-        name: Run unit tests and architecture, boundary and bundle checks
-        entry: bun test --timeout 30000 src/tests/unit src/tests/integration/architecture_metrics.test.ts src/tests/integration/import_boundaries.test.ts src/tests/integration/bundle_freshness.test.ts
+        name: Run unit tests and the architecture, boundary and bundle checks
+        entry: bun test --timeout 30000 src/tests/unit src/tests/integration/architecture_metrics.test.ts src/tests/integration/architecture_rules.test.ts src/tests/integration/import_boundaries.test.ts src/tests/integration/bundle_freshness.test.ts
         language: system
         pass_filenames: false
         files: ^(src/|scripts/|poster-ratings\.js$|package\.json$|bun\.lock$|\.dependency-cruiser\.cjs$|tsconfig.*\.json$)

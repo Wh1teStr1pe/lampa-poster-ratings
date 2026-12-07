@@ -32,7 +32,7 @@ This plugin applies a reference Clean Architecture and DDD proposal of 13 decisi
 | D20 Threads and frame order | *Not applicable:* one event loop. The epoch and the title store order asynchronous work | [concurrency](guides/threading.md) |
 | D21 MCP | *Not applicable* | |
 | D22 One policy for every origin | *Not applicable:* changes come from cards, lookups and the reset, but none needs consent, limits or a guard; the entity's transitions are the single policy | |
-| D23, D26 Architecture checks and thresholds | dependency-cruiser matrix, generic-name ban, port width and module length tests | ADR [0019](../adr/0019-architecture-checks.md) |
+| D23, D26 Architecture checks and thresholds | dependency-cruiser matrix, generic-name ban, metric and DDD rule tests, thresholds that a hook keeps from rising | ADRs [0019](../adr/0019-architecture-checks.md), [0028](../adr/0028-architecture-rules-in-hooks.md) |
 | D24 Migration | Small green steps; the v1 storage fixture guards every step | [migration](migration/plan.md) |
 | D25 SOLID | Review table and executable checks | [checks](guides/checks.md#solid-review) |
 | D27 Glossary and banned names | [Glossary](../../ARCHITECTURE.md#glossary); `common`, `helper(s)` and `util(s)` fail the import check | |

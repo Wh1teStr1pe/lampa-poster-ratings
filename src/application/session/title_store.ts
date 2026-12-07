@@ -45,7 +45,7 @@ export interface TitleStoreParts {
   readonly diagnostics: Diagnostics;
 }
 
-const unavailable: TitleReadResult = { status: 'unavailable' };
+const unavailable: TitleReadResult = Object.freeze({ status: 'unavailable' });
 
 // The single writer of rated titles: coalesces reads, keeps titles in memory and
 // persists them in order, holding back writes over records it could not read.

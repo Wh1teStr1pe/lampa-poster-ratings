@@ -60,3 +60,46 @@ test('the running Bun matches the pinned one', () => {
   const result = run('bun/check_bun_version.ts', []);
   assert.equal(result.status, 0, result.output);
 });
+
+function repository(files: Record<string, string>) {
+  const repo = mkdtempSync(join(tmpdir(), 'repository-check-'));
+  const write = (entries: Record<string, string>) => {
+    for (const [path, text] of Object.entries(entries)) {
+      mkdirSync(join(repo, path, '..'), { recursive: true });
+      writeFileSync(join(repo, path), text);
+    }
+  };
+  git(repo, 'init', '-q');
+  write(files);
+  git(repo, 'add', '.');
+  git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'test: start');
+  return { repo, stage(entries: Record<string, string>) { write(entries); git(repo, 'add', '.'); } };
+}
+
+test('a staged change to the dependency rules without an ADR is rejected', () => {
+  const { repo, stage } = repository({ '.dependency-cruiser.cjs': 'module.exports = {};\n' });
+  try {
+    stage({ '.dependency-cruiser.cjs': 'module.exports = { forbidden: [] };\n' });
+    assert.equal(run('adr/check_boundary_adr.ts', [], repo).status, 1);
+    stage({ 'docs/adr/0002-boundary.md': '# 0002. Boundary\n' });
+    assert.equal(run('adr/check_boundary_adr.ts', [], repo).status, 0);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('a staged raise of an architecture threshold is rejected, a lower one is not', () => {
+  const thresholds = 'src/tests/support/architecture_thresholds.ts';
+  const { repo, stage } = repository({ [thresholds]: 'export const maxFanOut = 14;\n' });
+  try {
+    stage({ [thresholds]: 'export const maxFanOut = 13;\n' });
+    assert.equal(run('thresholds/check_threshold_baseline.ts', [], repo).status, 0);
+    stage({ [thresholds]: 'export const maxFanOut = 15;\n' });
+    const raised = run('thresholds/check_threshold_baseline.ts', [], repo);
+    assert.equal(raised.status, 1);
+    assert.match(raised.output, /maxFanOut: 14 -> 15/);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('every layer of this repository is documented in the layer guide', () => {
+  const result = run('layers/check_documented_layers.ts', []);
+  assert.equal(result.status, 0, result.output);
+});

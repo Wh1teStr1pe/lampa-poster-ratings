@@ -7,7 +7,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the a
 - Write plugin source in strict TypeScript. Treat unknown Lampa and CUB payloads as `unknown` and validate them at the adapter boundary.
 - Use `bun run typecheck` to check core, browser and test types, Bun for tests and browser builds, and a single IIFE file named `poster-ratings.js` for distribution.
 - Use Lampa's DOM and settings API for presentation and IndexedDB for persistent ratings.
-- Record changes to architectural boundaries in an ADR and update the relevant guide, import rules and tests.
+- Record changes to architectural boundaries in an ADR, in the same commit as the import rules, and update the relevant guide and tests.
 - Presentation may depend on its own layer and `application/contracts/` only. Domain rules belong in the domain; scenarios belong in use cases.
 - Read the [layer guide](docs/architecture/guides/layers.md) before placing new code. Wire use cases in `application/composition/` and pick adapters in `src/bootstrap.ts`.
 - Follow the [type ownership rules](docs/architecture/guides/layers.md#where-code-belongs) for use-case DTOs, port contracts, external payloads and versioned storage schemas.
@@ -25,7 +25,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the a
 6. A failure crossing a port is typed and has a `code()`.
 7. A recovered failure is reported once, where it is handled.
 
-Do not name modules `common`, `helpers` or `utils`, raise an architecture threshold, use time, timers, logging or browser globals in domain or application code, return an entity from a use case, add a domain service for a single entity, or write a rated title anywhere but the title store.
+Do not name modules `common`, `helpers` or `utils`, raise an architecture threshold in [architecture_thresholds.ts](src/tests/support/architecture_thresholds.ts), use time, timers, logging, browser globals or module state in domain or application code, return an entity from a use case, add a domain service for a single entity, or write a rated title anywhere but the title store.
 
 ## Test-driven development
 

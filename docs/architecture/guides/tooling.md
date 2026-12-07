@@ -16,7 +16,7 @@ prek install
 
 | Stage | Checks | Time |
 |---|---|---|
-| pre-commit | File hygiene: whitespace, final newline, conflict markers, JSON and YAML syntax, large files, private keys. The running Bun is the pinned one; `bun.lock` matches `package.json`; text is English; spelling (typos); documentation links and anchors; accepted ADRs change only their status; no unused files, exports or dependencies (knip). Import boundaries, types of core, browser, tests and scripts, unit tests and the architecture, boundary and bundle freshness tests | about 8 s |
+| pre-commit | File hygiene: whitespace, final newline, conflict markers, JSON and YAML syntax, large files, private keys. The running Bun is the pinned one; `bun.lock` matches `package.json`; text is English; spelling (typos); documentation links and anchors; accepted ADRs change only their status; a change to the import rules comes with an ADR and names only documented layers; no architecture threshold is raised; no unused files, exports or dependencies (knip). Import boundaries, types of core, browser, tests and scripts, unit tests and the architecture metric, architecture rule, boundary and bundle freshness tests | about 8 s |
 | commit-msg | The subject follows Conventional Commits; a `feat` or `fix` body states `Red before: …` or `No test: …` | instant |
 | pre-push | Every test, including Chromium on the built bundle | about 11 s |
 
@@ -28,7 +28,7 @@ TypeScript checks the core with ECMAScript libraries, the browser entry with DOM
 
 The checks in [scripts/checks/](../../../scripts/checks/) follow the same rules as the plugin, at a smaller scale:
 
-- One folder per check. A pure rule (`broken_links.ts`, `accepted_adr_changes.ts`, `cyrillic_text.ts`, `pinned_bun.ts`) takes text and returns findings; a thin command (`check_*.ts`) reads files or git and reports. Only [repository_files.ts](../../../scripts/checks/repository_files.ts) talks to git, and only [report.ts](../../../scripts/checks/report.ts) prints and sets the exit status.
+- One folder per check. A pure rule (`broken_links.ts`, `accepted_adr_changes.ts`, `boundary_change_adr.ts`, `cyrillic_text.ts`, `documented_layers.ts`, `pinned_bun.ts`, `threshold_baseline.ts`) takes text and returns findings; a thin command (`check_*.ts`) reads files or git and reports. Only [repository_files.ts](../../../scripts/checks/repository_files.ts) talks to git, and only [report.ts](../../../scripts/checks/report.ts) prints and sets the exit status.
 - `tsconfig.scripts.json` type-checks them, dependency-cruiser applies the naming rule, and the plugin and the scripts cannot import each other. The module length and fan-out metrics cover them too.
 - Rules have unit tests in `src/tests/unit/scripts/`; commands have integration tests in `src/tests/integration/scripts/`.
 - A word that only looks misspelled, such as Lampa's `complite` event, goes into [_typos.toml](../../../_typos.toml) with the reason. Exports used only in their own file are allowed by [knip.json](../../../knip.json) for types and interfaces.

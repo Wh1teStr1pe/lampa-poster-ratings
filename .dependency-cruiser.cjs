@@ -76,6 +76,14 @@ module.exports = {
       to: { path: '/(?:common|helpers|helper|utils|util)(?:/|[.]ts$)' },
     },
     {
+      // A unit test exercises one rule or use case with fakes (AGENTS.md); collaborating
+      // components and real adapters belong to integration tests.
+      name: 'unit-tests-stay-isolated',
+      severity: 'error',
+      from: { path: '^src/tests/unit/' },
+      to: { path: '^src/(?:infrastructure/|application/composition/|bootstrap[.]ts$|tests/integration/|tests/support/(?:core|browser)[.]ts$)' },
+    },
+    {
       // Repository checks and the plugin are separate programs; only tests may use both.
       name: 'plugin-must-not-import-scripts',
       severity: 'error',

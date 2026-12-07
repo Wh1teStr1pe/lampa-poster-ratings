@@ -70,7 +70,7 @@
   }
 
   // src/application/mappers/contract_sources.ts
-  var contractSources = ["imdb", "kp"];
+  var contractSources = Object.freeze(["imdb", "kp"]);
 
   // src/application/mappers/displayed_ratings_mapper.ts
   function toDisplayedRatings(ratings) {
@@ -422,7 +422,7 @@
   }
 
   // src/application/session/title_store.ts
-  var unavailable = { status: "unavailable" };
+  var unavailable = Object.freeze({ status: "unavailable" });
   function createTitleStore(parts) {
     const { repository, epoch, memory, unreadable, order, diagnostics } = parts;
     const reads = new Map;

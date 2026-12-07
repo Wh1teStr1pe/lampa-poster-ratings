@@ -217,3 +217,18 @@ test('repository checks cannot use generic module names either', () => {
   });
   assert.match(result.output, /no-generic-module-names: scripts\/checks\/probe.ts/);
 });
+
+test('unit tests stay isolated from adapters, the composed graph and integration support', () => {
+  const result = checkImports({
+    'infrastructure/system/system_clock': 'export const systemClock = 1;',
+    'application/composition/compose': 'export const compose = 1;',
+    'tests/support/core': 'export const createCore = 1;',
+    'tests/support/builders': 'export const key = 1;',
+    'tests/unit/adapter.test': "export * from '../../infrastructure/system/system_clock';",
+    'tests/unit/graph.test': "export * from '../../application/composition/compose';",
+    'tests/unit/core.test': "export * from '../support/core';",
+    'tests/unit/builders.test': "export * from '../support/builders';",
+  });
+  for (const probe of ['adapter', 'graph', 'core']) assert.match(result.output, new RegExp('unit-tests-stay-isolated: src/tests/unit/' + probe));
+  assert.doesNotMatch(result.output, /builders\.test/);
+});

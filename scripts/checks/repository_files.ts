@@ -11,6 +11,11 @@ export function trackedFiles(pattern: string): string[] {
   return git(['ls-files', '-z', '--', pattern]).split('\0').filter(Boolean);
 }
 
+// Every path the next commit adds, changes, renames or deletes.
+export function stagedPaths(): string[] {
+  return git(['diff', '--cached', '--name-only', '-z']).split('\0').filter(Boolean);
+}
+
 export function stagedModifications(pattern: string): string[] {
   return git(['diff', '--cached', '--name-only', '-z', '--diff-filter=M', '--', pattern]).split('\0').filter(Boolean);
 }
