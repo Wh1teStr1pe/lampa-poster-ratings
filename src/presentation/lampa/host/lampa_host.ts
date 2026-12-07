@@ -12,8 +12,9 @@ export interface LampaHost {
       onChange: () => void;
     }): void;
   };
-  Manifest?: { cub_domain?: string };
-  TMDB?: { key?(): string };
+  // Values Lampa owns: the plugin checks their type before it uses them.
+  Manifest?: { cub_domain?: unknown };
+  TMDB?: { key?(): unknown };
   Reguest: new () => LampaRequest;
 }
 

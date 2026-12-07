@@ -1363,10 +1363,11 @@
   var lampaTmdbCatalogs = Object.freeze(["cub", "tmdb"]);
 
   // src/presentation/lampa/host/lampa_cub_connection.ts
+  var text = (value) => typeof value === "string" ? value : "";
   function lampaCubConnection(host) {
     return {
-      domain: () => host.Manifest?.cub_domain ?? "",
-      apiKey: () => host.TMDB?.key?.() ?? "",
+      domain: () => text(host.Manifest?.cub_domain),
+      apiKey: () => text(host.TMDB?.key?.()),
       language: () => host.Storage.field("tmdb_lang"),
       createRequest: () => new host.Reguest
     };
