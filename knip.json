@@ -12,5 +12,8 @@
   "ignoreExportsUsedInFile": {
     "interface": true,
     "type": true
-  }
+  },
+  "ignoreBinaries": [
+    "typos"
+  ]
 }

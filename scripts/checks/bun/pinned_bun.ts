@@ -1,3 +1,5 @@
+import { miseToolVersion } from '../mise_tools';
+
 const field = (value: unknown, name: string): unknown =>
   value && typeof value === 'object' && name in value ? (value as Record<string, unknown>)[name] : undefined;
 
@@ -19,7 +21,7 @@ export function bunPinMismatches(packageJson: unknown, miseToml: string): string
   const pinned = pinnedBunVersion(packageJson);
   if (pinned === null) return [];
   const engines = String(field(field(packageJson, 'engines'), 'bun') ?? 'none');
-  const mise = /^\s*bun\s*=\s*"([^"]+)"/m.exec(miseToml)?.[1] ?? 'none';
+  const mise = miseToolVersion(miseToml, 'bun') ?? 'none';
   return [
     ...(engines === pinned ? [] : ['package.json engines.bun is ' + engines + ', not ' + pinned]),
     ...(mise === pinned ? [] : ['mise.toml pins Bun ' + mise + ', not ' + pinned]),

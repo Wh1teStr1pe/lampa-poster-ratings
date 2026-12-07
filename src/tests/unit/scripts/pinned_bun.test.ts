@@ -17,7 +17,8 @@ test('a different running Bun is a mismatch with a hint, the same one is not', (
 
 test('engines and mise pin the same Bun as packageManager', () => {
   const pinned = { packageManager: 'bun@1.3.10', engines: { bun: '1.3.10' } };
-  assert.deepEqual(bunPinMismatches(pinned, 'bun = "1.3.10"\ntypos = "1.51.1"\n'), []);
+  assert.deepEqual(bunPinMismatches(pinned, '[tools]\nbun = "1.3.10"\ntypos = "1.51.1"\n'), []);
+  assert.deepEqual(bunPinMismatches(pinned, '[env]\nbun = "1.3.10"\n[tools]\nbun = "1.3.9"\n'), ['mise.toml pins Bun 1.3.9, not 1.3.10']);
   assert.deepEqual(bunPinMismatches({ ...pinned, engines: { bun: '1.0.0' } }, '[tools]\nbun = "1.2.0"\n'),
     ['package.json engines.bun is 1.0.0, not 1.3.10', 'mise.toml pins Bun 1.2.0, not 1.3.10']);
   assert.deepEqual(bunPinMismatches(pinned, 'typos = "1.51.1"\n'), ['mise.toml pins Bun none, not 1.3.10']);

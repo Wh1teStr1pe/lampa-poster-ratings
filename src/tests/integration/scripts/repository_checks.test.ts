@@ -161,7 +161,7 @@ test('a file that is not UTF-8 and a Cyrillic file name are rejected', () => {
 });
 
 test('the checks report their failures, not only their successes', () => {
-  const { repo, stage } = repository({ 'package.json': '{"packageManager":"bun@0.0.1","engines":{"bun":"0.0.1"}}\n', 'mise.toml': 'bun = "0.0.1"\n' });
+  const { repo, stage } = repository({ 'package.json': '{"packageManager":"bun@0.0.1","engines":{"bun":"0.0.1"}}\n', 'mise.toml': '[tools]\nbun = "0.0.1"\n' });
   try {
     const bun = run('bun/check_bun_version.ts', [], repo);
     assert.equal(bun.status, 1);
@@ -183,4 +183,14 @@ test('every tracked path must be free of Cyrillic, binaries and links included',
     assert.equal(result.status, 1);
     assert.match(result.output, /found 3 problem/);
   } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('a typos other than the pinned one is rejected', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'typos-check-'));
+  try {
+    writeFileSync(join(directory, 'mise.toml'), '[tools]\ntypos = "0.0.1"\n');
+    const result = run('typos/check_typos_version.ts', [], directory);
+    assert.equal(result.status, 1);
+    assert.match(result.output, /mise\.toml pins 0\.0\.1/);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
 });
