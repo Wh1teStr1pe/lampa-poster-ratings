@@ -267,7 +267,7 @@ test('a failed refresh after an unreadable store does not overwrite the stored r
   await core.refreshed(media);
   await settle();
   assert.deepEqual(writes, []);
-  assert.deepEqual(core.diagnostics.map(event => event.code), ['ratings_storage.read_unavailable', 'ratings_source.failed']);
+  assert.deepEqual(core.diagnostics.map(event => event.code), ['ratings_storage.read_unavailable', 'ratings_source.transport']);
 });
 
 test('a defect in merging lookup scores is reported, backs off and still settles the views', async () => {

@@ -1,6 +1,6 @@
 import { composePosterRatingsParts } from '../../application/composition/compose_poster_ratings';
 import type { DiagnosticEvent } from '../../application/ports/system/diagnostics';
-import type { RatingsSource } from '../../application/ports/external/ratings_source';
+import { RatingsSourceError, type RatingsSource } from '../../application/ports/external/ratings_source';
 import type { Scheduler } from '../../application/ports/system/scheduler';
 import type { RatedTitleRepository } from '../../application/ports/repositories/title_repository';
 import type { TitleRatings } from '../../application/dto/title_ratings';
@@ -19,12 +19,22 @@ function isRatingsSource(source: ScriptedSource | RatingsSource): source is Rati
   return 'provides' in source;
 }
 
+// A test source that keeps the port's contract: any failure becomes a RatingsSourceError.
+export function scriptedSource(script: ScriptedSource): RatingsSource {
+  return {
+    provides: ratingSources,
+    async fetch(media) {
+      try { return asRatings(await script.fetch(media)); }
+      catch (error) { throw error instanceof RatingsSourceError ? error : new RatingsSourceError('transport', error); }
+    },
+  };
+}
+
 // Composes the application exactly like bootstrap, with controlled ports.
 export function createCore(repository: RatedTitleRepository, source: ScriptedSource | RatingsSource, now: () => number,
   scheduler: Scheduler = manualScheduler().scheduler) {
   const diagnostics: DiagnosticEvent[] = [];
-  const ratingsSource: RatingsSource = isRatingsSource(source) ? source
-    : { provides: ratingSources, fetch: async media => asRatings(await source.fetch(media)) };
+  const ratingsSource: RatingsSource = isRatingsSource(source) ? source : scriptedSource(source);
   const app = composePosterRatingsParts({
     repository, source: ratingsSource, clock: { now }, scheduler,
     diagnostics: { report: event => { diagnostics.push(event); } },

@@ -1,0 +1,62 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { TitleRatings } from '../../../../application/dto/title_ratings';
+import { RatingsSourceError, type RatingsSource } from '../../../../application/ports/external/ratings_source';
+import type { DiagnosticEvent } from '../../../../application/ports/system/diagnostics';
+import type { RefreshSubscriptions } from '../../../../application/session/refresh_queue';
+import type { TitleRecords } from '../../../../application/session/title_store';
+import { createRefreshTitleRatings } from '../../../../application/use_cases/ratings/refresh_title_ratings';
+import type { RatedTitle } from '../../../../domain/entities/rated_title';
+import { defaultRatingsPolicy } from '../../../../domain/value_objects/ratings_policy';
+import { flatten, key, scores, titleFrom } from '../../../support/builders';
+
+const media = key('movie', 1);
+
+// A queue that runs each lookup at once for its single listener.
+const immediateQueue: RefreshSubscriptions<TitleRatings> = {
+  subscribe(_media, listener, run) { void run(() => true).then(listener); return () => {}; },
+};
+
+function refreshWith(title: RatedTitle, source: RatingsSource, valid = true) {
+  const saved: RatedTitle[] = [];
+  const events: DiagnosticEvent[] = [];
+  const titles: TitleRecords = { peek: () => title, current: () => title, load: async () => title, save: t => { saved.push(t); } };
+  const refresh = createRefreshTitleRatings({
+    titles, queue: immediateQueue, source, policy: defaultRatingsPolicy, clock: { now: () => 1000 },
+    epoch: { ticket: () => ({ valid: () => valid }) }, diagnostics: { report: event => { events.push(event); } },
+  });
+  const delivered = new Promise<TitleRatings>(resolve => refresh(media, resolve));
+  return { delivered, saved, events };
+}
+
+const answering = (imdb: number | null, kp: number | null): RatingsSource => ({ provides: ['imdb', 'kp'], fetch: async () => scores(imdb, kp) });
+
+test('a due title is looked up, changed through the entity and saved', async () => {
+  const title = titleFrom(media, { imdb: '7.0', kp: null, expires: 0 });
+  const { delivered, saved } = refreshWith(title, answering(8.1, 7.5));
+  assert.deepEqual(await delivered, { imdb: '8.1', kp: '7.5' });
+  assert.deepEqual(saved.map(flatten), [{ imdb: '8.1', kp: '7.5', expires: 1000 + 7 * 86_400_000 }]);
+});
+
+test('a fresh title is not looked up', async () => {
+  let calls = 0;
+  const title = titleFrom(media, { imdb: '7.0', kp: '6.0', expires: 5000 });
+  const { delivered, saved } = refreshWith(title, { provides: ['imdb', 'kp'], fetch: async () => { calls++; return scores(); } });
+  assert.deepEqual(await delivered, { imdb: '7.0', kp: '6.0' });
+  assert.deepEqual([calls, saved.length], [0, 0]);
+});
+
+test('a failed lookup is reported with its code and backs off', async () => {
+  const title = titleFrom(media, { imdb: '7.0', kp: null, expires: 0 });
+  const { delivered, saved, events } = refreshWith(title, { provides: ['imdb', 'kp'], fetch: async () => { throw new RatingsSourceError('timeout'); } });
+  assert.deepEqual(await delivered, { imdb: '7.0', kp: null });
+  assert.deepEqual(events.map(event => event.code), ['ratings_source.timeout']);
+  assert.equal(flatten(saved[0]!).retryAfter, 1000 + 300_000);
+});
+
+test('a lookup that outlives a reset changes and saves nothing', async () => {
+  const title = titleFrom(media, { imdb: '7.0', kp: null, expires: 0 });
+  const { delivered, saved } = refreshWith(title, answering(8.1, 7.5), false);
+  assert.deepEqual(await delivered, { imdb: '7.0', kp: null });
+  assert.deepEqual([saved.length, title.ratings.imdb], [0, '7.0']);
+});

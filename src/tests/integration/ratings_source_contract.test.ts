@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { RatingsSourceError, type RatingsSource } from '../../application/ports/external/ratings_source';
+import { cubRatings, type CubRequest } from '../../infrastructure/external/cub/ratings_source';
+import { key } from '../support/builders';
+import { scriptedSource } from '../support/core';
+
+const film = key('movie', '42');
+
+// Every implementation answers the same three situations: scores, omitted scores and a failure.
+const implementations: Record<string, (answer: 'scores' | 'omitted' | 'failure') => RatingsSource> = {
+  CUB: answer => cubRatings({
+    domain: () => 'cub.example', apiKey: () => 'key', language: () => 'en',
+    createRequest: (): CubRequest => ({
+      native(_url, success, failure) {
+        if (answer === 'failure') failure();
+        else success(answer === 'scores' ? { id: 42, imdb_rating: 8.1, kp_rating: 7 } : { id: 42 });
+      },
+    }),
+  }),
+  'test fake': answer => scriptedSource({
+    async fetch() {
+      if (answer === 'failure') throw new Error('offline');
+      return answer === 'scores' ? { imdb: '8.1', kp: '7.0' } : {};
+    },
+  }),
+};
+
+for (const [name, create] of Object.entries(implementations)) {
+  test(name + ' returns scores, reports omitted scores as unknown and fails with a typed error', async () => {
+    assert.deepEqual(await create('scores').fetch(film), { imdb: '8.1', kp: '7.0' });
+    assert.deepEqual(await create('omitted').fetch(film), { imdb: null, kp: null });
+    await assert.rejects(create('failure').fetch(film), RatingsSourceError);
+    assert.ok(create('scores').provides.length > 0);
+  });
+}
