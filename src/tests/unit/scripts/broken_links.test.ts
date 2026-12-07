@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { brokenLinks, headingAnchors } from '../../../../scripts/checks/doc_links/broken_links';
+import { brokenLinks, existingPaths, headingAnchors } from '../../../../scripts/checks/doc_links/broken_links';
 
 test('heading anchors follow the GitHub rules', () => {
   const text = '# Where code belongs\n## 0001. Route presentation: a contract!\n## A_b and Café\n## See [the guide](guide.md) and `code`\n## Closed ##\n## Dup\n## Dup\n```\n# not a heading\n```\n';
@@ -29,4 +29,32 @@ test('titles, angle brackets, queries, escapes, references and HTML links are ch
 test('links inside code are not links', () => {
   const documents = new Map([['README.md', 'Run `[x](nowhere.md)` and ``[z](nowhere.md)``\n\n```md\n[y](nowhere.md)\n```\n~~~\n[w](nowhere.md)\n~~~\n']]);
   assert.deepEqual(brokenLinks(documents, () => false), []);
+});
+
+test('headings with HTML, reference links, list or quote markers and CRLF line ends have GitHub anchors', () => {
+  const text = '## <span>HTML</span> tag\r\n## [ref][r] text\r\n- ## In a list\r\n> ## Quoted\r\n';
+  assert.deepEqual([...headingAnchors(text)], ['html-tag', 'ref-text', 'in-a-list', 'quoted']);
+});
+
+test('a leading slash starts at the repository root, and parentheses can be part of a file name', () => {
+  const documents = new Map([['docs/x/guide.md', '[root](/docs/x/a.md) [gone](/docs/a.md) [paren](b(1).md) [gone paren](c(1).md)\n']]);
+  const exists = (path: string) => path === 'docs/x/a.md' || path === 'docs/x/b(1).md';
+  assert.deepEqual(brokenLinks(documents, exists).map(link => link.target), ['/docs/a.md', 'c(1).md']);
+});
+
+test('a file name that is not valid percent-encoding is checked as written', () => {
+  const documents = new Map([['README.md', '[ok](100%.md) [gone](50%.md)\n']]);
+  assert.deepEqual(brokenLinks(documents, path => path === '100%.md').map(link => link.target), ['50%.md']);
+});
+
+test('src and href attributes in any quotes or none are links', () => {
+  const documents = new Map([['README.md', "<img src='gone-img.png'> <a href=gone-bare.md>x</a> <img alt=\"x\" src=\"ok.png\">\n"]]);
+  assert.deepEqual(brokenLinks(documents, path => path === 'ok.png').map(link => link.target), ['gone-img.png', 'gone-bare.md']);
+});
+
+test('a directory exists when it holds a file in the index', () => {
+  const paths = existingPaths(['docs/adr/0001-x.md', 'README.md']);
+  assert.deepEqual([...paths].sort(), ['README.md', 'docs', 'docs/adr', 'docs/adr/0001-x.md']);
+  const documents = new Map([['README.md', '[adr](docs/adr) [slash](docs/adr/) [none](docs/none)\n']]);
+  assert.deepEqual(brokenLinks(documents, path => paths.has(path)).map(link => link.target), ['docs/none']);
 });
