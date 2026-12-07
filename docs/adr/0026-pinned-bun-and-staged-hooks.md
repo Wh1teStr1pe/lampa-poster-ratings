@@ -1,6 +1,6 @@
 # 0026. Pin Bun and run the checks in staged Git hooks
 
-Status: Accepted
+Status: Accepted, amended by [0029](0029-checks-that-cannot-be-skipped.md)
 Date: 2026-12-07
 
 ## Context

@@ -1,5 +1,7 @@
 # Module map
 
+Why: ADRs [0013](../../adr/0013-documentation-ownership.md), [0015](../../adr/0015-application-structure.md), [0022](../../adr/0022-ports-by-kind.md).
+
 Use this index to find the owner before changing code. Paths are relative to `src/`. The [layer guide](../guides/layers.md) defines permitted imports.
 
 | Responsibility | Module |

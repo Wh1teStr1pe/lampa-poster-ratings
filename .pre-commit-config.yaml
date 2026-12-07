@@ -113,7 +113,7 @@ repos:
         stages: [pre-commit]
 
       - id: typecheck
-        name: Check types of core, browser and tests
+        name: Check types of core, browser, tests and scripts
         entry: bun run typecheck
         language: system
         pass_filenames: false

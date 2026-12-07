@@ -1,6 +1,6 @@
 # 0027. Check repository rules with small tested scripts and standard tools
 
-Status: Accepted
+Status: Accepted, amended by [0029](0029-checks-that-cannot-be-skipped.md)
 Date: 2026-12-07
 
 ## Context

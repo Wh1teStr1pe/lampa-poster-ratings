@@ -1,6 +1,6 @@
 # 0030. Record the exceptions the reviews kept
 
-Status: Accepted
+Status: Accepted, amended by [0033](0033-corrected-adr-records.md)
 Date: 2026-12-07
 
 ## Context

@@ -1,5 +1,7 @@
 # Changing architecture and persisted formats
 
+Why: ADRs [0012](../../adr/0012-compatible-migration.md), [0024](../../adr/0024-source-coverage-in-stored-titles.md).
+
 The current implementation has a public contract, a rated-title entity, isolated adapters and IndexedDB v1. Use the [module map](module-map.md) when moving existing behavior.
 
 1. Identify the affected consumer, import boundary and compatibility surface. For a new architectural boundary, record the decision and update the graph rule.

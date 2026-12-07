@@ -1,6 +1,6 @@
 # 0028. Check the DDD roles, thresholds and boundary records on every commit
 
-Status: Accepted, amended by [0031](0031-pushed-commits-and-hook-configuration.md)
+Status: Accepted, amended by [0031](0031-pushed-commits-and-hook-configuration.md) and [0029](0029-checks-that-cannot-be-skipped.md)
 Date: 2026-12-07
 
 ## Context

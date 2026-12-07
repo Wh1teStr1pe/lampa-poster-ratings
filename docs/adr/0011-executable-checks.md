@@ -1,6 +1,6 @@
 # 0011. Check imports at commit time
 
-Status: Accepted, amended by [0019](0019-architecture-checks.md), [0026](0026-pinned-bun-and-staged-hooks.md) and [0027](0027-repository-checks.md)
+Status: Accepted, amended by [0019](0019-architecture-checks.md), [0026](0026-pinned-bun-and-staged-hooks.md) and [0027](0027-repository-checks.md), then by [0028](0028-architecture-rules-in-hooks.md) and [0029](0029-checks-that-cannot-be-skipped.md)
 Date: 2026-11-27
 
 ## Context

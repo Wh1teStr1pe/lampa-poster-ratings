@@ -1,5 +1,7 @@
 # Canon map
 
+Why: ADR [0013](../adr/0013-documentation-ownership.md).
+
 This plugin applies a reference Clean Architecture and DDD proposal of 13 decision records with decisions D1–D28. The table maps each canon decision (Dn) to its implementation here. A row marked *not applicable* names the reason in one line.
 
 | Canon decision | In this plugin | Where |

@@ -10,7 +10,7 @@ prek install
 prek run architecture --all-files
 ```
 
-The pre-commit hook runs dependency-cruiser on the TypeScript source tree. Run `bun run check:architecture` for the same graph check outside Git. New clones need their own hook installation.
+The pre-commit hook runs dependency-cruiser on the plugin sources in `src` and the repository checks in `scripts`. Run `bun run check:architecture` for the same graph check outside Git. New clones need their own hook installation.
 
 The [configuration](../../../.dependency-cruiser.cjs) checks allowed local imports, production imports of tests, unresolved imports and cycles. Domain and application code may use language primitives and internal modules allowed by the layer guide. Importing Node built-ins or npm packages into those layers fails the check.
 
@@ -24,7 +24,7 @@ Inside the domain, value objects import only value objects, services also import
 
 Every source module must belong to a registered location, including an isolated module with zero imports and zero importers. An isolated module inside a registered layer is valid.
 
-A unit test may not import an adapter, the composition, bootstrap, an integration test or the browser support: a test that needs them is an integration test. A commit that changes the configuration must add or update an ADR, and every layer in its matrix must be named in the [layer guide](layers.md).
+A unit test may not import an adapter, the composition, bootstrap, an integration test, or the core and browser support that build the composed graph: a test that needs them is an integration test. A commit that changes the configuration must add or update an ADR, and every layer in its matrix must be named in the [layer guide](layers.md).
 
 [`architecture_metrics.test.ts`](../../../src/tests/integration/architecture_metrics.test.ts) keeps each port interface to at most seven members, each production module to at most 150 lines and each function to at most 18 paths. The thresholds live in [`architecture_thresholds.ts`](../../../src/tests/support/architecture_thresholds.ts); a hook rejects a commit that raises or removes one. [`bundle_freshness.test.ts`](../../../src/tests/integration/bundle_freshness.test.ts) fails when the committed bundle differs from a fresh build. Only the title store module itself, the ports and the composition may import repository ports: the title store is the single writer of rated titles. Raise no threshold; split the module, the function or the port instead. The same test rejects an entity instance method that creates or returns a new entity, and time, timers, randomness, logging or browser globals in domain and application code.
 
