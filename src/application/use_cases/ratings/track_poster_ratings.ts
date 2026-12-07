@@ -94,7 +94,8 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
 
         const refreshed = (ratings: TitleRatings) => { pending = false; return drawIfCurrent(selectSources(ratings, selection)); };
         interest.add(scheduler.after(visibilityDelayMs, () => {
-          if (!view.isCurrent() || !ticket.valid()) return;
+          if (!view.isCurrent()) return;
+          // read() reuses the first observation, so a reset is checked once it settles.
           void read().then(() => {
             if (!interest.active || !ticket.valid()) return;
             if (settled(active)) void report(refreshed, deps.show({ ...query, card: noRatings }));

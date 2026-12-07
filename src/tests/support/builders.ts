@@ -1,6 +1,7 @@
 import { RatedTitle, type RatedTitleState } from '../../domain/entities/rated_title';
 import { mediaKeyId, parseMediaKey, type MediaKey, type MediaKeyId, type MediaType } from '../../domain/value_objects/media_key';
 import type { RatingSource } from '../../domain/value_objects/rating_source';
+import { freshUntil, never, retryNotBefore } from '../../domain/value_objects/lifetime';
 import { ratingsFrom, type Ratings } from '../../domain/value_objects/ratings';
 import { parseScore } from '../../domain/value_objects/score';
 
@@ -30,8 +31,8 @@ function stateFrom(key: MediaKey, entry: FlatEntry): RatedTitleState {
   return {
     key,
     ratings: asRatings(entry),
-    freshness: { expiresAt: entry.expires },
-    retry: entry.retryAfter === undefined ? null : { notBefore: entry.retryAfter },
+    freshness: freshUntil(entry.expires) ?? never,
+    retry: entry.retryAfter === undefined ? null : retryNotBefore(entry.retryAfter),
     partialCard: entry.partialCard === true,
     lastCard: entry.lastCard ? asRatings(entry.lastCard) : null,
     coverage: entry.sources ?? ['imdb', 'kp'],

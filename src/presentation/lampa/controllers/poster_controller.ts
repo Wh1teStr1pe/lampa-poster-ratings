@@ -2,7 +2,8 @@ import type { PosterRatingsService, PosterTracking } from '../../../application/
 import { followDetailPages, followScreenChanges } from '../host/host_event';
 import type { LampaHost } from '../host/lampa_host';
 import { activeRatingsView, cardPayload, detailHeader } from '../host/lampa_views';
-import { observeCards, type Card } from '../host/observe_cards';
+import type { Card } from '../host/lampa_views';
+import { observeCards } from '../host/observe_cards';
 import { readCard } from '../host/read_card';
 import { presentDetailRatings } from '../presenters/detail_ratings_presenter';
 import { presentPosterBadge } from '../presenters/poster_badge_presenter';

@@ -1,6 +1,6 @@
-import { lampaSelectors as lampa, type Card } from './lampa_views';
+import { lampaMarkup as lampa } from '../markup/lampa_markup';
+import type { Card } from './lampa_views';
 
-export type { Card } from './lampa_views';
 const owners = lampa.poster + ', ' + lampa.detailHeader;
 const addedElements = [owners, lampa.posterRatings, lampa.detailRatings, lampa.detailLabels].join(', ');
 const ratingViews = lampa.posterRatings + ', ' + lampa.detailRatings;

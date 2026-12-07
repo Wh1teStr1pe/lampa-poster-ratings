@@ -18,7 +18,7 @@ export function createTitleMemory(capacity = memoryCapacity): TitleMemory {
   const titles = new Map<MediaKeyId, RatedTitle>();
   const holds = new Map<MediaKeyId, number>();
 
-  function evict(keep?: string) {
+  function evict(keep?: MediaKeyId) {
     for (const id of titles.keys()) {
       if (titles.size <= capacity) return;
       if (id !== keep && !holds.has(id)) titles.delete(id);

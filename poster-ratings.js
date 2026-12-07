@@ -1,9 +1,9 @@
 (() => {
   // src/domain/value_objects/lifetime.ts
-  var never = Object.freeze({ expiresAt: 0 });
   function freshUntil(expiresAt) {
     return Number.isFinite(expiresAt) ? Object.freeze({ expiresAt }) : null;
   }
+  var never = Object.freeze({ expiresAt: 0 });
   function retryNotBefore(notBefore) {
     return Number.isFinite(notBefore) ? Object.freeze({ notBefore }) : null;
   }
@@ -656,7 +656,7 @@
             return drawIfCurrent(selectSources(ratings, selection));
           };
           interest.add(scheduler.after(visibilityDelayMs, () => {
-            if (!view.isCurrent() || !ticket.valid())
+            if (!view.isCurrent())
               return;
             read().then(() => {
               if (!interest.active || !ticket.valid())
@@ -1049,26 +1049,25 @@
   };
 
   // src/presentation/lampa/host/lampa_views.ts
-  var lampaSelectors = lampaMarkup;
   function activeRatingsView(card, detail) {
-    const activity = card.closest(lampaSelectors.activity);
-    if (!card.isConnected || activity && !activity.classList.contains(lampaSelectors.activeActivity))
+    const activity = card.closest(lampaMarkup.activity);
+    if (!card.isConnected || activity && !activity.classList.contains(lampaMarkup.activeActivity))
       return null;
-    return card.querySelector(detail ? lampaSelectors.detailRatings : lampaSelectors.posterRatings);
+    return card.querySelector(detail ? lampaMarkup.detailRatings : lampaMarkup.posterRatings);
   }
   function cardPayload(card, detailMovie, detail) {
     if (detail)
       return detailMovie;
-    return card.matches(lampaSelectors.collection) ? null : card.card_data;
+    return card.matches(lampaMarkup.collection) ? null : card.card_data;
   }
   function detailHeader(body) {
-    return body.matches(lampaSelectors.detailHeader) ? body : body.querySelector(lampaSelectors.detailHeader);
+    return body.matches(lampaMarkup.detailHeader) ? body : body.querySelector(lampaMarkup.detailHeader);
   }
 
   // src/presentation/lampa/host/observe_cards.ts
-  var owners = lampaSelectors.poster + ", " + lampaSelectors.detailHeader;
-  var addedElements = [owners, lampaSelectors.posterRatings, lampaSelectors.detailRatings, lampaSelectors.detailLabels].join(", ");
-  var ratingViews = lampaSelectors.posterRatings + ", " + lampaSelectors.detailRatings;
+  var owners = lampaMarkup.poster + ", " + lampaMarkup.detailHeader;
+  var addedElements = [owners, lampaMarkup.posterRatings, lampaMarkup.detailRatings, lampaMarkup.detailLabels].join(", ");
+  var ratingViews = lampaMarkup.posterRatings + ", " + lampaMarkup.detailRatings;
   function observeCards(document2, update, detach, isKnownDetail, ownedSelector) {
     const visible = new Set;
     const observer = new IntersectionObserver((entries) => {
@@ -1092,7 +1091,7 @@
     }
     const observe = (card) => observer.observe(card);
     function added(element) {
-      if (element.matches(lampaSelectors.poster) || isKnownDetail(element)) {
+      if (element.matches(lampaMarkup.poster) || isKnownDetail(element)) {
         observe(element);
         return;
       }
@@ -1121,10 +1120,10 @@
       }
       redraw.forEach(update);
     }).observe(document2.body, { childList: true, subtree: true });
-    document2.querySelectorAll(lampaSelectors.poster).forEach(observe);
+    document2.querySelectorAll(lampaMarkup.poster).forEach(observe);
     for (const event of ["visible", "update"])
       document2.addEventListener(event, ({ target }) => {
-        if (target instanceof HTMLElement && target.matches(lampaSelectors.poster)) {
+        if (target instanceof HTMLElement && target.matches(lampaMarkup.poster)) {
           observe(target);
           if (visible.has(target))
             queueMicrotask(() => update(target));
