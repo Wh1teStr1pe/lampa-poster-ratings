@@ -7,7 +7,7 @@ const badgeStyle = '.' + m.posterHasRatings + ' > ' + lampaMarkup.posterNativeVo
   'background:#171717;color:white;border-radius:.25em;font-size:.85em;line-height:1.2;white-space:nowrap;pointer-events:none}';
 
 // Lampa's other native scores are hidden too, since the plugin's scores replace the row's ratings.
-const nativeScores = [...lampaMarkup.detailNativeScores, ...displayOrder.map(source => displayedSources[source].nativeScore)];
+const nativeScores = Object.freeze([...lampaMarkup.detailNativeScores, ...displayOrder.map(source => displayedSources[source].nativeScore)]);
 
 const detailStyle = nativeScores.map(native => '.' + m.detailActive + ' > .' + native).join(',') +
   '{display:none!important}' +

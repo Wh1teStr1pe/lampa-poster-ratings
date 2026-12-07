@@ -745,7 +745,7 @@
   }
 
   // src/infrastructure/external/cub/cub_title_payload.ts
-  var cubFields = { imdb: "imdb_rating", kp: "kp_rating" };
+  var cubFields = Object.freeze({ imdb: "imdb_rating", kp: "kp_rating" });
   var cubSources = Object.keys(cubFields);
   function decodeCubTitle(raw, expected) {
     if (!raw || typeof raw !== "object" || !("id" in raw))
@@ -800,13 +800,13 @@
   function createVersionOne(db) {
     db.createObjectStore(ratingsStore).createIndex(expiresIndex, "expires");
   }
-  var upgrades = [createVersionOne];
+  var upgrades = Object.freeze([createVersionOne]);
   var databaseVersionAfterUpgrades = upgrades.length;
   function storageKey(key) {
     return key.type + ":" + key.id;
   }
-  var v1Fields = { imdb: "imdb", kp: "kp" };
-  var legacyCoverage = ["imdb", "kp"];
+  var v1Fields = Object.freeze({ imdb: "imdb", kp: "kp" });
+  var legacyCoverage = Object.freeze(["imdb", "kp"]);
   function encodeScores(ratings) {
     return { [v1Fields.imdb]: ratings.imdb, [v1Fields.kp]: ratings.kp };
   }
@@ -981,22 +981,22 @@
   }
 
   // src/infrastructure/system/browser_scheduler.ts
-  var browserScheduler = {
+  var browserScheduler = Object.freeze({
     after(ms, run) {
       const timer = setTimeout(run, ms);
       return () => clearTimeout(timer);
     }
-  };
+  });
 
   // src/infrastructure/system/console_diagnostics.ts
-  var consoleDiagnostics = {
+  var consoleDiagnostics = Object.freeze({
     report(event) {
       console.debug("[poster-ratings] " + event.code + (event.detail ? ": " + event.detail : ""));
     }
-  };
+  });
 
   // src/infrastructure/system/system_clock.ts
-  var systemClock = { now: () => Date.now() };
+  var systemClock = Object.freeze({ now: () => Date.now() });
 
   // src/presentation/lampa/host/host_event.ts
   function isLampaEvent(value) {
@@ -1034,18 +1034,18 @@
   }
 
   // src/presentation/lampa/markup/lampa_markup.ts
-  var lampaMarkup = {
+  var lampaMarkup = Object.freeze({
     poster: ".card",
     detailHeader: ".full-start-new",
     posterRatings: ".card__view",
     posterNativeVote: ".card__vote",
     detailRatings: ".full-start-new__rate-line",
     detailLabels: ".full-start__pg, .full-start__status",
-    detailNativeScores: ["rate--tmdb"],
+    detailNativeScores: Object.freeze(["rate--tmdb"]),
     collection: ".card--collection",
     activity: ".activity",
     activeActivity: "activity--active"
-  };
+  });
 
   // src/presentation/lampa/host/lampa_views.ts
   function activeRatingsView(card, detail) {
@@ -1133,10 +1133,10 @@
   }
 
   // src/presentation/lampa/sources/displayed_sources.ts
-  var displayedSources = {
-    imdb: { label: "IMDb", setting: "Show IMDb", cardField: "imdb_rating", nativeScore: "rate--imdb" },
-    kp: { label: "KP", setting: "Show Kinopoisk", cardField: "kp_rating", nativeScore: "rate--kp" }
-  };
+  var displayedSources = Object.freeze({
+    imdb: Object.freeze({ label: "IMDb", setting: "Show IMDb", cardField: "imdb_rating", nativeScore: "rate--imdb" }),
+    kp: Object.freeze({ label: "KP", setting: "Show Kinopoisk", cardField: "kp_rating", nativeScore: "rate--kp" })
+  });
   var displayOrder = Object.freeze(Object.keys(displayedSources));
   function perDisplayedSource(read) {
     return Object.fromEntries(displayOrder.map((source) => [source, read(source)]));
@@ -1224,13 +1224,13 @@
   }
 
   // src/presentation/lampa/views/plugin_markers.ts
-  var pluginMarkers = {
+  var pluginMarkers = Object.freeze({
     posterBadge: "lampa-poster-ratings",
     posterHasRatings: "has-poster-ratings",
     detailScore: "lpr-detail-score",
     detailActive: "lpr-detail-active",
     detailSourceAttribute: "data-lpr-source"
-  };
+  });
   var ownedSelector = "." + pluginMarkers.posterBadge + ", [" + pluginMarkers.detailSourceAttribute + "]";
 
   // src/presentation/lampa/views/badge_view.ts
@@ -1278,7 +1278,7 @@
 
   // src/presentation/lampa/views/styles.ts
   var badgeStyle = "." + pluginMarkers.posterHasRatings + " > " + lampaMarkup.posterNativeVote + "{display:none!important}" + "." + pluginMarkers.posterBadge + "{position:absolute;z-index:2;top:.35em;right:.35em;padding:.25em .4em;" + "background:#171717;color:white;border-radius:.25em;font-size:.85em;line-height:1.2;white-space:nowrap;pointer-events:none}";
-  var nativeScores = [...lampaMarkup.detailNativeScores, ...displayOrder.map((source) => displayedSources[source].nativeScore)];
+  var nativeScores = Object.freeze([...lampaMarkup.detailNativeScores, ...displayOrder.map((source) => displayedSources[source].nativeScore)]);
   var detailStyle = nativeScores.map((native) => "." + pluginMarkers.detailActive + " > ." + native).join(",") + "{display:none!important}" + "." + pluginMarkers.detailScore + "{display:inline-flex;align-items:center;flex:none;white-space:nowrap;" + "padding:.15em .4em;border-radius:.25em;background:rgba(0,0,0,.45);color:#fff}";
   function installStyles(document2) {
     const style = document2.createElement("style");

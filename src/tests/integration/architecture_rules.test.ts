@@ -39,7 +39,7 @@ test('value objects are immutable data, not classes', () => {
   assert.deepEqual(mutable, []);
 });
 
-const coreSources = productionSources.filter(source => /^src\/(?:domain|application)\//.test(source.path));
+const pluginSources = productionSources.filter(source => source.path.startsWith('src/'));
 
 function unwrapped(expression: ts.Expression): ts.Expression {
   let inner = expression;
@@ -47,16 +47,33 @@ function unwrapped(expression: ts.Expression): ts.Expression {
   return inner;
 }
 
+function isFreeze(expression: ts.Expression): expression is ts.CallExpression {
+  return ts.isCallExpression(expression) && expression.expression.getText() === 'Object.freeze';
+}
+
+// An object or array literal is mutable unless Object.freeze wraps it, and freezing is shallow, so a
+// literal nested in a frozen one must be frozen too.
+function unfrozenLiterals(expression: ts.Expression): ts.Node[] {
+  const value = unwrapped(expression);
+  if (isFreeze(value)) {
+    const argument = value.arguments[0] && unwrapped(value.arguments[0]);
+    if (argument && ts.isObjectLiteralExpression(argument)) return argument.properties.flatMap(property =>
+      ts.isPropertyAssignment(property) ? unfrozenLiterals(property.initializer) : []);
+    if (argument && ts.isArrayLiteralExpression(argument)) return argument.elements.flatMap(unfrozenLiterals);
+    return [];
+  }
+  return ts.isObjectLiteralExpression(value) || ts.isArrayLiteralExpression(value) ? [value] : [];
+}
+
 // A module is loaded once per page, so module state would be shared by every caller and every test.
-test('domain and application modules keep no mutable state at the top level', () => {
-  const state = coreSources.flatMap(source => source.syntax.statements.filter(ts.isVariableStatement).flatMap(statement => {
+test('plugin modules keep no mutable state at the top level', () => {
+  const state = pluginSources.flatMap(source => source.syntax.statements.filter(ts.isVariableStatement).flatMap(statement => {
     if (!(statement.declarationList.flags & ts.NodeFlags.Const)) return [at(source, statement) + ' let or var'];
     return statement.declarationList.declarations.flatMap(declaration => {
       const value = declaration.initializer && unwrapped(declaration.initializer);
       if (!value) return [];
-      if (ts.isObjectLiteralExpression(value) || ts.isArrayLiteralExpression(value)) return [at(source, declaration) + ' unfrozen literal'];
       if (ts.isNewExpression(value)) return [at(source, declaration) + ' shared instance'];
-      return [];
+      return unfrozenLiterals(value).map(literal => at(source, literal) + ' unfrozen literal');
     });
   }));
   assert.deepEqual(state, []);

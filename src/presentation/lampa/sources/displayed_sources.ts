@@ -15,10 +15,10 @@ interface SourcePresentation {
 
 // Everything presentation knows about each source. A source added to the contract
 // fails to compile here until it is described.
-export const displayedSources = {
-  imdb: { label: 'IMDb', setting: 'Show IMDb', cardField: 'imdb_rating', nativeScore: 'rate--imdb' },
-  kp: { label: 'KP', setting: 'Show Kinopoisk', cardField: 'kp_rating', nativeScore: 'rate--kp' },
-} as const satisfies Record<DisplayedSource, SourcePresentation>;
+export const displayedSources = Object.freeze({
+  imdb: Object.freeze({ label: 'IMDb', setting: 'Show IMDb', cardField: 'imdb_rating', nativeScore: 'rate--imdb' } as const),
+  kp: Object.freeze({ label: 'KP', setting: 'Show Kinopoisk', cardField: 'kp_rating', nativeScore: 'rate--kp' } as const),
+}) satisfies Record<DisplayedSource, SourcePresentation>;
 
 // Display order, derived from the registry so it lists every source.
 export const displayOrder = Object.freeze(Object.keys(displayedSources) as DisplayedSource[]);

@@ -1,3 +1,3 @@
 import type { Clock } from '../../application/ports/system/clock';
 
-export const systemClock: Clock = { now: () => Date.now() };
+export const systemClock = Object.freeze<Clock>({ now: () => Date.now() });

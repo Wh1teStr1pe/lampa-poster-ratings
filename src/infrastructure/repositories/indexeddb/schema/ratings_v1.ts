@@ -14,7 +14,7 @@ function createVersionOne(db: IDBDatabase) {
 }
 
 // Upgrade steps in order: step n moves a database from version n to n + 1.
-export const upgrades: readonly ((db: IDBDatabase) => void)[] = [createVersionOne];
+export const upgrades: readonly ((db: IDBDatabase) => void)[] = Object.freeze([createVersionOne]);
 export const databaseVersionAfterUpgrades = upgrades.length;
 
 // Version 1 keys a record as "movie:42" or "tv:42".
@@ -23,7 +23,7 @@ export function storageKey(key: MediaKey): string {
 }
 
 // The v1 field of each source. A new source needs a decision about the format, so it fails to compile here.
-const v1Fields = { imdb: 'imdb', kp: 'kp' } as const satisfies Record<RatingSource, string>;
+const v1Fields = Object.freeze({ imdb: 'imdb', kp: 'kp' } as const) satisfies Record<RatingSource, string>;
 
 type StoredScoresV1 = { [source in keyof typeof v1Fields as (typeof v1Fields)[source]]: string | null };
 
@@ -36,7 +36,7 @@ interface StoredRatingV1 extends StoredScoresV1 {
   sources?: string[];
 }
 
-const legacyCoverage: readonly RatingSource[] = ['imdb', 'kp'];
+const legacyCoverage: readonly RatingSource[] = Object.freeze(['imdb', 'kp']);
 
 function encodeScores(ratings: Ratings): StoredScoresV1 {
   return { [v1Fields.imdb]: ratings.imdb, [v1Fields.kp]: ratings.kp };
