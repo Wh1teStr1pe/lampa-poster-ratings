@@ -49,7 +49,8 @@ export interface PosterRatingsPlan {
 }
 
 export interface PosterRatingsService {
-  // Pure and synchronous, so a view can compare plans before starting work.
+  // Synchronous and without side effects, so a view can compare plans before starting work.
+  // The plan reflects the title memory and the clock at the moment of the call.
   prepare(input: CardRatingsInput | null, preferences: DisplayPreferences): PosterRatingsPlan;
   // Rejects if the persistent cache could not be cleared.
   clear(): Promise<void>;
