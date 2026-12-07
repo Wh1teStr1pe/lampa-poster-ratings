@@ -2,38 +2,78 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
 import { maxComplexity, maxFanOut, maxPortMembers, maxProductionLines } from '../support/architecture_thresholds';
-import { descendants, productionSources, sourcesUnder } from '../support/source_files';
+import { descendants, plantedSources, productionSources, type SourceFile } from '../support/source_files';
 
-test('every port interface stays small enough for its consumers', () => {
-  const wide = sourcesUnder('src/application/ports/').flatMap(source => descendants(source.syntax).flatMap(node => {
+// Each rule is a function of the sources. It runs on the production sources, where it finds nothing,
+// and on planted sources, where it must find exactly the violations they plant.
+
+const under = (sources: readonly SourceFile[], prefix: string) => sources.filter(source => source.path.startsWith(prefix));
+const repeat = (count: number, line: (index: number) => string) => Array.from({ length: count }, (_, index) => line(index)).join('\n');
+
+function widePorts(sources: readonly SourceFile[]): string[] {
+  return under(sources, 'src/application/ports/').flatMap(source => descendants(source.syntax).flatMap(node => {
     if (ts.isInterfaceDeclaration(node) && node.members.length > maxPortMembers) return [node.name.text];
     if (ts.isTypeAliasDeclaration(node) && ts.isTypeLiteralNode(node.type) && node.type.members.length > maxPortMembers) return [node.name.text];
     return [];
   }));
-  assert.deepEqual(wide, []);
+}
+
+test('every port interface stays small enough for its consumers', () => {
+  assert.deepEqual(widePorts(productionSources), []);
+  const members = repeat(maxPortMembers + 1, index => 'm' + index + '(): void;');
+  const planted = plantedSources({
+    'src/application/ports/system/wide.ts': 'export interface Wide { ' + members + ' }\nexport type Alias = { ' + members + ' };',
+  });
+  assert.deepEqual(widePorts(planted), ['Wide', 'Alias']);
 });
 
+const lineCount = (source: SourceFile) => source.text.replace(/\n$/, '').split('\n').length;
+
+function longModules(sources: readonly SourceFile[]): string[] {
+  return sources.filter(source => lineCount(source) > maxProductionLines).map(source => source.path);
+}
+
 test('production modules stay short enough to have one responsibility', () => {
-  const long = productionSources
-    .map(source => ({ file: source.path, lines: source.text.replace(/\n$/, '').split('\n').length }))
-    .filter(module => module.lines > maxProductionLines);
-  assert.deepEqual(long, []);
+  assert.deepEqual(longModules(productionSources), []);
+  const planted = plantedSources({
+    'src/domain/value_objects/long.ts': repeat(maxProductionLines + 1, index => 'export const v' + index + ' = ' + index + ';') + '\n',
+    'src/domain/value_objects/short.ts': repeat(maxProductionLines, index => 'export const v' + index + ' = ' + index + ';') + '\n',
+  });
+  assert.deepEqual(longModules(planted), ['src/domain/value_objects/long.ts']);
 });
 
 // Composition roots wire every collaborator, so their fan-out measures the graph, not a responsibility.
 const wiringModules = ['src/bootstrap.ts', 'src/application/composition/compose_poster_ratings.ts'];
 
+// The modules a module names in an import or a re-export.
+function dependencies(source: SourceFile): Set<string> {
+  return new Set(source.syntax.statements.flatMap(statement =>
+    (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) && statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier)
+      ? [statement.moduleSpecifier.text] : []));
+}
+
+function wideModules(sources: readonly SourceFile[]): string[] {
+  return sources.filter(source => !wiringModules.includes(source.path))
+    .filter(source => dependencies(source).size > maxFanOut).map(source => source.path);
+}
+
 test('a module depends on few other modules', () => {
-  const wide = productionSources
-    .filter(source => !wiringModules.includes(source.path))
-    .map(source => ({ file: source.path, imports: source.text.split('\n').filter(line => line.startsWith('import ')).length }))
-    .filter(module => module.imports > maxFanOut);
-  assert.deepEqual(wide, []);
+  assert.deepEqual(wideModules(productionSources), []);
+  const planted = plantedSources({
+    'src/application/use_cases/reexports.ts': repeat(maxFanOut + 1, index => "export * from './m" + index + "';"),
+    'src/application/use_cases/mixed.ts': repeat(maxFanOut, index => "import { a" + index + " } from './m" + index + "';") + "\nexport { b } from './extra';",
+    'src/application/use_cases/repeated.ts': repeat(maxFanOut + 1, index => "import { a" + index + " } from './same';"),
+    'src/bootstrap.ts': repeat(maxFanOut + 1, index => "import './m" + index + "';"),
+  });
+  assert.deepEqual(wideModules(planted), ['src/application/use_cases/reexports.ts', 'src/application/use_cases/mixed.ts']);
 });
 
 const isFunction = (node: ts.Node) => ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isArrowFunction(node) ||
   ts.isFunctionExpression(node) || ts.isGetAccessor(node) || ts.isConstructorDeclaration(node);
-const branchOperators: readonly ts.SyntaxKind[] = [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken];
+// Short-circuit operators, including their assignment forms, each add a path.
+const branchOperators: readonly ts.SyntaxKind[] = [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.AmpersandAmpersandEqualsToken, ts.SyntaxKind.BarBarEqualsToken,
+  ts.SyntaxKind.QuestionQuestionEqualsToken];
 
 // Cyclomatic complexity of one function, not counting the functions nested in it.
 function complexity(fn: ts.Node): number {
@@ -50,16 +90,22 @@ function complexity(fn: ts.Node): number {
   return paths;
 }
 
+function complexFunctions(sources: readonly SourceFile[]): string[] {
+  return sources.flatMap(source => descendants(source.syntax).filter(isFunction)
+    .filter(fn => complexity(fn) > maxComplexity)
+    .map(fn => source.path + ':' + (source.syntax.getLineAndCharacterOfPosition(fn.getStart()).line + 1)));
+}
+
 test('a function has few paths through it', () => {
-  const complex = productionSources.flatMap(source => descendants(source.syntax)
-    .filter(isFunction)
-    .map(fn => ({ at: source.path + ':' + (source.syntax.getLineAndCharacterOfPosition(fn.getStart()).line + 1), paths: complexity(fn) }))
-    .filter(fn => fn.paths > maxComplexity));
-  assert.deepEqual(complex, []);
+  assert.deepEqual(complexFunctions(productionSources), []);
+  const operators = ['&&', '||', '??', '&&=', '||=', '??='];
+  const planted = plantedSources(Object.fromEntries(operators.map((operator, index) => ['src/domain/value_objects/paths' + index + '.ts',
+    'export function paths(v: { a?: number }) {\n' + repeat(maxComplexity, () => '  v.a ' + operator + ' 1;') + '\n  return () => v.a;\n}\n'])));
+  assert.deepEqual(complexFunctions(planted), operators.map((_, index) => 'src/domain/value_objects/paths' + index + '.ts:1'));
 });
 
-test('entity methods change their own instance instead of returning a new one', () => {
-  const copies = sourcesUnder('src/domain/entities/').flatMap(source => source.syntax.statements.flatMap(node => {
+function entityCopies(sources: readonly SourceFile[]): string[] {
+  return under(sources, 'src/domain/entities/').flatMap(source => source.syntax.statements.flatMap(node => {
     if (!ts.isClassDeclaration(node) || !node.name) return [];
     const entity = node.name.text;
     return node.members.flatMap(member => {
@@ -72,38 +118,59 @@ test('entity methods change their own instance instead of returning a new one', 
       return [...returns, ...creates];
     });
   }));
-  assert.deepEqual(copies, []);
+}
+
+test('entity methods change their own instance instead of returning a new one', () => {
+  assert.deepEqual(entityCopies(productionSources), []);
+  const planted = plantedSources({
+    'src/domain/entities/title.ts': 'export class Title {\n  static unseen(): Title { return new Title(); }\n  copy(): Title { return new Title(); }\n  fail(): void {}\n}\n',
+  });
+  assert.deepEqual(entityCopies(planted), ['Title.copy returns Title', 'Title.copy creates Title']);
 });
 
-// Time, timers, randomness, logging and browser globals reach the core only through ports.
+// Time, timers, randomness, logging, the runtime and browser globals reach the core only through ports.
 const forbiddenInCore = ['Date', 'setTimeout', 'setInterval', 'clearTimeout', 'queueMicrotask', 'requestAnimationFrame',
-  'Math.random', 'console', 'window', 'document', 'globalThis', 'indexedDB', 'fetch', 'XMLHttpRequest', 'localStorage'];
-const coreSources = productionSources.filter(source => /^src\/(?:domain|application)\//.test(source.path));
+  'Math.random', 'console', 'window', 'document', 'globalThis', 'self', 'indexedDB', 'fetch', 'XMLHttpRequest', 'localStorage',
+  'navigator', 'performance', 'process', 'Bun'];
 
-test('domain and application code reach time, logging and the browser only through ports', () => {
-  const found = coreSources.flatMap(source => descendants(source.syntax).flatMap(node => {
+function coreGlobals(sources: readonly SourceFile[]): string[] {
+  return sources.filter(source => /^src\/(?:domain|application)\//.test(source.path)).flatMap(source => descendants(source.syntax).flatMap(node => {
     const declares = 'name' in node.parent && (node.parent as { name?: ts.Node }).name === node;
     const text = ts.isIdentifier(node) && !declares && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) ? node.text
       : ts.isPropertyAccessExpression(node) ? node.getText(source.syntax) : null;
     return text && forbiddenInCore.includes(text) ? [source.path + ': ' + text] : [];
   }));
-  assert.deepEqual(found, []);
+}
+
+test('domain and application code reach time, logging and the browser only through ports', () => {
+  assert.deepEqual(coreGlobals(productionSources), []);
+  const planted = plantedSources({
+    'src/application/use_cases/leaky.ts': [
+      'export const now = () => Date.now() + Math.random() + performance.now();',
+      'export const log = (m: string) => globalThis.console.log(m);',
+      'export const env = () => process.env.X ?? Bun.version;',
+      'export const local = (v: { console: number }) => v.console;',
+    ].join('\n'),
+    'src/infrastructure/system/clock.ts': 'export const now = () => Date.now();',
+  });
+  assert.deepEqual(coreGlobals(planted).map(found => found.split(': ')[1]),
+    ['Date', 'Math.random', 'performance', 'globalThis', 'process', 'Bun']);
 });
 
 // A port has behaviour: an interface with a method. Data interfaces such as events are payloads.
-function portNames(): Set<string> {
+function portNames(sources: readonly SourceFile[]): Set<string> {
   const behaves = (member: ts.TypeElement) => ts.isMethodSignature(member) || ts.isCallSignatureDeclaration(member) ||
     (ts.isPropertySignature(member) && member.type !== undefined && ts.isFunctionTypeNode(member.type));
-  return new Set(sourcesUnder('src/application/ports/').flatMap(source => source.syntax.statements
+  return new Set(under(sources, 'src/application/ports/').flatMap(source => source.syntax.statements
     .filter(ts.isInterfaceDeclaration).filter(node => node.members.some(behaves)).map(node => node.name.text)));
 }
 
 // Ports are implemented by adapters and test fakes only; the composition merely passes them on.
 const portImplementationPlaces = /^src\/(?:infrastructure\/|application\/ports\/|application\/composition\/|bootstrap\.ts$)/;
 
-test('ports are implemented only in infrastructure and tests', () => {
-  const ports = portNames();
-  const implementations = productionSources.filter(source => !portImplementationPlaces.test(source.path)).flatMap(source =>
+function portImplementations(sources: readonly SourceFile[]): string[] {
+  const ports = portNames(sources);
+  return sources.filter(source => source.path.startsWith('src/') && !portImplementationPlaces.test(source.path)).flatMap(source =>
     descendants(source.syntax).flatMap(node => {
       // A value typed as a port: an annotated variable or property, a satisfies or as expression,
       // a function that returns one, or a class that implements one.
@@ -114,6 +181,21 @@ test('ports are implemented only in infrastructure and tests', () => {
         : ts.isClassDeclaration(node) ? node.heritageClauses?.flatMap(clause => clause.types.map(type => type.getText(source.syntax))).join(',') : undefined;
       return (typed?.split(/[^A-Za-z]+/) ?? []).filter(name => ports.has(name)).map(name => source.path + ': ' + name);
     }));
-  assert.ok(ports.has('RatingsSource') && ports.has('Scheduler'));
-  assert.deepEqual(implementations, []);
+}
+
+test('ports are implemented only in infrastructure and tests', () => {
+  assert.ok(portNames(productionSources).has('RatingsSource') && portNames(productionSources).has('Scheduler'));
+  assert.deepEqual(portImplementations(productionSources), []);
+  const planted = plantedSources({
+    'src/application/ports/system/clock.ts': 'export interface Clock { now(): number }\nexport interface Tick { readonly at: number }',
+    'src/application/use_cases/fake.ts': [
+      'export const annotated: Clock = { now: () => 0 };',
+      'export const asserted = { now: () => 0 } satisfies Clock;',
+      'export function returned(): Clock { return { now: () => 0 }; }',
+      'export class Implemented implements Clock { now() { return 0; } }',
+      'export const data: Tick = { at: 0 };',
+    ].join('\n'),
+    'src/infrastructure/system/clock.ts': 'export const systemClock: Clock = { now: () => 0 };',
+  });
+  assert.deepEqual(portImplementations(planted), Array(4).fill('src/application/use_cases/fake.ts: Clock'));
 });

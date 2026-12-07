@@ -20,15 +20,16 @@ export interface SourceFile {
   readonly syntax: ts.SourceFile;
 }
 
+const parsed = (path: string, text: string): SourceFile =>
+  ({ path, text, syntax: ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true) });
+
 // The production TypeScript of the plugin and of the repository checks, parsed once.
 export const productionSources: readonly SourceFile[] = [...sources(join(root, 'src')), ...sources(join(root, 'scripts'))]
-  .map(file => {
-    const text = readFileSync(file, 'utf8');
-    return { path: relative(root, file), text, syntax: ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true) };
-  });
+  .map(file => parsed(relative(root, file), readFileSync(file, 'utf8')));
 
-export function sourcesUnder(prefix: string): readonly SourceFile[] {
-  return productionSources.filter(source => source.path.startsWith(prefix));
+// Sources that plant a violation, keyed by repository-relative path, for proving that a rule can fail.
+export function plantedSources(files: Readonly<Record<string, string>>): readonly SourceFile[] {
+  return Object.entries(files).map(([path, text]) => parsed(path, text));
 }
 
 // Every node below a root, depth first.

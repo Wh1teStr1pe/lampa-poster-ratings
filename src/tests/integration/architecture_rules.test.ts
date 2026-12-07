@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
-import { descendants, productionSources, root, sourcesUnder, type SourceFile } from '../support/source_files';
+import { descendants, plantedSources, productionSources, root, type SourceFile } from '../support/source_files';
 
 const at = (source: SourceFile, node: ts.Node) =>
   source.path + ':' + (source.syntax.getLineAndCharacterOfPosition(node.getStart(source.syntax)).line + 1);
@@ -16,30 +16,57 @@ function signature(source: SourceFile, node: ts.Statement): string {
   return node.getText(source.syntax);
 }
 
+// Each rule is a function of the sources. It runs on the production sources, where it finds nothing,
+// and on planted sources, where it must find exactly the violations they plant.
+const under = (sources: readonly SourceFile[], prefix: string) => sources.filter(source => source.path.startsWith(prefix));
+
 const entityTypes = /\bRatedTitle(?:State|View)?\b/;
 
-test('use cases hand out DTOs, never the entity or its state', () => {
-  const leaks = sourcesUnder('src/application/use_cases/').flatMap(source => source.syntax.statements
+function useCaseLeaks(sources: readonly SourceFile[]): string[] {
+  return under(sources, 'src/application/use_cases/').flatMap(source => source.syntax.statements
     .filter(node => exported(node) && entityTypes.test(signature(source, node)))
     .map(node => at(source, node)));
-  assert.deepEqual(leaks, []);
+}
+
+test('use cases hand out DTOs, never the entity or its state', () => {
+  assert.deepEqual(useCaseLeaks(productionSources), []);
+  const planted = plantedSources({
+    'src/application/use_cases/leak.ts': [
+      'export function find(): RatedTitle { return load(); }',
+      'export function state(title: RatedTitleState) { return title.id; }',
+      'export const view: RatedTitleView | null = null;',
+      'export function count(): number { const title: RatedTitle = load(); return 1; }',
+    ].join('\n'),
+  });
+  assert.deepEqual(useCaseLeaks(planted), ['src/application/use_cases/leak.ts:1', 'src/application/use_cases/leak.ts:2', 'src/application/use_cases/leak.ts:3']);
 });
 
 const isReadonly = (node: ts.Node) =>
   ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some(m => m.kind === ts.SyntaxKind.ReadonlyKeyword);
 
-test('value objects are immutable data, not classes', () => {
-  const mutable = sourcesUnder('src/domain/value_objects/').flatMap(source => descendants(source.syntax).flatMap(node => {
+function mutableValues(sources: readonly SourceFile[]): string[] {
+  return under(sources, 'src/domain/value_objects/').flatMap(source => descendants(source.syntax).flatMap(node => {
     if (ts.isClassDeclaration(node)) return [at(source, node) + ' class'];
     if ((ts.isPropertySignature(node) || ts.isIndexSignatureDeclaration(node)) && !isReadonly(node)) return [at(source, node) + ' mutable property'];
     if (ts.isMappedTypeNode(node) && node.readonlyToken?.kind !== ts.SyntaxKind.ReadonlyKeyword) return [at(source, node) + ' mutable mapped type'];
     if (ts.isArrayTypeNode(node) && !(ts.isTypeOperatorNode(node.parent) && node.parent.operator === ts.SyntaxKind.ReadonlyKeyword)) return [at(source, node) + ' mutable array'];
     return [];
   }));
-  assert.deepEqual(mutable, []);
-});
+}
 
-const pluginSources = productionSources.filter(source => source.path.startsWith('src/'));
+test('value objects are immutable data, not classes', () => {
+  assert.deepEqual(mutableValues(productionSources), []);
+  const planted = plantedSources({
+    'src/domain/value_objects/policy.ts': [
+      'export class Score {}',
+      'export interface Policy { limit: number; readonly sources: string[]; [name: string]: unknown }',
+      'export type PerSource = { [key in Source]: number };',
+      'export interface Fixed { readonly limit: number; readonly sources: readonly string[] }',
+    ].join('\n'),
+  });
+  assert.deepEqual(mutableValues(planted).map(found => found.replace(/^.*:\d+ /, '')),
+    ['class', 'mutable property', 'mutable array', 'mutable property', 'mutable mapped type']);
+});
 
 function unwrapped(expression: ts.Expression): ts.Expression {
   let inner = expression;
@@ -65,9 +92,8 @@ function unfrozenLiterals(expression: ts.Expression): ts.Node[] {
   return ts.isObjectLiteralExpression(value) || ts.isArrayLiteralExpression(value) ? [value] : [];
 }
 
-// A module is loaded once per page, so module state would be shared by every caller and every test.
-test('plugin modules keep no mutable state at the top level', () => {
-  const state = pluginSources.flatMap(source => source.syntax.statements.filter(ts.isVariableStatement).flatMap(statement => {
+function moduleState(sources: readonly SourceFile[]): string[] {
+  return under(sources, 'src/').flatMap(source => source.syntax.statements.filter(ts.isVariableStatement).flatMap(statement => {
     if (!(statement.declarationList.flags & ts.NodeFlags.Const)) return [at(source, statement) + ' let or var'];
     return statement.declarationList.declarations.flatMap(declaration => {
       const value = declaration.initializer && unwrapped(declaration.initializer);
@@ -76,42 +102,90 @@ test('plugin modules keep no mutable state at the top level', () => {
       return unfrozenLiterals(value).map(literal => at(source, literal) + ' unfrozen literal');
     });
   }));
-  assert.deepEqual(state, []);
+}
+
+// A module is loaded once per page, so module state would be shared by every caller and every test.
+test('plugin modules keep no mutable state at the top level', () => {
+  assert.deepEqual(moduleState(productionSources), []);
+  const planted = plantedSources({
+    'src/presentation/lampa/views/state.ts': [
+      'let count = 0;',
+      'const seen = new Set<string>();',
+      "const markers = { badge: 'x' } as const;",
+      "const nested = Object.freeze({ list: ['a'], fixed: Object.freeze(['b']) });",
+      "const fine = Object.freeze({ badge: 'x' }), alsoFine = 'y';",
+    ].join('\n'),
+  });
+  assert.deepEqual(moduleState(planted), ['src/presentation/lampa/views/state.ts:1 let or var', 'src/presentation/lampa/views/state.ts:2 shared instance',
+    'src/presentation/lampa/views/state.ts:3 unfrozen literal', 'src/presentation/lampa/views/state.ts:4 unfrozen literal']);
 });
 
-test('the public contract declares only types', () => {
-  const code = sourcesUnder('src/application/contracts/').flatMap(source => source.syntax.statements
+function contractCode(sources: readonly SourceFile[]): string[] {
+  return under(sources, 'src/application/contracts/').flatMap(source => source.syntax.statements
     .filter(node => !ts.isInterfaceDeclaration(node) && !ts.isTypeAliasDeclaration(node))
     .map(node => at(source, node) + ' is not a type declaration'));
-  assert.deepEqual(code, []);
+}
+
+test('the public contract declares only types', () => {
+  assert.deepEqual(contractCode(productionSources), []);
+  const planted = plantedSources({
+    'src/application/contracts/poster.ts': "export interface Plan { readonly id: string }\nexport type Id = string;\nexport const empty = '';\nexport function plan() {}\n",
+  });
+  assert.deepEqual(contractCode(planted), ['src/application/contracts/poster.ts:3 is not a type declaration', 'src/application/contracts/poster.ts:4 is not a type declaration']);
 });
 
-const contractTests = readdirSync(join(root, 'src/tests/integration'))
+// The names a source uses in code, not in comments or strings.
+const identifiers = (sources: readonly SourceFile[]) =>
+  new Set(sources.flatMap(source => descendants(source.syntax).filter(ts.isIdentifier).map(node => node.text)));
+
+const contractTests = plantedSources(Object.fromEntries(readdirSync(join(root, 'src/tests/integration'))
   .filter(name => name.endsWith('_contract.test.ts'))
-  .map(name => readFileSync(join(root, 'src/tests/integration', name), 'utf8'))
-  .join('\n');
-const adapterCode = productionSources.filter(source => /^src\/(?:infrastructure\/|bootstrap[.]ts$)/.test(source.path))
-  .map(source => source.text).join('\n');
+  .map(name => ['src/tests/integration/' + name, readFileSync(join(root, 'src/tests/integration', name), 'utf8')])));
 
 // An adapter that implements a port must pass the same contract as every other implementation.
-test('every port with an adapter has a contract test', () => {
-  const ports = sourcesUnder('src/application/ports/').flatMap(source => source.syntax.statements
+function untestedPorts(sources: readonly SourceFile[], tests: readonly SourceFile[]): string[] {
+  const ports = under(sources, 'src/application/ports/').flatMap(source => source.syntax.statements
     .filter(ts.isInterfaceDeclaration).map(node => node.name.text));
-  const named = (text: string, name: string) => new RegExp('\\b' + name + '\\b').test(text);
-  const untested = ports.filter(port => named(adapterCode, port) && !named(contractTests, port));
-  assert.ok(ports.includes('RatingsSource'));
-  assert.deepEqual(untested, []);
+  const adapters = identifiers(sources.filter(source => /^src\/(?:infrastructure\/|bootstrap[.]ts$)/.test(source.path)));
+  const tested = identifiers(tests);
+  return ports.filter(port => adapters.has(port) && !tested.has(port));
+}
+
+test('every port with an adapter has a contract test', () => {
+  assert.deepEqual(untestedPorts(productionSources, contractTests), []);
+  const planted = plantedSources({
+    'src/application/ports/system/clock.ts': 'export interface Clock { now(): number }\nexport interface Pager { page(): void }\nexport interface Idle { wait(): void }',
+    'src/infrastructure/system/clock.ts': 'export const clock: Clock = { now: () => 0 };\nexport const pager: Pager = { page() {} };',
+  });
+  const tests = plantedSources({
+    'src/tests/integration/clock_contract.test.ts': "import type { Clock } from 'x';\n// Pager is covered elsewhere.\nconst name = 'Pager';",
+  });
+  assert.deepEqual(untestedPorts(planted, tests), ['Pager']);
 });
 
-// A rule of a repository check returns findings; only report.ts prints, and only commands read the process.
-test('repository check rules print nothing and read no process state', () => {
-  const misplaced = sourcesUnder('scripts/checks/').flatMap(source => descendants(source.syntax).flatMap(node => {
+// A rule of a repository check returns findings; only report.ts prints, and only commands read the
+// process or the runtime. No check reaches them through globalThis.
+function checkEffects(sources: readonly SourceFile[]): string[] {
+  return under(sources, 'scripts/checks/').flatMap(source => descendants(source.syntax).flatMap(node => {
     if (!ts.isIdentifier(node) || (ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)) return [];
     const reporter = source.path === 'scripts/checks/report.ts';
     const command = reporter || /\/check_[^/]+[.]ts$/.test(source.path);
+    if (node.text === 'globalThis') return [at(source, node) + ' globalThis'];
     if (node.text === 'console' && !reporter) return [at(source, node) + ' console'];
-    if (node.text === 'process' && !command) return [at(source, node) + ' process'];
+    if ((node.text === 'process' || node.text === 'Bun') && !command) return [at(source, node) + ' ' + node.text];
     return [];
   }));
-  assert.deepEqual(misplaced, []);
+}
+
+test('repository check rules print nothing and read no process state', () => {
+  assert.deepEqual(checkEffects(productionSources), []);
+  const planted = plantedSources({
+    'scripts/checks/links/rule.ts': 'export const run = () => { console.log(process.argv, Bun.argv); globalThis.console.log(1); };',
+    'scripts/checks/links/check_links.ts': 'process.exit(Bun.argv.length);\nconsole.log(1);',
+    'scripts/checks/report.ts': 'export const report = () => { console.log(1); process.exitCode = 1; };',
+  });
+  assert.deepEqual(checkEffects(planted).map(found => found.replace(/:\d+ /, ' ')), [
+    'scripts/checks/links/rule.ts console', 'scripts/checks/links/rule.ts process', 'scripts/checks/links/rule.ts Bun',
+    'scripts/checks/links/rule.ts globalThis', 'scripts/checks/links/check_links.ts console',
+  ]);
 });
