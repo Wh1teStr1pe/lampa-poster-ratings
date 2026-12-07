@@ -36,7 +36,7 @@ export interface TitleReset {
 
 export type TitleStore = TitleRecords & TitleHolds & TitleReset;
 
-export interface TitleStoreParts {
+interface TitleStoreParts {
   readonly repository: RatedTitleRepository;
   readonly epoch: EpochTickets;
   readonly memory: TitleMemory;
