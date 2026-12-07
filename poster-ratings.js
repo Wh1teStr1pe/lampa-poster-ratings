@@ -548,20 +548,19 @@
       if (known.lookupVerdict(clock.now(), policy) !== "due" || !interested())
         return titleRatingsOf(known.ratings);
       const baseline = known.beginLookup();
-      let scores;
-      let failure;
+      let fetched;
       try {
-        scores = await source.fetch(media);
+        fetched = { scores: await source.fetch(media) };
       } catch (error) {
-        failure = { error };
+        fetched = { error };
       }
       if (!ticket.valid())
         return titleRatingsOf(known.ratings);
       const title = titles.current(media) ?? known;
-      if (failure || !scores)
-        return fail(title, "ratings_source.failed", failure?.error);
+      if ("error" in fetched)
+        return fail(title, "ratings_source.failed", fetched.error);
       try {
-        title.completeLookup(scores, baseline, clock.now(), policy);
+        title.completeLookup(fetched.scores, baseline, clock.now(), policy);
       } catch (error) {
         return fail(title, "ratings_lookup.failed", error);
       }

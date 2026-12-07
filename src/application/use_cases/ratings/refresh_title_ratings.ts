@@ -44,17 +44,16 @@ export function createRefreshTitleRatings(deps: RefreshDependencies): RefreshTit
     const known = titles.current(media) ?? await titles.load(media) ?? RatedTitle.unseen(media);
     if (known.lookupVerdict(clock.now(), policy) !== 'due' || !interested()) return titleRatingsOf(known.ratings);
     const baseline = known.beginLookup();
-    let scores: Ratings | undefined;
-    let failure: { readonly error: unknown } | undefined;
-    try { scores = await source.fetch(media); }
-    catch (error) { failure = { error }; }
+    let fetched: { readonly scores: Ratings } | { readonly error: unknown };
+    try { fetched = { scores: await source.fetch(media) }; }
+    catch (error) { fetched = { error }; }
     // A lookup from before a cache reset changes nothing.
     if (!ticket.valid()) return titleRatingsOf(known.ratings);
     // A card observed while the lookup was in flight is part of the latest title.
     const title = titles.current(media) ?? known;
-    if (failure || !scores) return fail(title, 'ratings_source.failed', failure?.error);
+    if ('error' in fetched) return fail(title, 'ratings_source.failed', fetched.error);
     try {
-      title.completeLookup(scores, baseline, clock.now(), policy);
+      title.completeLookup(fetched.scores, baseline, clock.now(), policy);
     } catch (error) {
       // A defect rather than a source failure; it still backs off so it cannot repeat on every view.
       return fail(title, 'ratings_lookup.failed', error);
