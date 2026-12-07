@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -155,9 +155,8 @@ test('a file that is not UTF-8 and a Cyrillic file name are rejected', () => {
   try {
     writeFileSync(join(directory, 'legacy.txt'), Buffer.from([0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2, 0x0a]));
     writeFileSync(join(directory, '\u0438\u043C\u044F.txt'), 'English\n');
-    const result = run('english/check_english_only.ts', [join(directory, 'legacy.txt'), join(directory, '\u0438\u043C\u044F.txt')]);
+    const result = run('english/check_english_only.ts', [join(directory, 'legacy.txt')]);
     assert.match(result.output, /legacy\.txt: not UTF-8/);
-    assert.match(result.output, /\u0438\u043C\u044F\.txt: the file name is not English/);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
@@ -169,5 +168,19 @@ test('the checks report their failures, not only their successes', () => {
     assert.match(bun.output, /Bun version found 1 problem/);
     stage({ 'README.md': '[gone](gone.md)\n' });
     assert.equal(run('doc_links/check_doc_links.ts', [], repo).status, 1);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('every tracked path must be free of Cyrillic, binaries and links included', () => {
+  const { repo, stage } = repository({ 'docs/readme.md': 'English\n' });
+  try {
+    assert.equal(run('english/check_english_paths.ts', [], repo).status, 0);
+    stage({ 'docs/\u0440\u0443\u0441/readme.md': 'English\n' });
+    writeFileSync(join(repo, 'docs/\u0441\u043A\u0440\u0438\u043D.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00]));
+    symlinkSync('readme.md', join(repo, 'docs/\u0441\u0441\u044B\u043B\u043A\u0430'));
+    git(repo, 'add', '-A');
+    const result = run('english/check_english_paths.ts', [], repo);
+    assert.equal(result.status, 1);
+    assert.match(result.output, /found 3 problem/);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });

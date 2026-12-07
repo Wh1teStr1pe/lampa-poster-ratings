@@ -31,10 +31,17 @@ repos:
         files: ^(package\.json|bun\.lock)$
 
       - id: english-only
-        name: Check that repository text is English
+        name: Check that repository text has no Cyrillic and is UTF-8
         entry: bun scripts/checks/english/check_english_only.ts
         language: system
         types: [text]
+
+      - id: english-paths
+        name: Check that no tracked path has Cyrillic
+        entry: bun scripts/checks/english/check_english_paths.ts
+        language: system
+        pass_filenames: false
+        always_run: true
 
       - id: typos
         name: Check spelling
@@ -106,7 +113,7 @@ repos:
         always_run: true
 
       - id: commit-message
-        name: Check the message is conventional, English and states its red test
+        name: Check the message is conventional, has no Cyrillic and states its red test
         entry: bun scripts/checks/commit_message/check_commit_message.ts
         language: system
         stages: [commit-msg]
