@@ -46,6 +46,19 @@ test('a fixture repository leaves the index of the commit that runs the hooks al
   }
 });
 
+test('a check fails when git cannot answer instead of finding nothing to check', () => {
+  const outside = mkdtempSync(join(tmpdir(), 'no-repository-'));
+  try {
+    for (const name of ['adr/check_accepted_adrs.ts', 'doc_links/check_doc_links.ts', 'english/check_english_paths.ts', 'thresholds/check_threshold_baseline.ts']) {
+      const result = run(name, [], outside);
+      assert.notEqual(result.status, 0, name);
+      assert.match(result.output, /git .* failed/, name);
+    }
+  } finally {
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+
 test('the documentation of this repository has no broken links', () => {
   const result = run('doc_links/check_doc_links.ts', []);
   assert.equal(result.status, 0, result.output);

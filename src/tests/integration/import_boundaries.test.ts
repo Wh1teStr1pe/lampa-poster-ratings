@@ -190,6 +190,15 @@ test('production modules cannot be named common, helpers or utils', () => {
   assert.match(result.output, /no-generic-module-names/);
 });
 
+test('every generic module name and a generic folder are rejected', () => {
+  const names = ['common', 'helpers', 'helper', 'utils', 'util', 'common/index'];
+  const result = checkImports(Object.fromEntries([
+    ...names.map(name => ['domain/value_objects/' + name, 'export const id = 1;']),
+    ...names.map((name, index) => ['domain/value_objects/probe' + index, "export { id } from './" + name + "';"]),
+  ]));
+  for (const index of names.keys()) assert.match(result.output, new RegExp('no-generic-module-names: src/domain/value_objects/probe' + index + '[.]ts'), names[index]);
+});
+
 test('use cases cannot write rated titles past the title store', () => {
   const result = checkImports({
     'application/ports/repositories/title_repository': 'export interface RatedTitleRepository { clear(): Promise<void> }',
@@ -233,6 +242,18 @@ test('unit tests stay isolated from adapters, the composed graph and integration
   assert.doesNotMatch(result.output, /builders\.test/);
 });
 
+test('unit tests cannot import bootstrap, an integration test or the browser support either', () => {
+  const result = checkImports({
+    'bootstrap': 'export const start = 1;',
+    'tests/integration/flow.test': 'export const flow = 1;',
+    'tests/support/browser': 'export const page = 1;',
+    'tests/unit/bootstrap.test': "export * from '../../bootstrap';",
+    'tests/unit/flow.test': "export * from '../integration/flow.test';",
+    'tests/unit/browser.test': "export * from '../support/browser';",
+  });
+  for (const probe of ['bootstrap', 'flow', 'browser']) assert.match(result.output, new RegExp('unit-tests-stay-isolated: src/tests/unit/' + probe));
+});
+
 test('views use only the types of presenters, not their functions', () => {
   const result = checkImports({
     'presentation/lampa/presenters/badge': 'export interface Badge { text: string }\nexport const present = (): Badge => ({ text: "" });',
@@ -260,4 +281,11 @@ test('repository check rules leave files, processes and git to their commands', 
   assert.match(result.output, /repository-check-rules-are-pure/);
   assert.match(result.output, /links\/rule/);
   assert.doesNotMatch(result.output, /check_links|repository_files/);
+});
+
+test('repository check rules reach no file system, process, git or host module under any name', () => {
+  const modules = ['child_process', 'fs', 'fs/promises', 'os', 'process'].flatMap(name => [name, 'node:' + name]);
+  const result = checkImports(Object.fromEntries(modules.map((name, index) =>
+    ['scripts/checks/probe/rule' + index, "import * as probe from '" + name + "';\nexport const used = probe;"])));
+  for (const index of modules.keys()) assert.match(result.output, new RegExp('repository-check-rules-are-pure: scripts/checks/probe/rule' + index + '[.]ts'), modules[index]);
 });
