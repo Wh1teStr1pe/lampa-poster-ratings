@@ -85,3 +85,16 @@ test('every port with an adapter has a contract test', () => {
   assert.ok(ports.includes('RatingsSource'));
   assert.deepEqual(untested, []);
 });
+
+// A rule of a repository check returns findings; only report.ts prints, and only commands read the process.
+test('repository check rules print nothing and read no process state', () => {
+  const misplaced = sourcesUnder('scripts/checks/').flatMap(source => descendants(source.syntax).flatMap(node => {
+    if (!ts.isIdentifier(node) || (ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)) return [];
+    const reporter = source.path === 'scripts/checks/report.ts';
+    const command = reporter || /\/check_[^/]+[.]ts$/.test(source.path);
+    if (node.text === 'console' && !reporter) return [at(source, node) + ' console'];
+    if (node.text === 'process' && !command) return [at(source, node) + ' process'];
+    return [];
+  }));
+  assert.deepEqual(misplaced, []);
+});

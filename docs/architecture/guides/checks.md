@@ -1,6 +1,6 @@
 # Architecture checks
 
-Why: ADRs [0019](../../adr/0019-architecture-checks.md), [0023](../../adr/0023-failure-reporting-and-check-scope.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md), [0028](../../adr/0028-architecture-rules-in-hooks.md).
+Why: ADRs [0019](../../adr/0019-architecture-checks.md), [0023](../../adr/0023-failure-reporting-and-check-scope.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md), [0028](../../adr/0028-architecture-rules-in-hooks.md), [0029](../../adr/0029-checks-that-cannot-be-skipped.md).
 
 Install Node.js (a version supported by the pinned dependency-cruiser), Bun and prek. From the repository root run:
 
@@ -16,7 +16,7 @@ The [configuration](../../../.dependency-cruiser.cjs) checks allowed local impor
 
 Bootstrap can wire any registered production layer. Its local imports must resolve inside those layers. Type-only imports and re-exports participate in the graph. When a project tsconfig is present, its path mappings are used for resolution. For example, a use case may import a repository interface from `application/ports`. Importing its IndexedDB implementation from `infrastructure` fails the check.
 
-The hook checks both runtime and type-only imports. Presentation's only application entry is `application/contracts/`, which has zero outgoing imports; that also catches a domain type re-exported through it. Presentation imports of the domain, use cases, the facade, DTOs, ports and infrastructure fail the check. Inside presentation, views see only presenter view models, and the host sees neither presenters nor views.
+The hook checks both runtime and type-only imports. Presentation's only application entry is `application/contracts/`, which has zero outgoing imports; that also catches a domain type re-exported through it. Presentation imports of the domain, use cases, the facade, DTOs, ports and infrastructure fail the check. Inside presentation, views import only the types of presenters, their view models, and the host sees neither presenters nor views.
 
 The hook rejects imports between adapters in both directions. It permits a use case to import from `application/dto/`. Reviewers verify that two distinct use cases share a shape before extracting a DTO. Session state cannot import use cases, and ports cannot import session state. The integration suite exercises both allowed and forbidden imports against the real dependency-cruiser configuration.
 
@@ -26,7 +26,7 @@ Every source module must belong to a registered location, including an isolated 
 
 A unit test may not import an adapter, the composition, bootstrap, an integration test or the browser support: a test that needs them is an integration test. A commit that changes the configuration must add or update an ADR, and every layer in its matrix must be named in the [layer guide](layers.md).
 
-[`architecture_metrics.test.ts`](../../../src/tests/integration/architecture_metrics.test.ts) keeps each port interface to at most seven members, each production module to at most 150 lines and each function to at most 18 paths. The thresholds live in [`architecture_thresholds.ts`](../../../src/tests/support/architecture_thresholds.ts); a hook rejects a commit that raises or removes one. [`bundle_freshness.test.ts`](../../../src/tests/integration/bundle_freshness.test.ts) fails when the committed bundle differs from a fresh build. Only the title store and the composition may import repository ports: the title store is the single writer of rated titles. Raise no threshold; split the module, the function or the port instead. The same test rejects an entity instance method that creates or returns a new entity, and time, timers, randomness, logging or browser globals in domain and application code.
+[`architecture_metrics.test.ts`](../../../src/tests/integration/architecture_metrics.test.ts) keeps each port interface to at most seven members, each production module to at most 150 lines and each function to at most 18 paths. The thresholds live in [`architecture_thresholds.ts`](../../../src/tests/support/architecture_thresholds.ts); a hook rejects a commit that raises or removes one. [`bundle_freshness.test.ts`](../../../src/tests/integration/bundle_freshness.test.ts) fails when the committed bundle differs from a fresh build. Only the title store module itself, the ports and the composition may import repository ports: the title store is the single writer of rated titles. Raise no threshold; split the module, the function or the port instead. The same test rejects an entity instance method that creates or returns a new entity, and time, timers, randomness, logging or browser globals in domain and application code.
 
 [`architecture_rules.test.ts`](../../../src/tests/integration/architecture_rules.test.ts) checks the DDD roles: an exported use case signature does not name `RatedTitle`, its state or its view; value objects are readonly data, not classes; domain and application modules keep no `let`, unfrozen object or array literal, or shared instance at the top level; `application/contracts/` declares only types; and every port that an adapter names has a `*_contract.test.ts` that names it.
 

@@ -65,8 +65,22 @@ module.exports = {
       // The title store is the single writer of rated titles.
       name: 'repository-only-through-title-store',
       severity: 'error',
-      from: { path: '^src/application/', pathNot: '^src/application/(?:session/title_store|ports/|composition/)' },
+      from: { path: '^src/application/', pathNot: '^src/application/(?:session/title_store[.]ts$|ports/|composition/)' },
       to: { path: '^src/application/ports/repositories/' },
+    },
+    {
+      // A view draws the view model it is given; presenting is the controller's call.
+      name: 'views-draw-view-models-only',
+      severity: 'error',
+      from: { path: '^src/presentation/lampa/views/' },
+      to: { path: '^src/presentation/lampa/presenters/', dependencyTypesNot: ['type-only'] },
+    },
+    {
+      // A rule of a repository check is pure; its command reads files and git, and report.ts prints.
+      name: 'repository-check-rules-are-pure',
+      severity: 'error',
+      from: { path: '^scripts/checks/', pathNot: '(?:^|/)(?:check_[^/]+|repository_files|report)[.]ts$' },
+      to: { dependencyTypes: ['core'], path: '^(?:node:)?(?:child_process|fs|fs/promises|os|process)$' },
     },
     {
       // Name a module after its responsibility, not after its kind.

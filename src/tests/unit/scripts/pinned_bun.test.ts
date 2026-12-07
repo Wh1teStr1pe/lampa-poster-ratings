@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bunVersionMismatch, pinnedBunVersion } from '../../../../scripts/checks/bun/pinned_bun';
+import { bunPinMismatches, bunVersionMismatch, pinnedBunVersion } from '../../../../scripts/checks/bun/pinned_bun';
 
-test('the pinned Bun comes from packageManager', () => {
+test('the pinned Bun comes from packageManager, with or without a hash', () => {
   assert.equal(pinnedBunVersion({ packageManager: 'bun@1.3.10' }), '1.3.10');
+  assert.equal(pinnedBunVersion({ packageManager: 'bun@1.3.10+sha512.abc' }), '1.3.10');
   assert.equal(pinnedBunVersion({ packageManager: 'npm@10.0.0' }), null);
   assert.equal(pinnedBunVersion({}), null);
 });
@@ -12,4 +13,12 @@ test('a different running Bun is a mismatch with a hint, the same one is not', (
   assert.equal(bunVersionMismatch('1.3.10', '1.3.10'), null);
   assert.match(bunVersionMismatch('1.3.10', '1.4.5') ?? '', /1\.4\.5.*1\.3\.10/);
   assert.match(bunVersionMismatch(null, '1.4.5') ?? '', /packageManager/);
+});
+
+test('engines and mise pin the same Bun as packageManager', () => {
+  const pinned = { packageManager: 'bun@1.3.10', engines: { bun: '1.3.10' } };
+  assert.deepEqual(bunPinMismatches(pinned, 'bun = "1.3.10"\ntypos = "1.51.1"\n'), []);
+  assert.deepEqual(bunPinMismatches({ ...pinned, engines: { bun: '1.0.0' } }, '[tools]\nbun = "1.2.0"\n'),
+    ['package.json engines.bun is 1.0.0, not 1.3.10', 'mise.toml pins Bun 1.2.0, not 1.3.10']);
+  assert.deepEqual(bunPinMismatches(pinned, 'typos = "1.51.1"\n'), ['mise.toml pins Bun none, not 1.3.10']);
 });

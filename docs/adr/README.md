@@ -32,3 +32,4 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0026 · Pin Bun and run the checks in staged Git hooks](0026-pinned-bun-and-staged-hooks.md) | D23, D26 | Accepted |
 | [0027 · Check repository rules with small tested scripts and standard tools](0027-repository-checks.md) | D23, D26, D27, D28 | Accepted |
 | [0028 · Check the DDD roles, thresholds and boundary records on every commit](0028-architecture-rules-in-hooks.md) | D5b, D12, D23, D25, D26 | Accepted |
+| [0029 · Make the repository checks hold for deletions, renames and their own changes](0029-checks-that-cannot-be-skipped.md) | D23, D26, D27 | Accepted |

@@ -25,7 +25,7 @@ The source entry is `src/bootstrap.ts`. Bun bundles it into the standalone brows
 | `presentation/lampa/markup/` | Lampa's markup that host and views both rely on | Markup |
 | `presentation/lampa/host/` | Lampa globals, readiness, events, card payloads, visibility and CUB settings | Host, sources, markup, contracts |
 | `presentation/lampa/presenters/` | View models from displayed ratings | Presenters, sources, contracts |
-| `presentation/lampa/views/` | DOM drawing, styles and the plugin's own markers | Views, sources, markup, presenter view models |
+| `presentation/lampa/views/` | DOM drawing, styles and the plugin's own markers | Views, sources, markup, presenter view model types |
 | `presentation/lampa/settings/` | The settings screen and preference reading | Settings, sources, host, contracts |
 | `presentation/lampa/controllers/` | Binds visible cards to the ratings service | Controllers, sources, markup, host, presenters, views, settings, contracts |
 | `bootstrap.ts` | Composition root: picks the adapters and starts the UI | Every production layer |

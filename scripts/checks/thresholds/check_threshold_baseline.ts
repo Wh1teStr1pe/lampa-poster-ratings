@@ -1,7 +1,14 @@
 import { report } from '../report';
-import { committedText, stagedModifications, stagedText } from '../repository_files';
+import { committedText, stagedChanges, stagedText } from '../repository_files';
 import { raisedThresholds } from './threshold_baseline';
 
 const thresholds = 'src/tests/support/architecture_thresholds.ts';
-const changed = stagedModifications(thresholds).length > 0;
-report('Architecture thresholds', changed ? raisedThresholds(committedText(thresholds), stagedText(thresholds)) : []);
+
+// A deleted or renamed file removes every threshold it held.
+const problems = stagedChanges(thresholds).flatMap(change => {
+  const committed = committedText(thresholds);
+  if (committed === null) return [];
+  const removed = change.status === 'D' || (change.status === 'R' && change.previous === thresholds);
+  return raisedThresholds(committed, removed ? '' : stagedText(thresholds));
+});
+report('Architecture thresholds', problems);

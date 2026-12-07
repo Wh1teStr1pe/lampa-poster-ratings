@@ -232,3 +232,32 @@ test('unit tests stay isolated from adapters, the composed graph and integration
   for (const probe of ['adapter', 'graph', 'core']) assert.match(result.output, new RegExp('unit-tests-stay-isolated: src/tests/unit/' + probe));
   assert.doesNotMatch(result.output, /builders\.test/);
 });
+
+test('views use only the types of presenters, not their functions', () => {
+  const result = checkImports({
+    'presentation/lampa/presenters/badge': 'export interface Badge { text: string }\nexport const present = (): Badge => ({ text: "" });',
+    'presentation/lampa/views/typed': "import type { Badge } from '../presenters/badge';\nexport const draw = (badge: Badge) => badge.text;",
+    'presentation/lampa/views/calling': "import { present } from '../presenters/badge';\nexport const draw = () => present();",
+  });
+  assert.match(result.output, /views-draw-view-models-only/);
+  assert.doesNotMatch(result.output, /views\/typed/);
+});
+
+test('only the title store module itself may import the repository port', () => {
+  const result = checkImports({
+    'application/ports/repositories/title_repository': 'export interface Repository { find(): void }',
+    'application/session/title_store_extra': "export type { Repository } from '../ports/repositories/title_repository';",
+  });
+  assert.match(result.output, /repository-only-through-title-store/);
+});
+
+test('repository check rules leave files, processes and git to their commands', () => {
+  const result = checkImports({
+    'scripts/checks/links/rule': "import { readFileSync } from 'node:fs';\nexport const read = () => readFileSync('x');",
+    'scripts/checks/links/check_links': "import { readFileSync } from 'node:fs';\nimport { read } from './rule';\nreadFileSync('x'); read();",
+    'scripts/checks/repository_files': "import { spawnSync } from 'node:child_process';\nexport const git = () => spawnSync('git');",
+  });
+  assert.match(result.output, /repository-check-rules-are-pure/);
+  assert.match(result.output, /links\/rule/);
+  assert.doesNotMatch(result.output, /check_links|repository_files/);
+});

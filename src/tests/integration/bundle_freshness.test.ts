@@ -13,8 +13,13 @@ test('the committed bundle matches a fresh build of the sources', () => {
   const directory = mkdtempSync(join(tmpdir(), 'poster-ratings-bundle-'));
   try {
     const output = join(directory, 'poster-ratings.js');
-    const build = spawnSync(process.execPath, ['build', 'src/bootstrap.ts', '--target', 'browser', '--format', 'iife', '--outfile', output],
-      { cwd: root, encoding: 'utf8' });
+    // The build script of package.json, with its output redirected, so the two cannot drift apart.
+    const [runner, ...args] = String(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts.build).split(' ');
+    assert.equal(runner, 'bun');
+    const outfile = args.indexOf('--outfile');
+    assert.ok(outfile > 0, 'the build script names its --outfile');
+    args[outfile + 1] = output;
+    const build = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8' });
     assert.equal(build.status, 0, build.stderr);
     assert.ok(readFileSync(output, 'utf8') === readFileSync(join(root, 'poster-ratings.js'), 'utf8'),
       'poster-ratings.js is stale: run bun run build');

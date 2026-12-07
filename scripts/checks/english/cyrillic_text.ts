@@ -3,7 +3,8 @@ export interface TextPosition {
   readonly column: number;
 }
 
-const cyrillic = /[\u0400-\u052F\u2DE0-\u2DFF\uA640-\uA69F]/;
+// Cyrillic, its supplement and extended blocks, phonetic letters and combining half marks.
+const cyrillic = /[\u0400-\u052F\u1C80-\u1C8F\u1D2B\u1D78\u2DE0-\u2DFF\uA640-\uA69F\uFE2E\uFE2F]/;
 
 // The first Cyrillic letter of each line that has one.
 export function cyrillicPositions(text: string): TextPosition[] {

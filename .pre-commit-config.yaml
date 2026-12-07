@@ -25,7 +25,7 @@ repos:
 
       - id: lockfile
         name: Check that bun.lock matches package.json
-        entry: bun install --frozen-lockfile
+        entry: bun install --frozen-lockfile --dry-run
         language: system
         pass_filenames: false
         files: ^(package\.json|bun\.lock)$
@@ -47,21 +47,21 @@ repos:
         entry: bun scripts/checks/doc_links/check_doc_links.ts
         language: system
         pass_filenames: false
-        files: \.md$
+        always_run: true
 
       - id: accepted-adrs
         name: Check that accepted ADRs change only their status
         entry: bun scripts/checks/adr/check_accepted_adrs.ts
         language: system
         pass_filenames: false
-        files: ^docs/adr/
+        always_run: true
 
       - id: unused-code
         name: Check for unused files, exports and dependencies
         entry: bun run check:unused
         language: system
         pass_filenames: false
-        files: \.(ts|json)$
+        always_run: true
 
       - id: architecture
         name: Check import boundaries
@@ -75,45 +75,39 @@ repos:
         entry: bun scripts/checks/adr/check_boundary_adr.ts
         language: system
         pass_filenames: false
-        files: ^\.dependency-cruiser\.cjs$
+        always_run: true
 
       - id: documented-layers
         name: Check that every layer in the rules is in the layer guide
         entry: bun scripts/checks/layers/check_documented_layers.ts
         language: system
         pass_filenames: false
-        files: ^(\.dependency-cruiser\.cjs|docs/architecture/guides/layers\.md)$
+        always_run: true
 
       - id: threshold-baseline
         name: Check that no architecture threshold is raised
         entry: bun scripts/checks/thresholds/check_threshold_baseline.ts
         language: system
         pass_filenames: false
-        files: ^src/tests/support/architecture_thresholds\.ts$
+        always_run: true
 
       - id: typecheck
         name: Check types of core, browser and tests
         entry: bun run typecheck
         language: system
         pass_filenames: false
-        files: \.(ts|json)$
+        always_run: true
 
       - id: fast-tests
-        name: Run unit tests and the architecture, boundary and bundle checks
-        entry: bun test --timeout 30000 src/tests/unit src/tests/integration/architecture_metrics.test.ts src/tests/integration/architecture_rules.test.ts src/tests/integration/import_boundaries.test.ts src/tests/integration/bundle_freshness.test.ts
+        name: Run unit tests and the architecture, boundary, bundle and repository check tests
+        entry: bun test --timeout 30000 src/tests/unit src/tests/integration/architecture_metrics.test.ts src/tests/integration/architecture_rules.test.ts src/tests/integration/import_boundaries.test.ts src/tests/integration/bundle_freshness.test.ts src/tests/integration/scripts
         language: system
         pass_filenames: false
-        files: ^(src/|scripts/|poster-ratings\.js$|package\.json$|bun\.lock$|\.dependency-cruiser\.cjs$|tsconfig.*\.json$)
+        always_run: true
 
-      - id: conventional-subject
-        name: Check the subject follows Conventional Commits
-        entry: sh scripts/commit-message/conventional_subject.sh
-        language: system
-        stages: [commit-msg]
-
-      - id: tdd-evidence
-        name: Check a feat or fix states its red test
-        entry: sh scripts/commit-message/tdd_evidence.sh
+      - id: commit-message
+        name: Check the message is conventional, English and states its red test
+        entry: bun scripts/checks/commit_message/check_commit_message.ts
         language: system
         stages: [commit-msg]
 

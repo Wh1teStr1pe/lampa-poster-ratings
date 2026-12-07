@@ -33,7 +33,8 @@ test('a staged change to the body of an accepted ADR is rejected, a status chang
     writeFileSync(adr, '# 0001. X\n\nStatus: Accepted\n\nDecide x.\n');
     git(repo, 'add', '.');
     git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'docs: add');
-    writeFileSync(adr, '# 0001. X\n\nStatus: Accepted, amended by 0002\n\nDecide x.\n');
+    writeFileSync(adr, '# 0001. X\n\nStatus: Accepted, amended by [0002](0002-y.md)\n\nDecide x.\n');
+    writeFileSync(join(repo, 'docs/adr/0002-y.md'), '# 0002. Y\n');
     git(repo, 'add', '.');
     assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 0);
     writeFileSync(adr, '# 0001. X\n\nStatus: Accepted\n\nDecide y.\n');
@@ -73,7 +74,8 @@ function repository(files: Record<string, string>) {
   write(files);
   git(repo, 'add', '.');
   git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'test: start');
-  return { repo, stage(entries: Record<string, string>) { write(entries); git(repo, 'add', '.'); } };
+  const commit = () => git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'test: next');
+  return { repo, commit, stage(entries: Record<string, string>) { write(entries); git(repo, 'add', '-A'); } };
 }
 
 test('a staged change to the dependency rules without an ADR is rejected', () => {
@@ -102,4 +104,66 @@ test('a staged raise of an architecture threshold is rejected, a lower one is no
 test('every layer of this repository is documented in the layer guide', () => {
   const result = run('layers/check_documented_layers.ts', []);
   assert.equal(result.status, 0, result.output);
+});
+
+test('removing, renaming or rewriting an accepted ADR in two steps is rejected', () => {
+  const adr = 'docs/adr/0001-x.md';
+  const { repo, stage, commit } = repository({ [adr]: '# 0001. X\n\nStatus: Accepted\n\nDecide x.\n' });
+  try {
+    git(repo, 'mv', adr, 'docs/adr/0001-renamed.md');
+    assert.match(run('adr/check_accepted_adrs.ts', [], repo).output, /0001-x\.md: an accepted ADR cannot be removed or renamed/);
+    git(repo, 'mv', 'docs/adr/0001-renamed.md', adr);
+    git(repo, 'rm', '-q', adr);
+    assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 1);
+    git(repo, 'reset', '-q', '--hard');
+    stage({ [adr]: '# 0001. X\n\nStatus: Draft\n\nDecide x.\n' });
+    assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 1);
+    stage({ 'docs/adr/0002-y.md': '# 0002. Y\n', [adr]: '# 0001. X\n\nStatus: Superseded by [0002](0002-y.md)\n\nDecide x.\n' });
+    assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 0);
+    commit();
+    stage({ [adr]: '# 0001. X\n\nStatus: Superseded by [0002](0002-y.md)\n\nDecide y.\n' });
+    assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 1);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('a removed or renamed threshold file counts as removed thresholds', () => {
+  const thresholds = 'src/tests/support/architecture_thresholds.ts';
+  const { repo } = repository({ [thresholds]: 'export const maxFanOut = 14;\n' });
+  try {
+    git(repo, 'mv', thresholds, 'src/tests/support/limits.ts');
+    assert.match(run('thresholds/check_threshold_baseline.ts', [], repo).output, /maxFanOut: removed/);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('a link must name a tracked file with the exact case', () => {
+  const { repo, stage } = repository({ 'ARCHITECTURE.md': '# Architecture\n', 'README.md': '[a](ARCHITECTURE.md)\n' });
+  try {
+    assert.equal(run('doc_links/check_doc_links.ts', [], repo).status, 0);
+    stage({ 'README.md': '[a](architecture.md) [i](ignored.md)\n', '.gitignore': 'ignored.md\n', 'ignored.md': 'x\n' });
+    const broken = run('doc_links/check_doc_links.ts', [], repo);
+    assert.match(broken.output, /README\.md: architecture\.md/);
+    assert.match(broken.output, /README\.md: ignored\.md/);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('a file that is not UTF-8 and a Cyrillic file name are rejected', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'english-check-'));
+  try {
+    writeFileSync(join(directory, 'legacy.txt'), Buffer.from([0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2, 0x0a]));
+    writeFileSync(join(directory, '\u0438\u043C\u044F.txt'), 'English\n');
+    const result = run('english/check_english_only.ts', [join(directory, 'legacy.txt'), join(directory, '\u0438\u043C\u044F.txt')]);
+    assert.match(result.output, /legacy\.txt: not UTF-8/);
+    assert.match(result.output, /\u0438\u043C\u044F\.txt: the file name is not English/);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('the checks report their failures, not only their successes', () => {
+  const { repo, stage } = repository({ 'package.json': '{"packageManager":"bun@0.0.1","engines":{"bun":"0.0.1"}}\n', 'mise.toml': 'bun = "0.0.1"\n' });
+  try {
+    const bun = run('bun/check_bun_version.ts', [], repo);
+    assert.equal(bun.status, 1);
+    assert.match(bun.output, /Bun version found 1 problem/);
+    stage({ 'README.md': '[gone](gone.md)\n' });
+    assert.equal(run('doc_links/check_doc_links.ts', [], repo).status, 1);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
 });
