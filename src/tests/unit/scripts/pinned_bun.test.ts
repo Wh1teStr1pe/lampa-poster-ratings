@@ -23,3 +23,9 @@ test('engines and mise pin the same Bun as packageManager', () => {
     ['package.json engines.bun is 1.0.0, not 1.3.10', 'mise.toml pins Bun 1.2.0, not 1.3.10']);
   assert.deepEqual(bunPinMismatches(pinned, 'typos = "1.51.1"\n'), ['mise.toml pins Bun none, not 1.3.10']);
 });
+
+test('a pin or a running Bun with a suffix is not the pinned release', () => {
+  for (const pin of ['bun@1.3.10-canary.1', 'bun@1.3.10 ', 'bun@1.3.100']) assert.notEqual(pinnedBunVersion({ packageManager: pin }), '1.3.10', pin);
+  for (const running of ['1.3.100', '1.3.10-canary.1']) assert.match(bunVersionMismatch('1.3.10', running) ?? '', /running Bun/, running);
+  assert.deepEqual(bunPinMismatches({ engines: { bun: '1.0.0' } }, '[tools]\nbun = "1.2.0"\n'), []);
+});

@@ -106,6 +106,20 @@ test('the running Bun matches the pinned one', () => {
   assert.equal(result.status, 0, result.output);
 });
 
+test('the Bun check also rejects a mise pin that differs from packageManager', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'bun-pins-'));
+  try {
+    const running = process.versions.bun ?? 'unknown';
+    writeFileSync(join(directory, 'package.json'), JSON.stringify({ packageManager: 'bun@' + running, engines: { bun: running } }));
+    writeFileSync(join(directory, 'mise.toml'), '[tools]\nbun = "' + running + '"\n');
+    assert.equal(run('bun/check_bun_version.ts', [], directory).status, 0);
+    writeFileSync(join(directory, 'mise.toml'), '[tools]\nbun = "0.0.1"\n');
+    const rejected = run('bun/check_bun_version.ts', [], directory);
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.output, /mise\.toml pins Bun 0\.0\.1/);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
 function repository(files: Record<string, string>) {
   const repo = mkdtempSync(join(tmpdir(), 'repository-check-'));
   const write = (entries: Record<string, string>) => {

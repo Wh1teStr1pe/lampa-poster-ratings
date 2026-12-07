@@ -58,3 +58,13 @@ test('a directory exists when it holds a file in the index', () => {
   const documents = new Map([['README.md', '[adr](docs/adr) [slash](docs/adr/) [none](docs/none)\n']]);
   assert.deepEqual(brokenLinks(documents, path => paths.has(path)).map(link => link.target), ['docs/none']);
 });
+
+test('a fence closes only with its own character and at least its length', () => {
+  const documents = new Map([['README.md', '````\n```\n[a](gone-a.md)\n````\n```\n~~~\n[b](gone-b.md)\n```\n[c](gone-c.md)\n']]);
+  assert.deepEqual(brokenLinks(documents, () => false).map(link => link.target), ['gone-c.md']);
+});
+
+test('an empty anchor on another document is no anchor', () => {
+  const documents = new Map([['docs/a.md', '[b](b.md#)\n'], ['docs/b.md', '# B\n']]);
+  assert.deepEqual(brokenLinks(documents, path => documents.has(path)), []);
+});

@@ -20,6 +20,23 @@ test('a status change that names no ADR, a missing ADR or another status is reje
   assert.match(change(accepted.replace('Status: Accepted', 'Status: Superseded by [0099](0099-missing.md)')) ?? '', /0099-missing\.md/);
 });
 
+test('a status line cannot turn into text, text cannot turn into a status, and a status keeps its text', () => {
+  assert.match(change(accepted.replace('Status: Accepted', 'Decided.')) ?? '', /line 3 .*new ADR/);
+  assert.match(change(accepted.replace('Share work by media key.', 'Status: Superseded by [0019](0019-other.md)')) ?? '', /line 8 .*new ADR/);
+  assert.match(change(accepted.replace('Status: Accepted', 'Status: Proposed, amended by [0018](0018-later.md)')) ?? '', /only gain a note/);
+  assert.match(change(accepted.replace('Status: Accepted', 'Status: Superseded by [0019](notes) and [0018](0018-later.md)')) ?? '', /only gain a note/);
+});
+
+test('a note must link an ADR the status did not name before', () => {
+  const amended = accepted.replace('Status: Accepted', 'Status: Accepted, amended by [0018](0018-later.md)');
+  assert.match(change(amended.replace('(0018-later.md)', '(0018-later.md) again'), amended) ?? '', /names the ADR/);
+});
+
+test('a line added after the last line of an ADR without a final newline is a change', () => {
+  const unterminated = accepted.replace(/\n$/, '');
+  assert.match(change(unterminated + '\nMore.', unterminated) ?? '', /line 9/);
+});
+
 test('a superseded ADR stays frozen, and an accepted one cannot be removed or renamed', () => {
   const superseded = accepted.replace('Status: Accepted', 'Status: Superseded by [0019](0019-other.md)');
   assert.match(change(superseded.replace('by media key', 'by title'), superseded) ?? '', /line 8/);

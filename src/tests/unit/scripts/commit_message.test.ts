@@ -50,3 +50,10 @@ test('the template git appends for an editor is not part of the message', () => 
   ok('fix: keep scores\n\nRed before: "keeps" failed.\n# Please enter the commit message\n# Red before: in the template\n');
   rejected('fix: keep scores\n# Please enter the commit message\nRed before: below the template marker\n', /Red before/);
 });
+
+test('the description starts right after one space, and amend! and CRLF line ends are accepted', () => {
+  for (const subject of ['docs:  two spaces', 'docs: ', 'feat(x)!:  spaced']) rejected(subject + '\n', /Conventional Commits/);
+  ok('amend! docs: explain the cache\n');
+  ok('fix: keep the score\r\n\r\nRed before: the test failed.\r\n');
+  ok('docs: explain\r\n# ------------------------ >8 ------------------------\r\n+\u0414\u0432\u0430\r\n');
+});
