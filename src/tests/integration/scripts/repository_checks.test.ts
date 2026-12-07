@@ -194,3 +194,20 @@ test('a typos other than the pinned one is rejected', () => {
     assert.match(result.output, /mise\.toml pins 0\.0\.1/);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
+
+test('a pushed commit made without the hooks is checked, one made before the check is not', () => {
+  const { repo, stage, commit } = repository({ 'README.md': '# Old\n' });
+  try {
+    git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'Old style subject');
+    stage({ 'scripts/checks/pushed/check_pushed_commits.ts': '// stand-in\n' });
+    commit();
+    stage({ 'README.md': '# New\n' });
+    git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'Update readme');
+    const env = { ...process.env, PRE_COMMIT_FROM_REF: '0000000000000000000000000000000000000000', PRE_COMMIT_TO_REF: 'HEAD' };
+    const all = spawnSync(process.execPath, [script('pushed/check_pushed_commits.ts')], { cwd: repo, encoding: 'utf8', env });
+    assert.equal(all.status, 1);
+    assert.match(all.stdout + all.stderr, /found 1 problem[\s\S]*Conventional Commits/);
+    const none = spawnSync(process.execPath, [script('pushed/check_pushed_commits.ts')], { cwd: repo, encoding: 'utf8', env: { ...env, PRE_COMMIT_FROM_REF: 'HEAD' } });
+    assert.equal(none.status, 0, none.stdout + none.stderr);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});

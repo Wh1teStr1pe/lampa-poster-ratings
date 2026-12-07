@@ -49,3 +49,25 @@ export function stagedChangeSet(): ChangeSet {
     filesIn: directory => trackedFiles(directory),
   };
 }
+// A commit against its first parent; a root commit against nothing.
+export function commitChangeSet(commit: string): ChangeSet {
+  const parent = succeeds(['rev-parse', '--verify', '--quiet', commit + '^']) ? commit + '^' : null;
+  return {
+    changes: pathspec => fileChanges(git(parent
+      ? ['diff', '--name-status', '-z', '-M', parent, commit, '--', pathspec]
+      : ['diff-tree', '--root', '--no-commit-id', '-r', '--name-status', '-z', '-M', commit, '--', pathspec])),
+    before: path => parent && textAt(parent, path),
+    after: path => textAt(commit, path),
+    filesIn: directory => entries(git(['ls-tree', '-r', '-z', '--name-only', commit, '--', directory])),
+  };
+}
+
+// The commits `to` adds over `from`, oldest first. Without `from`, the commits no remote has.
+export function commitsBetween(from: string | null, to: string): string[] {
+  return entries(git(['rev-list', '-z', '--reverse', to, ...(from ? ['^' + from] : ['--not', '--remotes'])]));
+}
+
+// The message of a commit as git stored it.
+export function commitMessage(commit: string): string {
+  return git(['log', '-1', '--format=%B', commit]);
+}

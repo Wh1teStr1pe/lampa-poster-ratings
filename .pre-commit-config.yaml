@@ -1,6 +1,8 @@
 minimum_prek_version: '0.5.12'
 default_install_hook_types: [pre-commit, commit-msg, pre-push]
-default_stages: [pre-commit]
+# Checks of the tree run again on push, over the pushed files; checks of a change run on each
+# pushed commit through the pushed-commits hook.
+default_stages: [pre-commit, pre-push]
 
 repos:
   - repo: builtin
@@ -26,11 +28,11 @@ repos:
         always_run: true
 
       - id: lockfile
-        name: Check that bun.lock matches package.json
-        entry: bun install --frozen-lockfile --dry-run
+        name: Check that bun.lock exists and matches package.json
+        entry: sh -c 'test -f bun.lock || { echo "bun.lock is missing" >&2; exit 1; }; exec bun install --frozen-lockfile --dry-run'
         language: system
         pass_filenames: false
-        files: ^(package\.json|bun\.lock)$
+        always_run: true
 
       - id: english-only
         name: Check that repository text has no Cyrillic and is UTF-8
@@ -71,6 +73,7 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+        stages: [pre-commit]
 
       - id: unused-code
         name: Check for unused files, exports and dependencies
@@ -92,6 +95,7 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+        stages: [pre-commit]
 
       - id: documented-layers
         name: Check that every layer in the rules is in the layer guide
@@ -106,6 +110,7 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+        stages: [pre-commit]
 
       - id: typecheck
         name: Check types of core, browser and tests
@@ -120,12 +125,21 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+        stages: [pre-commit]
 
       - id: commit-message
         name: Check the message is conventional, has no Cyrillic and states its red test
         entry: bun scripts/checks/commit_message/check_commit_message.ts
         language: system
         stages: [commit-msg]
+
+      - id: pushed-commits
+        name: Check each pushed commit like the commit and message hooks
+        entry: bun scripts/checks/pushed/check_pushed_commits.ts
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
 
       - id: full-suite
         name: Run every test, including Chromium
