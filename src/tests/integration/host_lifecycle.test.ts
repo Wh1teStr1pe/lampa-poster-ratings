@@ -310,3 +310,26 @@ test('a visible disk-only poster survives memory eviction with CUB disabled', as
     assert.equal(await badge.textContent(), 'IMDb 8.0');
   } finally { await page.close(); }
 });
+
+test('cards inside an added row are observed', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await page.evaluate(() => {
+      Object.assign((window as Window & { Lampa?: object }).Lampa!, {
+        Storage: { field: () => true }, Manifest: { cub_domain: 'cub.test' }, TMDB: { key: () => 'fixture' },
+        Reguest: class { native(_url: string, reply: (raw: unknown) => void) { reply({ id: 1, imdb_rating: 8.1 }); } clear() {} },
+      });
+    });
+    await page.addScriptTag({ path: bundle });
+    await page.evaluate(() => {
+      const row = document.createElement('div');
+      row.className = 'items-line';
+      const card = Object.assign(document.createElement('div'), { className: 'card', card_data: { id: 1, media_type: 'movie' } });
+      card.innerHTML = '<div class="card__view" style="height:50px"></div>';
+      row.append(card);
+      document.querySelector('.activity')!.append(row);
+    });
+    await page.getByText('IMDb 8.1', { exact: true }).waitFor({ timeout: 3000 });
+  } finally { await page.close(); }
+});

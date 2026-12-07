@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
 import { presentDetailRatings } from '../../presentation/lampa/presenters/detail_ratings_presenter';
 import { drawDetailRatings } from '../../presentation/lampa/views/detail_ratings_view';
+import { installStyles } from '../../presentation/lampa/views/styles';
 
 for (const cardify of [true, false]) {
   test(cardify ? 'Cardify shows ratings beside the age label' : 'the default theme replaces native scores and preserves its fallback', async () => {
@@ -33,3 +34,23 @@ for (const cardify of [true, false]) {
     } finally { await win.happyDOM.close(); }
   });
 }
+
+test('a detail score label follows a changed score', async () => {
+  const win = new Window();
+  try {
+    win.document.body.innerHTML = '<div class="full-start-new__rate-line"><div class="full-start__pg">16+</div></div>';
+    const row = win.document.querySelector('.full-start-new__rate-line')! as unknown as HTMLElement;
+    drawDetailRatings(row, presentDetailRatings({ imdb: '8.1', kp: '7.9' }));
+    drawDetailRatings(row, presentDetailRatings({ imdb: '8.1', kp: '8.0' }));
+    assert.deepEqual([...row.querySelectorAll('[data-lpr-source]')].map(node => node.textContent), ['IMDb 8.1', 'KP 8.0']);
+  } finally { await win.happyDOM.close(); }
+});
+
+test('the injected style hides the native IMDb and Kinopoisk detail scores', async () => {
+  const win = new Window();
+  try {
+    installStyles(win.document as unknown as Document);
+    const css = win.document.head.querySelector('style')!.textContent;
+    assert.ok(css.includes('.lpr-detail-active > .rate--imdb') && css.includes('.lpr-detail-active > .rate--kp'));
+  } finally { await win.happyDOM.close(); }
+});

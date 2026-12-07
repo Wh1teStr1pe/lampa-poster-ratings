@@ -54,3 +54,68 @@ test('a plan keeps a pending tracking, and without a refresh keeps any tracking'
   const done = { ...pending, pending: false };
   assert.deepEqual([refreshing.keeps(pending), refreshing.keeps(done), reading.keeps(done)], [true, false, true]);
 });
+
+// Records what a tracking releases, so each test can see what disposing it undoes.
+function releasing(overrides: Partial<TrackDependencies> = {}) {
+  const timers = manualScheduler();
+  const log: string[] = [];
+  const deps: TrackDependencies = {
+    titles: { peek: () => undefined, hold: () => () => { log.push('release'); } },
+    epoch: { ticket: () => ({ valid: () => true }) },
+    clock: { now: () => 0 }, policy: defaultRatingsPolicy, scheduler: {
+      after(ms, run) { const cancel = timers.scheduler.after(ms, run); return () => { log.push('timer cancelled'); cancel(); }; },
+    }, diagnostics: { report: event => { log.push('diag ' + event.code); } },
+    show: () => ({ imdb: null, kp: null }),
+    observe: async () => ({ imdb: null, kp: null }),
+    refresh: () => () => { log.push('refresh cancelled'); },
+    ...overrides,
+  };
+  return { plan: createTrackPosterRatings(deps), timers, log };
+}
+
+test('disposing a tracking releases its hold on the title', async () => {
+  const { plan, log } = releasing();
+  const tracking = plan({ media, card: scores(), selection: both, enrich: false }).start({ show: () => {}, isCurrent: () => true });
+  await settle();
+  tracking.dispose();
+  assert.deepEqual(log, ['release']);
+});
+
+test('disposing after the refresh was requested cancels it', async () => {
+  const { plan, timers, log } = releasing();
+  const tracking = plan({ media, card: scores(), selection: both, enrich: true }).start({ show: () => {}, isCurrent: () => true });
+  await settle();
+  timers.advance(visibilityDelayMs);
+  await settle();
+  tracking.dispose();
+  assert.ok(log.includes('refresh cancelled'), log.join());
+});
+
+test('disposing before the delay cancels the timer', async () => {
+  const { plan, log } = releasing();
+  const tracking = plan({ media, card: scores(), selection: both, enrich: true }).start({ show: () => {}, isCurrent: () => true });
+  tracking.dispose();
+  assert.ok(log.includes('timer cancelled'), log.join());
+});
+
+test('a view that throws is reported as view.failed', async () => {
+  const { plan, log } = releasing();
+  plan({ media: null, card: scores(7), selection: both, enrich: true }).start({ show: () => { throw new Error('detached'); }, isCurrent: () => true });
+  await settle();
+  assert.ok(log.includes('diag view.failed'), log.join());
+});
+
+test('a reset between scheduling and the delay prevents the lookup', async () => {
+  let valid = true;
+  let refreshes = 0;
+  const { plan, timers } = releasing({
+    epoch: { ticket: () => { const issued = valid; return { valid: () => issued && valid }; } },
+    refresh: () => { refreshes++; return () => {}; },
+  });
+  plan({ media, card: scores(), selection: both, enrich: true }).start({ show: () => {}, isCurrent: () => true });
+  await settle();
+  valid = false;
+  timers.advance(visibilityDelayMs);
+  await settle();
+  assert.equal(refreshes, 0);
+});

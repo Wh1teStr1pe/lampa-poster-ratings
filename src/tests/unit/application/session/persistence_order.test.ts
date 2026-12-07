@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPersistenceOrder } from '../../../../application/session/persistence_order';
 import { titleId } from '../../../support/builders';
+import { settle } from '../../../support/manual_scheduler';
 
 function gate() {
   let open!: () => void;
@@ -77,4 +78,12 @@ test('a finished write does not hide a newer pending write of the same title', a
   assert.deepEqual(events, ['w1']);
   second.open(); await tick(); await tick();
   assert.deepEqual(events, ['w1', 'w2', 'read']);
+});
+
+test('a failed write does not make later reads of its title fail', async () => {
+  const order = createPersistenceOrder();
+  const id = titleId('1');
+  await order.write(id, async () => { throw new Error('disk'); }).catch(() => {});
+  await settle(2);
+  await order.readable(id);
 });

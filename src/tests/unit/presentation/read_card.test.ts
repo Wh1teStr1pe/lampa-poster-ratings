@@ -15,3 +15,9 @@ test('a season card must not use the season ID as the series TMDB ID', () => {
 test('a cast card without a photo or media type cannot look up a series by the person ID', () => {
   assert.equal(readCard({ id: 42, name: 'Cast member', character: 'Lead', profile_path: null }), null);
 });
+
+test('a card without a media type but with a series field is a series', () => {
+  assert.equal(readCard({ id: 5, name: 'Show' })?.type, 'tv');
+  assert.equal(readCard({ id: 5, first_air_date: '2020-01-01' })?.type, 'tv');
+  assert.equal(readCard({ id: 5, title: 'Film' })?.type, 'movie');
+});

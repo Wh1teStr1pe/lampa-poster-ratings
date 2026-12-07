@@ -29,3 +29,13 @@ test('a held title stays beyond the capacity until every hold is released', () =
   second();
   assert.equal(memory.get(titleId('1')), undefined);
 });
+
+test('a held title stays held across a cache reset', () => {
+  const memory = createTitleMemory(1);
+  memory.put(titleId('1'), RatedTitle.unseen(key('movie', '1')));
+  memory.hold(titleId('1'));
+  memory.clear();
+  memory.put(titleId('1'), RatedTitle.unseen(key('movie', '1')));
+  memory.put(titleId('2'), RatedTitle.unseen(key('movie', '2')));
+  assert.ok(memory.get(titleId('1')));
+});

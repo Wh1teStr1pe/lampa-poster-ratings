@@ -9,6 +9,7 @@ import { scores, key } from '../support/builders';
 import { createCore } from '../support/core';
 import { memoryRepository } from '../support/entry_repository';
 import { settle } from '../support/manual_scheduler';
+import { entryRepository } from '../support/entry_repository';
 
 test('two posters share a CUB request, the remaining poster receives its result, and a later session reads the cache', async () => {
   const storage = memoryRepository();
@@ -58,4 +59,21 @@ test('a plain TMDB redirect from CUB keeps the stale scores that a poster alread
   assert.deepEqual([shown.imdb, shown.kp], ['8.7', '8.5']);
   await settle();
   assert.deepEqual([storage.entries.get('movie:603')?.imdb, storage.entries.get('movie:603')?.kp], ['8.7', '8.5']);
+});
+
+test('a card of the CUB catalog is identified by its catalog ID through the facade', async () => {
+  const repository = memoryRepository({ 'movie:5': { imdb: '7.5', kp: null, expires: 5000 } });
+  const core = createCore(repository.repository, { async fetch() { throw new Error('offline'); } }, () => 0);
+  const shown: unknown[] = [];
+  core.service.prepare({ type: 'movie', tmdbId: null, catalogId: 5, catalog: 'cub', imdb: null, kp: null }, { imdb: true, kp: true, enrich: false })
+    .start({ show: ratings => shown.push(ratings), isCurrent: () => true });
+  await settle();
+  assert.deepEqual(shown[shown.length - 1], { imdb: '7.5', kp: null });
+});
+
+test('the facade passes the pending state of a tracking to the plan', () => {
+  const core = createCore(entryRepository(), { async fetch() { return { imdb: 8, kp: 7 }; } }, () => 0);
+  const plan = core.service.prepare({ type: 'movie', tmdbId: null, catalogId: 5, catalog: null, imdb: null, kp: null }, { imdb: true, kp: true, enrich: true });
+  const tracking = (pending: boolean) => ({ pending, redraw() {}, dispose() {} });
+  assert.deepEqual([plan.keeps(tracking(true)), plan.keeps(tracking(false))], [true, false]);
 });

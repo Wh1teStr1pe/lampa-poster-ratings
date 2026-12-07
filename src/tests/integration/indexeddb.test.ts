@@ -227,3 +227,77 @@ test('a v1 record without a coverage field covers IMDb and Kinopoisk, and a narr
     assert.deepEqual(stored, { imdb: '8.0', kp: null, expires: 5, sources: ['imdb'] });
   } finally { db.close(); }
 });
+
+test('a narrower coverage survives a round trip through IndexedDB', async () => {
+  const repository = indexedDbTitleRepository(new IDBFactory());
+  await repository.save(titleFrom(film, { imdb: '8.0', kp: null, expires: 5, sources: ['imdb'] }));
+  const found = await repository.find(film);
+  assert.ok(found.status === 'found');
+  assert.deepEqual(found.title.snapshot().coverage, ['imdb']);
+});
+
+test('unknown stored coverage names are dropped', async () => {
+  const factory = new IDBFactory();
+  await indexedDbTitleRepository(factory).save(RatedTitle.unseen(testKey('movie', '1')));
+  const db = await openVersionOne(factory);
+  const tx = db.transaction('ratings', 'readwrite');
+  tx.objectStore('ratings').put({ imdb: '8.0', kp: null, expires: 5, sources: ['imdb', 'tvdb'] }, 'movie:42');
+  await committed(tx);
+  db.close();
+  const found = await indexedDbTitleRepository(factory).find(film);
+  assert.ok(found.status === 'found');
+  assert.deepEqual(found.title.snapshot().coverage, ['imdb']);
+});
+
+test('a record whose expiry is not a number is no record', async () => {
+  const factory = new IDBFactory();
+  await indexedDbTitleRepository(factory).save(RatedTitle.unseen(testKey('movie', '1')));
+  const db = await openVersionOne(factory);
+  const tx = db.transaction('ratings', 'readwrite');
+  tx.objectStore('ratings').put({ imdb: '8.0', kp: null, expires: '5' }, 'movie:42');
+  await committed(tx);
+  db.close();
+  assert.deepEqual(await indexedDbTitleRepository(factory).find(film), { status: 'absent' });
+});
+
+test('eviction removes the next earliest title when the written one expires first', async () => {
+  const factory = new IDBFactory();
+  const repository = indexedDbTitleRepository(factory);
+  await repository.save(RatedTitle.unseen(testKey('tv', '1')));
+  const db = await openVersionOne(factory);
+  const tx = db.transaction('ratings', 'readwrite');
+  const store = tx.objectStore('ratings');
+  store.delete('tv:1');
+  for (let i = 0; i < 9999; i++) store.put({ imdb: null, kp: null, expires: 1000 + i }, 'a:' + i);
+  store.put({ imdb: null, kp: null, expires: 10 }, 'z:victim');
+  await committed(tx);
+  db.close();
+  // 10000 rows, plus the written film = 10001; the film expires before every other row.
+  await repository.save(titleFrom(film, { imdb: '8.0', kp: null, expires: 5 }));
+  const check = await openVersionOne(factory);
+  const present = (id: string) => new Promise<boolean>(resolve => {
+    const request = check.transaction('ratings').objectStore('ratings').count(id);
+    request.onsuccess = () => resolve(request.result === 1);
+  });
+  const total = await new Promise<number>(resolve => { const r = check.transaction('ratings').objectStore('ratings').count(); r.onsuccess = () => resolve(r.result); });
+  assert.deepEqual([await present('z:victim'), await present('a:0'), await present('movie:42'), total], [false, true, true, 10000]);
+  check.close();
+});
+
+test('eviction leaves exactly the limit when the written title is the first unindexed key', async () => {
+  const factory = new IDBFactory();
+  const repository = indexedDbTitleRepository(factory);
+  await repository.save(RatedTitle.unseen(testKey('tv', '1')));
+  const db = await openVersionOne(factory);
+  const tx = db.transaction('ratings', 'readwrite');
+  const store = tx.objectStore('ratings');
+  store.delete('tv:1');
+  for (let i = 0; i < 10000; i++) store.put({ imdb: null }, 'zzz:' + i);
+  await committed(tx);
+  db.close();
+  await repository.save(titleFrom(film, { imdb: '8.0', kp: null, expires: 1000 }));
+  const check = await openVersionOne(factory);
+  const total = await new Promise<number>(resolve => { const r = check.transaction('ratings').objectStore('ratings').count(); r.onsuccess = () => resolve(r.result); });
+  assert.equal(total, 10000);
+  check.close();
+});

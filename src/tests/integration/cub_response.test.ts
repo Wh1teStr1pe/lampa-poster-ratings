@@ -6,6 +6,7 @@ const cubRatingsOf = (domain: () => string, apiKey: () => string, language: () =
   cubRatings({ domain, apiKey, language, createRequest });
 import type { MediaKey } from '../../domain/value_objects/media_key';
 import { key } from '../support/builders';
+import { RatingsSourceError } from '../../application/ports/external/ratings_source';
 
 function lookup(payload: unknown) {
   const source = cubRatingsOf(() => 'cub.example', () => 'test', () => 'ru', () => ({
@@ -112,4 +113,44 @@ test('a finished CUB request is not cleaned up by a late deadline', async () => 
     () => ({ native(_url, success) { success({ id: 42 }); }, clear() { cleared.push('clear'); } }));
   await withShortTimers(async wait => { await source.fetch(film); await wait(60); });
   assert.deepEqual(cleared, []);
+});
+
+test('the request is made with a null body and JSON data type', async () => {
+  let seen: unknown[] = [];
+  const source = cubRatings({ domain: () => 'cub.example', apiKey: () => 'k', language: () => 'ru', createRequest: () => ({
+    native(...args: unknown[]) { seen = args; (args[1] as (raw: unknown) => void)({ id: 42 }); },
+  } as never) });
+  await source.fetch(film);
+  assert.deepEqual([seen[3], seen[4]], [null, { dataType: 'json' }]);
+});
+
+test('a throwing request keeps the host error as the cause', async () => {
+  const cause = new Error('bridge');
+  const source = cubRatings({ domain: () => 'cub.example', apiKey: () => 'k', language: () => 'ru', createRequest: () => ({ native() { throw cause; } }) });
+  await assert.rejects(source.fetch(film), (error: unknown) => error instanceof RatingsSourceError && error.reason === cause);
+});
+
+test('a failed request does not run host cleanup at the deadline afterwards', async () => {
+  const real = globalThis.setTimeout;
+  const cleared: string[] = [];
+  globalThis.setTimeout = ((handler: () => void, ms?: number) => real(handler, ms === 6000 ? 30 : ms)) as typeof setTimeout;
+  try {
+    const source = cubRatings({ domain: () => 'cub.example', apiKey: () => 'k', language: () => 'ru', createRequest: () => ({
+      native(_url: string, _ok: unknown, failure: () => void) { failure(); }, clear() { cleared.push('clear'); },
+    }) as never });
+    await assert.rejects(source.fetch(film), { kind: 'transport' });
+    await new Promise(resolve => real(resolve, 120));
+  } finally { globalThis.setTimeout = real; }
+  assert.deepEqual(cleared, []);
+});
+
+test('the CUB deadline is 6 seconds', async () => {
+  const delays: (number | undefined)[] = [];
+  const real = globalThis.setTimeout;
+  globalThis.setTimeout = ((handler: () => void, ms?: number) => { delays.push(ms); return real(handler, 0); }) as typeof setTimeout;
+  try {
+    const source = cubRatings({ domain: () => 'cub.example', apiKey: () => 'k', language: () => 'ru', createRequest: () => ({ native() {} }) });
+    await source.fetch(film).catch(() => {});
+  } finally { globalThis.setTimeout = real; }
+  assert.deepEqual(delays, [6000]);
 });

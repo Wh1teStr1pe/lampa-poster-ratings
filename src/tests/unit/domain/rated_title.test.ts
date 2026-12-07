@@ -127,3 +127,21 @@ test('a card seed covers the sources of the policy it was seeded under', () => {
   title.observeCard(scores(8.1, 7.0), 100, policyFor(['imdb']));
   assert.deepEqual(title.snapshot().coverage, ['imdb']);
 });
+
+test('a later card does not widen the coverage of a stored title', () => {
+  const title = titleFrom(key, { imdb: '8.1', kp: null, expires: 5000, sources: ['imdb'], lastCard: { imdb: '8.1', kp: null } });
+  title.observeCard(scores(8.2), 100, policy);
+  assert.deepEqual(title.snapshot().coverage, ['imdb']);
+});
+
+test('a card after a complete lookup that lacked a score does not make the title partial', () => {
+  const title = titleFrom(key, { imdb: '8.1', kp: null, expires: 5000, lastCard: { imdb: '8.1', kp: null } });
+  title.observeCard(scores(8.2), 100, policy);
+  assert.equal(title.snapshot().partialCard, false);
+  assert.equal(title.lookupVerdict(200, policy), 'fresh');
+});
+
+test('a title whose complete lookup lacked a selected score still satisfies its card', () => {
+  const title = titleFrom(key, { imdb: '8.1', kp: null, expires: 5000, lastCard: { imdb: '8.1', kp: null } });
+  assert.equal(title.satisfies(scores(8.1), both, 100, policy), true);
+});
