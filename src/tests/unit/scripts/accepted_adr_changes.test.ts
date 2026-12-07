@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { forbiddenAdrChange } from '../../../../scripts/checks/adr/accepted_adr_changes';
+import { acceptedAdrProblems, adrStatusProblem, forbiddenAdrChange } from '../../../../scripts/checks/adr/accepted_adr_changes';
 
 const accepted = '# 0009. Share work\n\nStatus: Accepted\nDate: 2026-11-27\n\n## Decision\n\nShare work by media key.\n';
 const adrs = new Set(['0018-later.md', '0019-other.md']);
@@ -30,4 +30,48 @@ test('a proposed or new ADR may change freely', () => {
   const proposed = accepted.replace('Status: Accepted', 'Status: Proposed');
   assert.equal(change(proposed.replace('by media key', 'by title'), proposed), null);
   assert.equal(forbiddenAdrChange(null, accepted, exists), null);
+});
+
+test('an ADR has exactly one status line in the documented form', () => {
+  for (const status of ['Proposed', 'Accepted', 'Accepted, amended by [0018](0018-later.md)', 'Superseded by [0019](0019-other.md)']) {
+    assert.equal(adrStatusProblem(accepted.replace('Status: Accepted', 'Status: ' + status)), null, status);
+  }
+  for (const text of [
+    accepted.replace('Status: Accepted', '**Status:** Accepted'), accepted.replace('Status: Accepted', 'Status: accepted'),
+    accepted.replace('Status: Accepted', 'Status: Draft'), accepted.replace('Status: Accepted\n', ''),
+    accepted + 'Status: Accepted\n', accepted.replace('Status: Accepted', 'Status: Superseded by 0019'),
+  ]) assert.match(adrStatusProblem(text) ?? '', /status/i, text);
+});
+
+test('an ADR whose status is written differently is still settled', () => {
+  for (const status of ['status: accepted', '**Status:** Accepted', 'Status: superseded by 0019']) {
+    const before = accepted.replace('Status: Accepted', status);
+    assert.match(change(before.replace('by media key', 'by title'), before) ?? '', /line 8/, status);
+  }
+});
+
+// A change set over a map of paths to their text before and after the change.
+function changeSet(before: Record<string, string>, after: Record<string, string>, changes: { status: string; path: string; previous?: string }[]) {
+  return {
+    changes: () => changes,
+    before: (path: string) => before[path] ?? null,
+    after: (path: string) => after[path] ?? null,
+    filesIn: () => Object.keys(after),
+  };
+}
+
+test('a new or changed ADR needs a valid status, the README and a proposed body do not', () => {
+  const proposed = accepted.replace('Status: Accepted', 'Status: Proposed');
+  const added = changeSet({}, { 'docs/adr/0031-x.md': accepted.replace('Status: Accepted', 'Status: accepted'), 'docs/adr/README.md': '# ADRs\n' },
+    [{ status: 'A', path: 'docs/adr/0031-x.md' }, { status: 'M', path: 'docs/adr/README.md' }]);
+  assert.deepEqual(acceptedAdrProblems(added).map(problem => problem.split(':')[0]), ['docs/adr/0031-x.md']);
+  const edited = changeSet({ 'docs/adr/0031-x.md': proposed }, { 'docs/adr/0031-x.md': proposed.replace('by media key', 'by title') },
+    [{ status: 'M', path: 'docs/adr/0031-x.md' }]);
+  assert.deepEqual(acceptedAdrProblems(edited), []);
+});
+
+test('a renamed accepted ADR is reported under its committed name', () => {
+  const renamed = changeSet({ 'docs/adr/0001-x.md': accepted }, { 'docs/adr/0001-y.md': accepted },
+    [{ status: 'R', path: 'docs/adr/0001-y.md', previous: 'docs/adr/0001-x.md' }]);
+  assert.deepEqual(acceptedAdrProblems(renamed), ['docs/adr/0001-x.md: an accepted ADR cannot be removed or renamed; supersede it with a new ADR']);
 });

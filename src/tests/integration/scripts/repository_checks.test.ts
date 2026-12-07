@@ -34,7 +34,7 @@ test('a staged change to the body of an accepted ADR is rejected, a status chang
     git(repo, 'add', '.');
     git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'docs: add');
     writeFileSync(adr, '# 0001. X\n\nStatus: Accepted, amended by [0002](0002-y.md)\n\nDecide x.\n');
-    writeFileSync(join(repo, 'docs/adr/0002-y.md'), '# 0002. Y\n');
+    writeFileSync(join(repo, 'docs/adr/0002-y.md'), '# 0002. Y\n\nStatus: Proposed\n');
     git(repo, 'add', '.');
     assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 0);
     writeFileSync(adr, '# 0001. X\n\nStatus: Accepted\n\nDecide y.\n');
@@ -42,6 +42,10 @@ test('a staged change to the body of an accepted ADR is rejected, a status chang
     const rejected = run('adr/check_accepted_adrs.ts', [], repo);
     assert.equal(rejected.status, 1);
     assert.match(rejected.output, /docs\/adr\/0001-x.md.*line 5/s);
+    git(repo, 'reset', '-q', '--hard');
+    writeFileSync(join(repo, 'docs/adr/0003-z.md'), '# 0003. Z\n\n**Status:** Accepted\n');
+    git(repo, 'add', '.');
+    assert.match(run('adr/check_accepted_adrs.ts', [], repo).output, /0003-z\.md: the status reads/);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
 
@@ -118,7 +122,7 @@ test('removing, renaming or rewriting an accepted ADR in two steps is rejected',
     git(repo, 'reset', '-q', '--hard');
     stage({ [adr]: '# 0001. X\n\nStatus: Draft\n\nDecide x.\n' });
     assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 1);
-    stage({ 'docs/adr/0002-y.md': '# 0002. Y\n', [adr]: '# 0001. X\n\nStatus: Superseded by [0002](0002-y.md)\n\nDecide x.\n' });
+    stage({ 'docs/adr/0002-y.md': '# 0002. Y\n\nStatus: Proposed\n', [adr]: '# 0001. X\n\nStatus: Superseded by [0002](0002-y.md)\n\nDecide x.\n' });
     assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 0);
     commit();
     stage({ [adr]: '# 0001. X\n\nStatus: Superseded by [0002](0002-y.md)\n\nDecide y.\n' });

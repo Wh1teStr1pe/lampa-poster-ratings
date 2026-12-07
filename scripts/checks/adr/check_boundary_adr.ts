@@ -1,6 +1,6 @@
 import { report } from '../report';
-import { stagedPaths } from '../repository_files';
+import { stagedChangeSet } from '../repository_files';
 import { boundaryChangeWithoutAdr } from './boundary_change_adr';
 
-const problem = boundaryChangeWithoutAdr(stagedPaths());
+const problem = boundaryChangeWithoutAdr(stagedChangeSet().changes('.'));
 report('Boundary ADR', problem ? [problem] : []);
