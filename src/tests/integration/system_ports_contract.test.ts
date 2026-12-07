@@ -23,9 +23,9 @@ for (const [name, create] of Object.entries(schedulers)) {
     scheduler.after(10, () => runs.push('kept'));
     const cancel = scheduler.after(10, () => runs.push('cancelled'));
     cancel();
-    await elapse(9);
-    if (name === 'test fake') assert.deepEqual(runs, []);
     await elapse(1);
+    assert.deepEqual(runs, []);
+    await elapse(9);
     await elapse(10);
     assert.deepEqual(runs, ['kept']);
   });

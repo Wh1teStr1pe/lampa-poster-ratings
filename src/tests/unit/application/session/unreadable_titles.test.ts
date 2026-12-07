@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createUnreadableTitles } from '../../../../application/session/unreadable_titles';
+import { createUnreadableTitles, unreadableCapacity } from '../../../../application/session/unreadable_titles';
 import { titleId } from '../../../support/builders';
 
 test('a title is marked once until it is read again', () => {
@@ -18,4 +18,10 @@ test('marks are bounded and the oldest is forgotten first', () => {
   assert.deepEqual(['1', '2', '3'].map(id => marks.has(titleId(id))), [false, true, true]);
   marks.clear();
   assert.equal(marks.has(titleId('3')), false);
+});
+
+test('by default a thousand marks are kept and the next one forgets the oldest', () => {
+  const marks = createUnreadableTitles();
+  for (let id = 1; id <= 1 + unreadableCapacity; id++) marks.mark(titleId(String(id)));
+  assert.deepEqual([unreadableCapacity, marks.has(titleId('1')), marks.has(titleId('2'))], [1000, false, true]);
 });

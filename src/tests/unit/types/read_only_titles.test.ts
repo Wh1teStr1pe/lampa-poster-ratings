@@ -14,6 +14,7 @@ export function readerCannotChangeTitles(titles: TitleLookup) {
   return title?.ratings;
 }
 
-test('a title view exposes no transitions at run time either when the store hands out a view', () => {
+// The check happens when tsc compiles this file; at run time the test only proves the file loads.
+test('the type checker keeps a reader of titles away from their transitions', () => {
   assert.equal(typeof readerCannotChangeTitles, 'function');
 });

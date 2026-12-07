@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTitleMemory } from '../../../../application/session/title_memory';
+import { createTitleMemory, memoryCapacity } from '../../../../application/session/title_memory';
 import { RatedTitle } from '../../../../domain/entities/rated_title';
 import { key, titleId } from '../../../support/builders';
 
@@ -38,4 +38,10 @@ test('a held title stays held across a cache reset', () => {
   memory.put(titleId('1'), RatedTitle.unseen(key('movie', '1')));
   memory.put(titleId('2'), RatedTitle.unseen(key('movie', '2')));
   assert.ok(memory.get(titleId('1')));
+});
+
+test('by default memory keeps a thousand titles and the next one evicts the oldest', () => {
+  const memory = createTitleMemory();
+  for (let id = 1; id <= 1 + memoryCapacity; id++) memory.put(titleId(String(id)), title(String(id)));
+  assert.deepEqual([memoryCapacity, memory.get(titleId('1')), memory.get(titleId('2')) !== undefined], [1000, undefined, true]);
 });

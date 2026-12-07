@@ -31,6 +31,9 @@ const implementations: Record<string, { working(): RatedTitleRepository; failing
 const film: MediaKey = key('movie', '42');
 const series: MediaKey = key('tv', '42');
 const full: FlatEntry = { imdb: '8.1', kp: null, expires: 1000, retryAfter: 2000, partialCard: true, lastCard: { imdb: '8.1', kp: null } };
+const narrow: FlatEntry = { imdb: '8.1', kp: null, expires: 1000, sources: ['imdb'] };
+const unavailable = (error: unknown) =>
+  error instanceof RatingsStorageError && error.kind === 'unavailable' && error.code() === 'ratings_storage.unavailable';
 
 for (const [name, { working: create, failing }] of Object.entries(implementations)) {
   test(name + ' stores titles by media key, overwrites them and clears them', async () => {
@@ -48,6 +51,13 @@ for (const [name, { working: create, failing }] of Object.entries(implementation
     assert.deepEqual(await repository.find(film), { status: 'absent' });
   });
 
+  test(name + ' keeps the sources a stored title is complete for', async () => {
+    const repository = create();
+    await repository.save(titleFrom(film, narrow));
+    const found = await repository.find(film);
+    assert.deepEqual(found.status === 'found' && found.title.snapshot().coverage, ['imdb']);
+  });
+
   test(name + ' stores the title as it was when save was called', async () => {
     const repository = create();
     const title = titleFrom(film, { imdb: '8.1', kp: null, expires: 1000 });
@@ -61,7 +71,7 @@ for (const [name, { working: create, failing }] of Object.entries(implementation
   test(name + ' reports a failed read as unavailable and rejects failed writes and resets', async () => {
     const repository = failing();
     assert.deepEqual(await repository.find(film), { status: 'unavailable' });
-    await assert.rejects(repository.save(titleFrom(film, full)), RatingsStorageError);
-    await assert.rejects(repository.clear(), RatingsStorageError);
+    await assert.rejects(repository.save(titleFrom(film, full)), unavailable);
+    await assert.rejects(repository.clear(), unavailable);
   });
 }

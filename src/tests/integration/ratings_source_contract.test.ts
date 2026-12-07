@@ -30,7 +30,8 @@ for (const [name, create] of Object.entries(implementations)) {
   test(name + ' returns scores, reports omitted scores as unknown and fails with a typed error', async () => {
     assert.deepEqual(await create('scores').fetch(film), { imdb: '8.1', kp: '7.0' });
     assert.deepEqual(await create('omitted').fetch(film), { imdb: null, kp: null });
-    await assert.rejects(create('failure').fetch(film), RatingsSourceError);
-    assert.ok(create('scores').provides.length > 0);
+    await assert.rejects(create('failure').fetch(film), (error: unknown) =>
+      error instanceof RatingsSourceError && error.kind === 'transport' && error.code() === 'ratings_source.transport');
+    assert.deepEqual(create('scores').provides, ['imdb', 'kp']);
   });
 }
