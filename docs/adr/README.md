@@ -35,3 +35,4 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0029 · Make the repository checks hold for deletions, renames and their own changes](0029-checks-that-cannot-be-skipped.md) | D23, D26, D27 | Accepted; amended by 0031 |
 | [0030 · Record the exceptions the reviews kept](0030-recorded-exceptions.md) | D5b, D12, D25 | Accepted |
 | [0031 · Check each pushed commit and guard the hook configuration](0031-pushed-commits-and-hook-configuration.md) | D23, D26, D27 | Accepted |
+| [0032 · Check the DDD roles through the type checker](0032-roles-checked-through-the-type-checker.md) | D5b, D12, D23, D25 | Accepted |

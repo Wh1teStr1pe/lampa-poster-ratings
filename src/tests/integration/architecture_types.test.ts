@@ -1,0 +1,220 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import ts from 'typescript';
+import { maxPortMembers } from '../support/architecture_thresholds';
+import { descendants } from '../support/source_files';
+import { fixtureProgram, productionProgram, type TypedProgram } from '../support/typed_program';
+
+// Rules that need the type checker: they follow inferred types, inherited members and contextual
+// types, which the syntax alone cannot see. Each rule runs on the production sources and on a
+// planted violation, so a rule that stops finding anything fails.
+
+const at = (p: TypedProgram, node: ts.Node) =>
+  p.path(node.getSourceFile()) + ':' + (node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).line + 1);
+const symbolOf = (type: ts.Type) => type.aliasSymbol ?? type.getSymbol();
+const declaredUnder = (p: TypedProgram, symbol: ts.Symbol | undefined, prefix: string) =>
+  symbol?.declarations?.some(declaration => p.path(declaration.getSourceFile()).startsWith(prefix)) ?? false;
+
+// Whether a type, or a type it returns, wraps, combines or holds in a property, matches `target`.
+function reaches(p: TypedProgram, start: ts.Type, target: (type: ts.Type) => boolean): boolean {
+  const seen = new Set<ts.Type>();
+  const visit = (type: ts.Type, depth: number): boolean => {
+    if (depth > 6 || seen.has(type)) return false;
+    seen.add(type);
+    if (target(type)) return true;
+    const next: ts.Type[] = [...(type.aliasTypeArguments ?? [])];
+    if (type.isUnionOrIntersection()) next.push(...type.types);
+    if ((type.flags & ts.TypeFlags.Object) && ((type as ts.ObjectType).objectFlags & ts.ObjectFlags.Reference)) next.push(...p.checker.getTypeArguments(type as ts.TypeReference));
+    for (const signature of type.getCallSignatures()) next.push(signature.getReturnType());
+    if (declaredUnder(p, symbolOf(type), 'src/')) {
+      for (const property of type.getProperties()) {
+        const declaration = property.valueDeclaration ?? property.declarations?.[0];
+        if (declaration) next.push(p.checker.getTypeOfSymbolAtLocation(property, declaration));
+      }
+    }
+    return next.some(child => visit(child, depth + 1));
+  };
+  return visit(start, 0);
+}
+
+const entity = (p: TypedProgram) => (type: ts.Type) => {
+  const symbol = symbolOf(type);
+  return !!symbol && /^RatedTitle(?:State|View)?$/.test(symbol.name) && declaredUnder(p, symbol, 'src/domain/entities/');
+};
+
+// A use case hands out response models: nothing it exports returns the entity, even through an inferred type.
+function entityResults(p: TypedProgram): string[] {
+  return p.files('src/application/use_cases/').flatMap(file => {
+    const module = p.checker.getSymbolAtLocation(file);
+    return (module ? p.checker.getExportsOfModule(module) : []).flatMap(symbol => {
+      const declaration = symbol.valueDeclaration;
+      if (!declaration) return [];
+      const type = p.checker.getTypeOfSymbolAtLocation(symbol, declaration);
+      return type.getCallSignatures().some(signature => reaches(p, signature.getReturnType(), entity(p))) ? [p.path(file) + ': ' + symbol.name] : [];
+    });
+  });
+}
+
+// An entity method changes its own instance: it neither returns nor builds an instance of its class.
+function entityCopies(p: TypedProgram): string[] {
+  return p.files('src/domain/entities/').flatMap(file => descendants(file).filter(ts.isClassDeclaration).flatMap(entityClass => {
+    const classSymbol = entityClass.name && p.checker.getSymbolAtLocation(entityClass.name);
+    if (!classSymbol) return [];
+    const isClass = (type: ts.Type) => type.getSymbol() === classSymbol;
+    return entityClass.members.filter(ts.isMethodDeclaration)
+      .filter(method => !(ts.getModifiers(method) ?? []).some(modifier => modifier.kind === ts.SyntaxKind.StaticKeyword))
+      .flatMap(method => {
+        const name = classSymbol.name + '.' + method.name.getText();
+        const signature = p.checker.getSignatureFromDeclaration(method);
+        const returns = signature && reaches(p, signature.getReturnType(), isClass) ? [name + ' returns ' + classSymbol.name] : [];
+        const creates = method.body ? descendants(method.body).filter(node =>
+          (ts.isNewExpression(node) && p.checker.getSymbolAtLocation(node.expression) === classSymbol) ||
+          (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && ts.isIdentifier(node.expression.expression) &&
+            p.checker.getSymbolAtLocation(node.expression.expression) === classSymbol))
+          .map(node => name + ' creates ' + classSymbol.name + ' at ' + at(p, node)) : [];
+        return [...returns, ...creates];
+      });
+  }));
+}
+
+const mutators = ['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse', 'fill', 'copyWithin', 'set', 'add', 'delete', 'clear'];
+
+// A value object holds no collection that can change: arrays, maps and sets are read-only.
+function mutableValueParts(p: TypedProgram): string[] {
+  const mutable = (type: ts.Type) => (type.isUnion() ? type.types : [type]).some(part => mutators.some(name => part.getProperty(name)));
+  return p.files('src/domain/value_objects/').flatMap(file => file.statements
+    .filter((statement): statement is ts.InterfaceDeclaration | ts.TypeAliasDeclaration => ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement))
+    .flatMap(declaration => {
+      const type = p.checker.getTypeAtLocation(declaration.name);
+      if (mutable(type)) return [declaration.name.text];
+      return [...type.getProperties()
+        .filter(property => mutable(p.checker.getTypeOfSymbolAtLocation(property, declaration)))
+        .map(property => declaration.name.text + '.' + property.name)];
+    }));
+}
+
+// A port has behaviour: an interface of application/ports with a method, a call signature or a function property.
+function ports(p: TypedProgram): Set<ts.Symbol> {
+  const behaves = (member: ts.TypeElement) => ts.isMethodSignature(member) || ts.isCallSignatureDeclaration(member) ||
+    (ts.isPropertySignature(member) && member.type !== undefined && ts.isFunctionTypeNode(member.type));
+  return new Set(p.files('src/application/ports/').flatMap(file => file.statements
+    .filter(ts.isInterfaceDeclaration)
+    .filter(declaration => declaration.members.some(behaves) || (declaration.heritageClauses?.length ?? 0) > 0)
+    .flatMap(declaration => p.checker.getSymbolAtLocation(declaration.name) ?? [])));
+}
+
+// A port stays narrow, counting what it inherits.
+function widePorts(p: TypedProgram): string[] {
+  return [...ports(p)].flatMap(port => {
+    const type = p.checker.getDeclaredTypeOfSymbol(port);
+    const width = type.getProperties().length + type.getCallSignatures().length;
+    return width > maxPortMembers ? [port.name + ' has ' + width + ' members'] : [];
+  });
+}
+
+// Ports are implemented by adapters and test fakes only, also when a literal is passed where a port is expected.
+const portImplementationPlaces = /^src\/(?:infrastructure\/|application\/ports\/|application\/composition\/|bootstrap\.ts$)/;
+
+function portLiterals(p: TypedProgram): string[] {
+  const portSymbols = ports(p);
+  const isPort = (type: ts.Type | undefined): boolean => !!type &&
+    (portSymbols.has(symbolOf(type) as ts.Symbol) || (type.aliasTypeArguments ?? []).some(isPort) || (type.isUnionOrIntersection() && type.types.some(isPort)));
+  return p.files('src/').filter(file => !portImplementationPlaces.test(p.path(file))).flatMap(file => descendants(file)
+    .filter(node => ts.isObjectLiteralExpression(node) || ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isClassExpression(node))
+    .filter(node => isPort(p.checker.getContextualType(node as ts.Expression)))
+    .map(node => at(p, node)));
+}
+
+// Only the IndexedDB adapter restores a title from stored state or reads its state to store it.
+const persistence = /^src\/(?:infrastructure\/repositories\/indexeddb\/|domain\/entities\/)/;
+
+function persistenceCalls(p: TypedProgram): string[] {
+  return p.files('src/').filter(file => !persistence.test(p.path(file))).flatMap(file => descendants(file)
+    .filter(ts.isCallExpression)
+    .filter(call => ts.isPropertyAccessExpression(call.expression) && ['restore', 'snapshot'].includes(call.expression.name.text) &&
+      declaredUnder(p, p.checker.getSymbolAtLocation(call.expression.name), 'src/domain/entities/'))
+    .map(call => at(p, call)));
+}
+
+const entitySource = [
+  'export interface RatedTitleState { readonly id: string; readonly retry: number | null }',
+  'export class RatedTitle {',
+  '  private constructor(private state: RatedTitleState) {}',
+  '  static unseen(id: string): RatedTitle { return new RatedTitle({ id, retry: null }); }',
+  '  static restore(state: RatedTitleState): RatedTitle { return new RatedTitle(state); }',
+  '  snapshot(): RatedTitleState { return this.state; }',
+  '  fail(): void { this.state = { ...this.state, retry: 1 }; }',
+  '}',
+].join('\n');
+
+test('use cases return response models, also through inferred types and returned functions', () => {
+  assert.deepEqual(entityResults(productionProgram()), []);
+  const planted = fixtureProgram({
+    'src/domain/entities/rated_title.ts': entitySource,
+    'src/application/use_cases/leaks.ts': [
+      "import { RatedTitle } from '../../domain/entities/rated_title';",
+      'export function createLoader() { return (id: string) => RatedTitle.unseen(id); }',
+      'export function createAsync() { return async (id: string) => ({ title: RatedTitle.unseen(id) }); }',
+      'export function createState() { return (id: string) => RatedTitle.unseen(id).snapshot(); }',
+      'export function createCount() { return (id: string) => id.length; }',
+    ].join('\n'),
+  });
+  assert.deepEqual(entityResults(planted).map(found => found.split(': ')[1]), ['createLoader', 'createAsync', 'createState']);
+});
+
+test('entity methods neither return nor build an instance of their class', () => {
+  assert.deepEqual(entityCopies(productionProgram()), []);
+  const planted = fixtureProgram({
+    'src/domain/entities/rated_title.ts': entitySource.replace('  fail(): void', '  withoutRetry() { return RatedTitle.restore({ ...this.snapshot(), retry: null }); }\n  copy() { return new RatedTitle(this.snapshot()); }\n  fail(): void'),
+  });
+  assert.deepEqual(entityCopies(planted).map(found => found.replace(/ at .*/, '')),
+    ['RatedTitle.withoutRetry returns RatedTitle', 'RatedTitle.withoutRetry creates RatedTitle', 'RatedTitle.copy returns RatedTitle', 'RatedTitle.copy creates RatedTitle']);
+});
+
+test('value objects hold no array, map or set that can change', () => {
+  assert.deepEqual(mutableValueParts(productionProgram()), []);
+  const planted = fixtureProgram({
+    'src/domain/value_objects/policy.ts': [
+      'export interface Policy {',
+      '  readonly tags: Array<string>; readonly byName: Map<string, number>; readonly seen: Set<string>;',
+      '  readonly fixed: readonly string[]; readonly lookup: ReadonlyMap<string, number>; readonly members: ReadonlySet<string>;',
+      '}',
+      'export type Names = string[];',
+    ].join('\n'),
+  });
+  assert.deepEqual(mutableValueParts(planted), ['Policy.tags', 'Policy.byName', 'Policy.seen', 'Names']);
+});
+
+test('a port stays narrow, counting the members it inherits', () => {
+  assert.deepEqual(widePorts(productionProgram()), []);
+  const methods = (prefix: string) => [1, 2, 3, 4, 5].map(index => prefix + index + '(): void;').join(' ');
+  const planted = fixtureProgram({
+    'src/application/ports/system/clock.ts': 'export interface A { ' + methods('a') + ' }\nexport interface B { ' + methods('b') + ' }\nexport interface WideClock extends A, B {}\n',
+  });
+  assert.deepEqual(widePorts(planted), ['WideClock has 10 members']);
+});
+
+test('a literal passed or returned where a port is expected is an implementation outside the adapters', () => {
+  assert.deepEqual(portLiterals(productionProgram()), []);
+  const planted = fixtureProgram({
+    'src/application/ports/system/diagnostics.ts': 'export interface Diagnostics { report(code: string): void }\nexport interface DiagnosticEvent { readonly code: string }\n',
+    'src/application/use_cases/deliver.ts': [
+      "import type { DiagnosticEvent, Diagnostics } from '../ports/system/diagnostics';",
+      'function deliver(diagnostics: Diagnostics, event: DiagnosticEvent) { diagnostics.report(event.code); }',
+      "export function run() { deliver({ report() {} }, { code: 'x' }); }",
+      "export function narrow(): Pick<Diagnostics, 'report'> { return { report: () => {} }; }",
+    ].join('\n'),
+    'src/infrastructure/system/console_diagnostics.ts': "import type { Diagnostics } from '../../application/ports/system/diagnostics';\nexport const consoleDiagnostics: Diagnostics = { report() {} };\n",
+  });
+  assert.deepEqual(portLiterals(planted), ['src/application/use_cases/deliver.ts:3', 'src/application/use_cases/deliver.ts:4']);
+});
+
+test('only the IndexedDB adapter restores a title or reads its state', () => {
+  assert.deepEqual(persistenceCalls(productionProgram()), []);
+  const planted = fixtureProgram({
+    'src/domain/entities/rated_title.ts': entitySource,
+    'src/application/use_cases/observe.ts': "import { RatedTitle } from '../../domain/entities/rated_title';\nexport function copy(title: RatedTitle) {\n  return RatedTitle.restore(title.snapshot()).snapshot().id;\n}\n",
+    'src/infrastructure/repositories/indexeddb/repository.ts': "import { RatedTitle } from '../../../domain/entities/rated_title';\nexport const decode = (title: RatedTitle) => RatedTitle.restore(title.snapshot());\n",
+  });
+  assert.deepEqual(persistenceCalls(planted), ['src/application/use_cases/observe.ts:3', 'src/application/use_cases/observe.ts:3', 'src/application/use_cases/observe.ts:3']);
+});
