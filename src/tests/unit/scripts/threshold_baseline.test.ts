@@ -15,3 +15,15 @@ test('a threshold may go down or stay, never up or away', () => {
   assert.deepEqual(raisedThresholds(committed, 'export const maxProductionLines = 150;\n'), ['maxFanOut: removed']);
   assert.deepEqual(raisedThresholds(null, committed), []);
 });
+
+test('thresholds are read from declarations, not from comments or a missing semicolon', () => {
+  const disguised = '/*\nexport const maxFanOut = 14;\n*/\nexport const maxFanOut = 140\nexport const maxProductionLines = 150;\n';
+  assert.deepEqual(raisedThresholds(committed, disguised), ['maxFanOut: 14 -> 140']);
+  assert.deepEqual(thresholdsIn('// export const maxFanOut = 1;\nexport const maxFanOut = 0x10;'), new Map([['maxFanOut', 16]]));
+});
+
+test('a threshold that is no longer a number literal counts as removed', () => {
+  for (const staged of ['export const maxFanOut = 14 + 1;', 'export let maxFanOut = 14;', 'export const maxFanOut: number = Infinity;', 'const maxFanOut = 14;']) {
+    assert.deepEqual(raisedThresholds('export const maxFanOut = 14;', staged), ['maxFanOut: removed'], staged);
+  }
+});
