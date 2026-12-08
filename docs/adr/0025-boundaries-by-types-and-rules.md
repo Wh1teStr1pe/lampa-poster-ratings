@@ -1,6 +1,6 @@
 # 0025. Enforce boundaries by types and executable rules
 
-Status: Accepted
+Status: Accepted, amended by [0033](0033-corrected-adr-records.md)
 Date: 2026-12-04
 
 ## Context

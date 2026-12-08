@@ -1,6 +1,6 @@
 # 0033. Correct the records of earlier ADRs
 
-Status: Accepted
+Status: Accepted, amended by [0038](0038-amendments-shown-in-status.md)
 Date: 2026-12-07
 
 ## Context

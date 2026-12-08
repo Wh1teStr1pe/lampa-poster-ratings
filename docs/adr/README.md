@@ -28,16 +28,17 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0022 · Group ports and adapters by kind and keep the core pure](0022-ports-by-kind.md) | D6, D7, D14 | Accepted |
 | [0023 · Report every recovered failure and widen the executable checks](0023-failure-reporting-and-check-scope.md) | D14, D15, D23, D25 | Accepted |
 | [0024 · Record which sources a stored title's freshness covers](0024-source-coverage-in-stored-titles.md) | D11, D24 | Accepted |
-| [0025 · Enforce boundaries by types and executable rules](0025-boundaries-by-types-and-rules.md) | D5, D6, D7, D23, D25 | Accepted |
+| [0025 · Enforce boundaries by types and executable rules](0025-boundaries-by-types-and-rules.md) | D5, D6, D7, D23, D25 | Accepted; amended by 0033 |
 | [0026 · Pin Bun and run the checks in staged Git hooks](0026-pinned-bun-and-staged-hooks.md) | D23, D26 | Accepted; amended by 0029 |
 | [0027 · Check repository rules with small tested scripts and standard tools](0027-repository-checks.md) | D23, D26, D27, D28 | Accepted; amended by 0029 and 0035 |
-| [0028 · Check the DDD roles, thresholds and boundary records on every commit](0028-architecture-rules-in-hooks.md) | D5b, D12, D23, D25, D26 | Accepted; amended by 0029, 0031 and 0036 |
+| [0028 · Check the DDD roles, thresholds and boundary records on every commit](0028-architecture-rules-in-hooks.md) | D5b, D12, D23, D25, D26 | Accepted; amended by 0029, 0031, 0032, 0033 and 0036 |
 | [0029 · Make the repository checks hold for deletions, renames and their own changes](0029-checks-that-cannot-be-skipped.md) | D23, D26, D27 | Accepted; amended by 0031 and 0036 |
 | [0030 · Record the exceptions the reviews kept](0030-recorded-exceptions.md) | D5b, D12, D25 | Accepted; amended by 0033 |
 | [0031 · Check each pushed commit and guard the hook configuration](0031-pushed-commits-and-hook-configuration.md) | D23, D26, D27 | Accepted; amended by 0034 |
 | [0032 · Check the DDD roles through the type checker](0032-roles-checked-through-the-type-checker.md) | D5b, D12, D23, D25 | Accepted |
-| [0033 · Correct the records of earlier ADRs](0033-corrected-adr-records.md) | D27 | Accepted |
+| [0033 · Correct the records of earlier ADRs](0033-corrected-adr-records.md) | D27 | Accepted; amended by 0038 |
 | [0034 · Decide which pushed commits are checked by ancestry](0034-pushed-commits-by-ancestry.md) | D23, D26, D27 | Accepted |
 | [0035 · Allow repository check rules only paths, URLs and the TypeScript parser](0035-pure-check-rules-by-allowlist.md) | D23, D27 | Accepted |
 | [0036 · Tie ADR status links and boundary ADRs to what they record](0036-adr-links-tied-to-their-records.md) | D23, D27 | Accepted |
 | [0037 · Let domain services read entities, and check the roles a review got past](0037-domain-services-read-entities.md) | D5b, D12, D23, D25 | Accepted |
+| [0038 · Show the amendments of ADRs 0032 and 0033 in the status lines](0038-amendments-shown-in-status.md) | D27 | Accepted |
