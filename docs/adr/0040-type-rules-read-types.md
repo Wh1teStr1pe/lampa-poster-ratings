@@ -1,6 +1,6 @@
 # 0040. Read types, not names, in the type-checker rules
 
-Status: Accepted
+Status: Accepted, amended by [0042](0042-type-rules-without-false-hits.md)
 Date: 2026-12-08
 
 ## Context

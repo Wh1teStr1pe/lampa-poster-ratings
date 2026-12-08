@@ -43,5 +43,6 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0037 · Let domain services read entities, and check the roles a review got past](0037-domain-services-read-entities.md) | D5b, D12, D23, D25 | Accepted; amended by 0040 |
 | [0038 · Show the amendments of ADRs 0032 and 0033 in the status lines](0038-amendments-shown-in-status.md) | D27 | Accepted |
 | [0039 · Explain a status link by an ADR that names both ends, and a boundary by new text](0039-adr-links-named-in-the-record.md) | D23, D27 | Accepted; amended by 0041 |
-| [0040 · Read types, not names, in the type-checker rules](0040-type-rules-read-types.md) | D5b, D12, D23, D25 | Accepted |
+| [0040 · Read types, not names, in the type-checker rules](0040-type-rules-read-types.md) | D5b, D12, D23, D25 | Accepted; amended by 0042 |
 | [0041 · Read only the lines a commit writes when an ADR explains a link or a boundary](0041-adr-rules-read-written-lines.md) | D23, D27 | Accepted |
+| [0042 · Keep the type-checker rules free of false hits and copied factories](0042-type-rules-without-false-hits.md) | D5b, D12, D23, D25 | Accepted |
