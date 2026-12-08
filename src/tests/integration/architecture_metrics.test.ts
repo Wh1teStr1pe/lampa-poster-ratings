@@ -165,7 +165,7 @@ function portNames(sources: readonly SourceFile[]): Set<string> {
     .filter(ts.isInterfaceDeclaration).filter(node => node.members.some(behaves)).map(node => node.name.text)));
 }
 
-// Ports are implemented by adapters and test fakes only; the composition merely passes them on.
+// Ports are implemented by adapters, ports, the composition, bootstrap and tests.
 const portImplementationPlaces = /^src\/(?:infrastructure\/|application\/ports\/|application\/composition\/|bootstrap\.ts$)/;
 
 function portImplementations(sources: readonly SourceFile[]): string[] {
@@ -183,7 +183,7 @@ function portImplementations(sources: readonly SourceFile[]): string[] {
     }));
 }
 
-test('ports are implemented only in infrastructure and tests', () => {
+test('ports are implemented only by adapters, ports, the composition, bootstrap and tests', () => {
   assert.ok(portNames(productionSources).has('RatingsSource') && portNames(productionSources).has('Scheduler'));
   assert.deepEqual(portImplementations(productionSources), []);
   const planted = plantedSources({
