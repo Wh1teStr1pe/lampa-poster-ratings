@@ -22,7 +22,7 @@ For full host acceptance, install the exact bundle on Lampa, visit at least two 
 
 ## Surviving mutants
 
-A mutation run changes one rule at a time and runs the whole suite. A mutant that survives is either a gap, which gets a test, or equivalent: no caller can tell it from the original. These survivors are equivalent or not observable, and stay without a test:
+A mutation run changes one rule at a time and runs the whole suite. A mutant that survives is either a gap, which gets a test, or equivalent: no caller can tell it from the original. These survivors are equivalent or not observable, and stay without a test. Rewrites that change only syntax are left out: an added `void 0`, a type assertion, a temporary variable, or `continue` for a `break` whose loop ends on the next pass anyway.
 
 | Mutant | Why no test tells it apart |
 |---|---|
@@ -32,10 +32,10 @@ A mutation run changes one rule at a time and runs the whole suite. A mutant tha
 | A settled title is shown with the card's scores instead of none | Observing the card has already put its scores into the title |
 | The persistence order never forgets a finished write | Only memory grows; the order of writes stays the same |
 | The contract lists IMDb after Kinopoisk | Key order is not part of the contract; presentation has its own display order |
-| The facade's tracking for `keeps` drops `redraw` and `dispose` | `keeps` reads only `pending` |
+| The facade passes `keeps` a copy of the tracking that holds only `pending` | `keeps` takes a `PendingTracking`, which has nothing else |
 | The facade passes the use case's ratings without mapping them | The domain and the contract name the same sources; a new domain source fails to compile until the mapper describes it |
 | Eviction reads one key more, or goes on when nothing is in excess | The extra read deletes nothing |
-| The poster badge goes first in its view instead of last | The badge is positioned absolutely above the native content |
+| The poster badge goes first in its view instead of last | The badge is positioned absolutely above the native content, which a computed-style test pins |
 | A detail score is found at any depth of its row | The plugin only adds scores as direct children of the row |
 | The link check drops its test for a bare `#` and the backticks of headings | The empty-anchor check and the punctuation filter cover both |
 | A changed file reported as a copy is read as a rename | git reports copies only with `-C`, which the checks never pass |

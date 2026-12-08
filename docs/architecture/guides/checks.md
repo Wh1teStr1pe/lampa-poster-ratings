@@ -1,6 +1,6 @@
 # Architecture checks
 
-Why: ADRs [0019](../../adr/0019-architecture-checks.md), [0023](../../adr/0023-failure-reporting-and-check-scope.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md), [0028](../../adr/0028-architecture-rules-in-hooks.md), [0029](../../adr/0029-checks-that-cannot-be-skipped.md), [0030](../../adr/0030-recorded-exceptions.md), [0032](../../adr/0032-roles-checked-through-the-type-checker.md).
+Why: ADRs [0019](../../adr/0019-architecture-checks.md), [0023](../../adr/0023-failure-reporting-and-check-scope.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md), [0028](../../adr/0028-architecture-rules-in-hooks.md), [0029](../../adr/0029-checks-that-cannot-be-skipped.md), [0030](../../adr/0030-recorded-exceptions.md), [0031](../../adr/0031-pushed-commits-and-hook-configuration.md), [0032](../../adr/0032-roles-checked-through-the-type-checker.md), [0033](../../adr/0033-corrected-adr-records.md), [0037](../../adr/0037-domain-services-read-entities.md).
 
 Install Node.js (a version supported by the pinned dependency-cruiser), Bun and prek. From the repository root run:
 

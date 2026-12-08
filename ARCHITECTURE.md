@@ -53,7 +53,7 @@ src/
   tests/{unit,integration,support}/       executable specifications and shared fakes
 ```
 
-Presentation sees only `application/contracts`. Use cases depend on the domain and on ports, never on a technology, and return response models, never entities. Each adapter implements one port and cannot import another adapter. Only bootstrap knows every concrete class, and `composePosterRatings` is the only place that wires the application. The [layer guide](docs/architecture/guides/layers.md) lists every allowed edge, and dependency-cruiser rejects any other.
+Presentation sees only `application/contracts`. Use cases depend on the domain and on ports, never on a technology, and return response models, never entities. Each adapter implements one port and cannot import an adapter of another folder; the system adapters share `infrastructure/system/`. Only bootstrap knows every concrete class, and `composePosterRatings` is the only place that wires the application. The [layer guide](docs/architecture/guides/layers.md) lists every allowed edge, and dependency-cruiser rejects any other.
 
 ## Invariants
 

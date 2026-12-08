@@ -1,6 +1,6 @@
 # Layers and placement
 
-Why: ADRs [0002](../../adr/0002-package-and-layers.md), [0005](../../adr/0005-ports-and-adapters.md), [0016](../../adr/0016-typed-errors-and-diagnostics.md), [0017](../../adr/0017-constants-and-policies.md), [0015](../../adr/0015-application-structure.md), [0020](../../adr/0020-strict-ddd-roles.md), [0021](../../adr/0021-composition-and-narrow-roles.md), [0022](../../adr/0022-ports-by-kind.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md), [0032](../../adr/0032-roles-checked-through-the-type-checker.md).
+Why: ADRs [0002](../../adr/0002-package-and-layers.md), [0005](../../adr/0005-ports-and-adapters.md), [0016](../../adr/0016-typed-errors-and-diagnostics.md), [0017](../../adr/0017-constants-and-policies.md), [0015](../../adr/0015-application-structure.md), [0020](../../adr/0020-strict-ddd-roles.md), [0021](../../adr/0021-composition-and-narrow-roles.md), [0022](../../adr/0022-ports-by-kind.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md), [0032](../../adr/0032-roles-checked-through-the-type-checker.md), [0033](../../adr/0033-corrected-adr-records.md), [0037](../../adr/0037-domain-services-read-entities.md).
 
 The source entry is `src/bootstrap.ts`. Bun bundles it into the standalone browser script at the repository root. dependency-cruiser enforces the table below; the [executable rules](../../../.dependency-cruiser.cjs) are the source of truth.
 
