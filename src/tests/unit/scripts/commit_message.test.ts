@@ -27,15 +27,26 @@ test('the message starts with its subject, because git keeps comments of a -m me
 });
 
 test('only the subjects git writes itself pass unchecked', () => {
-  for (const subject of [
-    "Merge branch 'main' into feature", "Merge branch 'fix/x' of https://example.com/repo into main", "Merge branches 'a' and 'b'",
-    "Merge remote-tracking branch 'origin/main'", "Merge tag 'v1.0'", 'Merge pull request #3 from a/b',
-    'Revert "feat: add x"', 'Reapply "fix: keep scores"', 'fixup! fix: keep scores', 'squash! docs: explain',
-  ]) ok(subject + '\n');
+  const merges = ["Merge branch 'main' into feature", "Merge branch 'fix/x' of https://example.com/repo into main", "Merge branches 'a' and 'b'",
+    "Merge remote-tracking branch 'origin/main'", "Merge tag 'v1.0'", 'Merge pull request #3 from a/b'];
+  for (const subject of merges) assert.deepEqual(commitMessageProblems(subject + '\n', true), [], subject);
+  for (const subject of ['Revert "feat: add x"', 'Reapply "fix: keep scores"']) ok(subject + '\n\nThis reverts commit 1a2b3c4d.\n');
+  for (const subject of ['fixup! fix: keep scores', 'squash! docs: explain']) ok(subject + '\n');
   for (const subject of [
     'Revert whatever I like', 'Merge everything', 'fixup! anything', 'Reapply it all',
     'Merge branch main into feat: x', "Merge branch 'main' into feat: x", 'Merge pull request #3 from a/b and more',
   ]) rejected(subject + '\n', /Conventional Commits/);
+});
+
+test('a merge subject needs a merge, and a revert subject needs the line git writes under it', () => {
+  for (const subject of ["Merge branch 'main' into feature", 'Merge pull request #3 from a/b']) rejected(subject + '\n', /Conventional Commits/);
+  rejected('Revert "feat: add x"\n\nAnything at all.\n', /Conventional Commits/);
+  rejected('Revert "feat: add x"\n\nThis reverts commit nothing.\n', /Conventional Commits/);
+});
+
+test('a template marker followed by text is part of the message, as git keeps it with -m', () => {
+  rejected('chore: hide\n\n# Please enter the commit message\n\n\u041f\u0440\u0438\u0432\u0435\u0442\n', /Cyrillic at 5:1/);
+  rejected('chore: hide\n# ------------------------ >8 ------------------------\n\u041f\u0440\u0438\u0432\u0435\u0442\n', /Cyrillic/);
 });
 
 test('the message is English, comment lines included, because git keeps them in a -m message', () => {
@@ -48,12 +59,12 @@ test('the template git appends for an editor is not part of the message', () => 
   ok('docs: explain\n\n# Please enter the commit message for your changes. Lines starting\n# with \'#\' will be ignored.\n#\n# Changes to be committed:\n#\tnew file:   ' + cyrillicPath + '\n');
   ok('docs: explain\n# ------------------------ >8 ------------------------\n# Do not modify or remove the line above.\n+' + cyrillicPath + '\n');
   ok('fix: keep scores\n\nRed before: "keeps" failed.\n# Please enter the commit message\n# Red before: in the template\n');
-  rejected('fix: keep scores\n# Please enter the commit message\nRed before: below the template marker\n', /Red before/);
+  rejected('fix: keep scores\n\n# Please enter the commit message\n# Red before: only in the template\n', /Red before/);
 });
 
 test('the description starts right after one space, and amend! and CRLF line ends are accepted', () => {
   for (const subject of ['docs:  two spaces', 'docs: ', 'feat(x)!:  spaced']) rejected(subject + '\n', /Conventional Commits/);
   ok('amend! docs: explain the cache\n');
   ok('fix: keep the score\r\n\r\nRed before: the test failed.\r\n');
-  ok('docs: explain\r\n# ------------------------ >8 ------------------------\r\n+\u0414\u0432\u0430\r\n');
+  ok('docs: explain\r\n# ------------------------ >8 ------------------------\r\n# Do not modify or remove the line above.\r\n+\u0414\u0432\u0430\r\n');
 });

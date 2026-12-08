@@ -265,3 +265,26 @@ test('a pushed commit made without the hooks is checked, one made before the che
     assert.equal(none.status, 0, none.stdout + none.stderr);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
+
+test('a merge subject passes only on a merge commit, in the commit-msg hook and in a push', () => {
+  const { repo, stage, commit } = repository({ 'scripts/checks/pushed/check_pushed_commits.ts': '// stand-in\n' });
+  const signed = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false'];
+  try {
+    const message = join(repo, '.git', 'MSG');
+    writeFileSync(message, "Merge branch 'side'\n");
+    assert.equal(run('commit_message/check_commit_message.ts', [message], repo).status, 1);
+    git(repo, ...signed, 'commit', '-q', '--allow-empty', '-m', "Merge branch 'side'");
+    git(repo, 'branch', 'side', 'HEAD~1');
+    git(repo, 'checkout', '-q', 'side');
+    stage({ 'side.md': 'side\n' });
+    commit();
+    git(repo, 'checkout', '-q', '-');
+    git(repo, ...signed, 'merge', '-q', '--no-ff', '--no-commit', 'side');
+    assert.equal(run('commit_message/check_commit_message.ts', [message], repo).status, 0);
+    git(repo, ...signed, 'commit', '-q', '--no-edit', '-m', "Merge branch 'side'");
+    const env = fixtureEnv({ PRE_COMMIT_FROM_REF: 'HEAD~2', PRE_COMMIT_TO_REF: 'HEAD' });
+    const pushed = spawnSync(process.execPath, [script('pushed/check_pushed_commits.ts')], { cwd: repo, encoding: 'utf8', env });
+    assert.equal(pushed.status, 1, pushed.stdout + pushed.stderr);
+    assert.match(pushed.stdout + pushed.stderr, /found 1 problem/);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});

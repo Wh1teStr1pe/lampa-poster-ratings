@@ -67,6 +67,16 @@ export function commitsBetween(from: string | null, to: string): string[] {
   return entries(git(['rev-list', '-z', '--reverse', to, ...(from ? ['^' + from] : ['--not', '--remotes'])]));
 }
 
+// Whether git is concluding a merge, so the commit being made records two parents.
+export function mergeInProgress(): boolean {
+  return succeeds(['rev-parse', '--verify', '--quiet', 'MERGE_HEAD']);
+}
+
+// Whether a commit has more than one parent.
+export function isMerge(commit: string): boolean {
+  return git(['rev-list', '--parents', '-n', '1', commit]).trim().split(' ').length > 2;
+}
+
 // The message of a commit as git stored it.
 export function commitMessage(commit: string): string {
   return git(['log', '-1', '--format=%B', commit]);

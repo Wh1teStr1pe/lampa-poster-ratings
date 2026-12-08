@@ -9,12 +9,13 @@ import { thresholdProblems } from '../thresholds/threshold_baseline';
 export const pushedCommitCheck = 'scripts/checks/pushed/check_pushed_commits.ts';
 
 // The problems the commit-msg and change checks would have found in one commit, so a commit made
-// with --no-verify cannot be pushed unchecked. `label` names the commit in each problem.
-export function pushedCommitProblems(label: string, message: string, set: ChangeSet): string[] {
+// with --no-verify cannot be pushed unchecked. `label` names the commit in each problem, and
+// `merge` says whether it has several parents.
+export function pushedCommitProblems(label: string, message: string, set: ChangeSet, merge = false): string[] {
   if (set.after(pushedCommitCheck) === null) return [];
   const boundary = boundaryChangeWithoutAdr(set.changes('.'));
   return [
-    ...commitMessageProblems(message),
+    ...commitMessageProblems(message, merge),
     ...acceptedAdrProblems(set),
     ...thresholdProblems(set),
     ...(boundary ? [boundary] : []),
