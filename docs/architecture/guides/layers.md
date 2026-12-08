@@ -7,8 +7,8 @@ The source entry is `src/bootstrap.ts`. Bun bundles it into the standalone brows
 | Location | Responsibility | May import |
 | --- | --- | --- |
 | `domain/value_objects/` | Immutable values, their invariants and their own rules | Value objects |
-| `domain/services/` | Rules that span several entities. None exist yet | Services, value objects |
-| `domain/entities/` | Identity with owned state transitions; a method changes only its own instance | Entities, services, value objects |
+| `domain/services/` | Rules that span several entities; each exported function takes two entities or a collection of them. None exist yet | Services, entities, value objects |
+| `domain/entities/` | Identity with owned state transitions; a method changes only its own instance and takes no other one | Entities, value objects |
 | `application/ports/{external,repositories,system}/` | What the application needs from each kind of technology, and its typed errors | Ports of the same kind; external and repositories also `ports/errors` and value objects, repositories also entities |
 | `application/ports/errors/` | The shared base of typed port failures | Nothing |
 | `application/dto/` | Request and response models shared by two or more use cases | DTOs, value objects |

@@ -23,7 +23,7 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0017 · Keep each limit with its owner](0017-constants-and-policies.md) | D13 | Accepted |
 | [0018 · Run the view lifecycle in the application through Clock and Scheduler](0018-clock-scheduler-lifecycle.md) | D10, D20 | Accepted |
 | [0019 · Check the full layer matrix and module size](0019-architecture-checks.md) | D23, D26, D27 | Accepted; amended by 0023, 0025, 0027 and 0028 |
-| [0020 · Apply the DDD roles strictly](0020-strict-ddd-roles.md) | D5b, D12 | Accepted |
+| [0020 · Apply the DDD roles strictly](0020-strict-ddd-roles.md) | D5b, D12 | Accepted; amended by 0037 |
 | [0021 · Compose once and give each collaborator a narrow role](0021-composition-and-narrow-roles.md) | D9, D25 | Accepted |
 | [0022 · Group ports and adapters by kind and keep the core pure](0022-ports-by-kind.md) | D6, D7, D14 | Accepted |
 | [0023 · Report every recovered failure and widen the executable checks](0023-failure-reporting-and-check-scope.md) | D14, D15, D23, D25 | Accepted |
@@ -40,3 +40,4 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0034 · Decide which pushed commits are checked by ancestry](0034-pushed-commits-by-ancestry.md) | D23, D26, D27 | Accepted |
 | [0035 · Allow repository check rules only paths, URLs and the TypeScript parser](0035-pure-check-rules-by-allowlist.md) | D23, D27 | Accepted |
 | [0036 · Tie ADR status links and boundary ADRs to what they record](0036-adr-links-tied-to-their-records.md) | D23, D27 | Accepted |
+| [0037 · Let domain services read entities, and check the roles a review got past](0037-domain-services-read-entities.md) | D5b, D12, D23, D25 | Accepted |

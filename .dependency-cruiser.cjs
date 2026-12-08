@@ -13,8 +13,10 @@ const markup = 'presentation/lampa/markup/';
 // See docs/architecture/guides/layers.md for the responsibility of each location.
 const allowed = {
   'domain/value_objects': ['domain/value_objects/'],
-  'domain/services': ['domain/value_objects/', 'domain/services/'],
-  'domain/entities': ['domain/value_objects/', 'domain/services/', 'domain/entities/'],
+  // A domain service holds a rule over several entities, so it reads them; an entity does not
+  // depend on the services that coordinate it.
+  'domain/services': ['domain/value_objects/', 'domain/entities/', 'domain/services/'],
+  'domain/entities': ['domain/value_objects/', 'domain/entities/'],
   'application/ports/external': ['domain/value_objects/', portError, 'application/ports/external/'],
   'application/ports/repositories': ['domain/value_objects/', 'domain/entities/', portError, 'application/ports/repositories/'],
   'application/ports/system': ['application/ports/system/'],

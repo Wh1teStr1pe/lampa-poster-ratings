@@ -208,6 +208,29 @@ function sessionFactoryCalls(p: TypedProgram): string[] {
     .map(call => at(p, call) + ' ' + call.expression.getText()));
 }
 
+// A domain service holds a rule over several entities: each function it exports takes two entities
+// or a collection of them. A rule over one entity or its values belongs to the entity or a value.
+const entityClass = (p: TypedProgram) => (type: ts.Type) => {
+  const symbol = type.getSymbol();
+  return !!symbol && (symbol.flags & ts.SymbolFlags.Class) !== 0 && declaredUnder(p, symbol, 'src/domain/entities/');
+};
+
+function singleEntityServices(p: TypedProgram): string[] {
+  return p.files('src/domain/services/').flatMap(file => {
+    const module = p.checker.getSymbolAtLocation(file);
+    return (module ? p.checker.getExportsOfModule(module) : []).flatMap(symbol => {
+      const declaration = symbol.valueDeclaration;
+      if (!declaration) return [];
+      return p.checker.getTypeOfSymbolAtLocation(symbol, declaration).getCallSignatures().flatMap(signature => {
+        const types = signature.getParameters().map(parameter => p.checker.getTypeOfSymbolAtLocation(parameter, declaration));
+        const single = types.filter(type => entityClass(p)(type)).length;
+        const collection = types.some(type => !entityClass(p)(type) && reaches(p, type, entityClass(p)));
+        return single >= 2 || collection ? [] : [p.path(file) + ': ' + symbol.name];
+      });
+    });
+  });
+}
+
 // Ports and session objects address a title by MediaKey or MediaKeyId, never by a plain string.
 const titleAddress = /^(?:id|key|media|title|mediaKey|mediaId|titleId|titleKey)$/i;
 
@@ -369,4 +392,21 @@ test('ports and session objects address a title by its key type, not by a string
     'src/application/session/memory.ts': 'export function remember(mediaKey: string, count: number) { return mediaKey.length + count; }\n',
   });
   assert.deepEqual(stringAddresses(planted).map(found => found.replace(/^.*:\d+ /, '')), ['id', 'mediaKey']);
+});
+
+test('a domain service takes several entities, or a collection of them', () => {
+  assert.deepEqual(singleEntityServices(productionProgram()), []);
+  const planted = fixtureProgram({
+    'src/domain/entities/rated_title.ts': entitySource,
+    'src/domain/value_objects/freshness.ts': 'export interface Freshness { readonly expires: number }\n',
+    'src/domain/services/titles.ts': [
+      "import type { RatedTitle } from '../entities/rated_title';",
+      "import type { Freshness } from '../value_objects/freshness';",
+      'export function worthShowing(freshness: Freshness, now: number) { return freshness.expires > now; }',
+      'export const failOne = (title: RatedTitle) => title.fail();',
+      'export function failBoth(first: RatedTitle, second: RatedTitle) { first.fail(); second.fail(); }',
+      'export function failAll(titles: readonly RatedTitle[]) { titles.forEach(title => title.fail()); }',
+    ].join('\n'),
+  });
+  assert.deepEqual(singleEntityServices(planted), ['src/domain/services/titles.ts: worthShowing', 'src/domain/services/titles.ts: failOne']);
 });

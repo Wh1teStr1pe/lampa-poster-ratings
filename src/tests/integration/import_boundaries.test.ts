@@ -180,23 +180,24 @@ test('bootstrap wires registered production modules and rejects unregistered loc
   assert.match(result.output, /boundary-bootstrap/);
 });
 
-test('domain values cannot depend on services or entities, and services cannot depend on entities', async () => {
+test('domain values cannot depend on services or entities, and entities cannot depend on services', async () => {
   const result = await checkImports({
-    'domain/entities/title': 'export class Title {}',
-    'domain/services/policy': "export type { Title } from '../entities/title';",
-    'domain/value_objects/value': "export type { Title } from '../entities/title';",
-    'domain/value_objects/other': "export * from '../services/policy';",
+    'domain/services/policy': 'export const policy = 1;',
+    'domain/entities/title': "export { policy } from '../services/policy';",
+    'domain/value_objects/value': "export type { Title } from '../entities/other';",
+    'domain/entities/other': 'export class Title {}',
+    'domain/value_objects/next': "export * from '../services/policy';",
   });
-  assert.match(result.output, /boundary-domain-services: src\/domain\/services\/policy.ts/);
+  assert.match(result.output, /boundary-domain-entities: src\/domain\/entities\/title.ts/);
   assert.match(result.output, /boundary-domain-value_objects: src\/domain\/value_objects\/value.ts/);
-  assert.match(result.output, /boundary-domain-value_objects: src\/domain\/value_objects\/other.ts/);
+  assert.match(result.output, /boundary-domain-value_objects: src\/domain\/value_objects\/next.ts/);
 });
 
-test('an entity may use domain services and values', async () => {
+test('a domain service may use entities and values', async () => {
   const result = await checkImports({
     'domain/value_objects/score': 'export type Score = string;',
-    'domain/services/merge': "import type { Score } from '../value_objects/score'; export const pick = (a: Score) => a;",
-    'domain/entities/title': "export { pick } from '../services/merge';",
+    'domain/entities/title': "import type { Score } from '../value_objects/score'; export class Title { score: Score = ''; }",
+    'domain/services/merge': "import type { Title } from '../entities/title'; export const pick = (a: Title, b: Title) => a.score || b.score;",
   });
   assert.equal(result.status, 0, result.output);
 });

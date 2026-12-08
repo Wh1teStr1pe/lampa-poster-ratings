@@ -1,6 +1,6 @@
 # 0020. Apply the DDD roles strictly
 
-Status: Accepted
+Status: Accepted, amended by [0037](0037-domain-services-read-entities.md)
 Date: 2026-12-04
 
 ## Context
