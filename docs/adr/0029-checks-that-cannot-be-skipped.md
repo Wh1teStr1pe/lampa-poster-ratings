@@ -1,6 +1,6 @@
 # 0029. Make the repository checks hold for deletions, renames and their own changes
 
-Status: Accepted, amended by [0031](0031-pushed-commits-and-hook-configuration.md)
+Status: Accepted, amended by [0031](0031-pushed-commits-and-hook-configuration.md) and [0036](0036-adr-links-tied-to-their-records.md)
 Date: 2026-12-07
 
 ## Context

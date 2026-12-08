@@ -8,25 +8,43 @@ const validStatus = /^Status: (?:Proposed|Accepted|Superseded by \[\d{4}\]\(\d{4
 // Accepted and superseded ADRs are settled; only a proposed one may still change.
 const settled = /^\W*status\W*:\W*(?:accepted|superseded)/im;
 const decisionRecord = /^\d{4}-.+[.]md$/;
-const supersededBy = /^Status: Superseded by \[\d{4}\]\(\d{4}-[^)]+[.]md\)/;
+const supersededBy = /^Status: Superseded by \[(\d{4})\]\(\1-[a-z0-9-]+[.]md\)$/;
+// What a status may gain: links to ADRs joined by the words the index uses, and nothing else.
+const amendments = /^(?:(?:, amended by |, then by |, | and )\[(\d{4})\]\(\1-[a-z0-9-]+[.]md\))+$/;
 const adrLinks = (line: string) => [...line.matchAll(/\]\((\d{4}-[^)]+[.]md)\)/g)].map(match => match[1] ?? '');
 
-// A status line may keep its text and add a note, or become "Superseded by [NNNN](...)".
-// Either way it links a new ADR that exists.
-function statusChangeProblem(before: string, after: string, adrExists: (name: string) => boolean): string | null {
-  if (!after.startsWith(before.trimEnd()) && !supersededBy.test(after)) {
-    return 'the status may only gain a note or become "Superseded by [NNNN](NNNN-name.md)"';
+// What a change says about the ADRs a status may link.
+export interface AmendmentRecords {
+  // Whether an ADR with this file name exists after the change.
+  exists(name: string): boolean;
+  // Whether the change adds or edits the ADR with this file name.
+  recorded(name: string): boolean;
+  // Whether an ADR the change adds or edits names the ADR whose status changes.
+  readonly explained: boolean;
+}
+
+// A status line may gain links to the ADRs that amend it, or become "Superseded by [NNNN](...)".
+// Each new link names an ADR that exists, and the change records why: it adds or edits the linked
+// ADR, or another ADR that names this one.
+function statusChangeProblem(before: string, after: string, records: AmendmentRecords): string | null {
+  const gained = after.startsWith(before) && amendments.test(after.slice(before.length));
+  if (!gained && !supersededBy.test(after)) {
+    return 'the status may only gain ", amended by [NNNN](NNNN-name.md)" and further links, or become "Superseded by [NNNN](NNNN-name.md)"';
   }
-  const links = adrLinks(after);
-  if (!links.some(link => !before.includes(link))) return 'a status change names the ADR that amends or supersedes it';
-  const missing = links.filter(link => !adrExists(link));
-  return missing.length > 0 ? 'the status links a missing ADR: ' + missing.join(', ') : null;
+  const links = adrLinks(after).filter(link => !before.includes(link));
+  if (links.length === 0) return 'a status change names the ADR that amends or supersedes it';
+  const missing = links.filter(link => !records.exists(link));
+  if (missing.length > 0) return 'the status links a missing ADR: ' + missing.join(', ');
+  const unexplained = links.filter(link => !records.recorded(link) && !records.explained);
+  return unexplained.length > 0
+    ? 'the status links ' + unexplained.join(', ') + ', but the change neither adds nor edits it, nor an ADR that names this one'
+    : null;
 }
 
 // An accepted ADR is never rewritten, renamed or removed; a later ADR supersedes or amends it.
-// Only its status line may change, to link that ADR. `after` is null for a removed or renamed ADR;
-// `adrExists` answers for a file name in the same directory. Returns why a change is forbidden, or null.
-export function forbiddenAdrChange(before: string | null, after: string | null, adrExists: (name: string) => boolean): string | null {
+// Only its status line may change, to link that ADR. `after` is null for a removed or renamed ADR.
+// Returns why a change is forbidden, or null.
+export function forbiddenAdrChange(before: string | null, after: string | null, records: AmendmentRecords): string | null {
   if (before === null || !settled.test(before)) return null;
   if (after === null) return 'an accepted ADR cannot be removed or renamed; supersede it with a new ADR';
   const old = before.split('\n');
@@ -37,7 +55,7 @@ export function forbiddenAdrChange(before: string | null, after: string | null, 
     if (was === now) continue;
     const where = 'line ' + (index + 1) + ' of an accepted ADR changed: ';
     if (!statusLine.test(was) || !statusLine.test(now)) return where + 'record the change in a new ADR';
-    const problem = statusChangeProblem(was, now, adrExists);
+    const problem = statusChangeProblem(was, now, records);
     if (problem) return where + problem;
   }
   return null;
@@ -54,7 +72,12 @@ export function adrStatusProblem(text: string): string | null {
 // The ADR problems of a change: a new or changed ADR has a valid status, and a settled one keeps its body.
 export function acceptedAdrProblems(set: ChangeSet): string[] {
   const adrs = new Set(set.filesIn('docs/adr').map(path => basename(path)));
-  return set.changes('docs/adr').flatMap(change => {
+  const changes = set.changes('docs/adr');
+  const written = changes.filter(change => writes(change) && decisionRecord.test(basename(change.path)));
+  const recorded = new Set(written.map(change => basename(change.path)));
+  const names = (number: string) => written.some(change =>
+    !basename(change.path).startsWith(number) && new RegExp('\\b' + number + '\\b').test(set.after(change.path) ?? ''));
+  return changes.flatMap(change => {
     const problems: string[] = [];
     const after = writes(change) ? set.after(change.path) : null;
     if (after !== null && decisionRecord.test(basename(change.path))) {
@@ -64,7 +87,8 @@ export function acceptedAdrProblems(set: ChangeSet): string[] {
     if (change.status !== 'A') {
       const committed = change.previous ?? change.path;
       const removed = change.status === 'D' || change.status === 'R';
-      const reason = forbiddenAdrChange(set.before(committed), removed ? null : after, name => adrs.has(name));
+      const records = { exists: (name: string) => adrs.has(name), recorded: (name: string) => recorded.has(name), explained: names(basename(committed).slice(0, 4)) };
+      const reason = forbiddenAdrChange(set.before(committed), removed ? null : after, records);
       if (reason) problems.push(committed + ': ' + reason);
     }
     return problems;

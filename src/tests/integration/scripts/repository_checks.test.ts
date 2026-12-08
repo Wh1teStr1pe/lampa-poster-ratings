@@ -142,6 +142,8 @@ test('a staged change to the dependency rules without an ADR is rejected', () =>
     stage({ '.dependency-cruiser.cjs': 'module.exports = { forbidden: [] };\n' });
     assert.equal(run('adr/check_boundary_adr.ts', [], repo).status, 1);
     stage({ 'docs/adr/0002-boundary.md': '# 0002. Boundary\n' });
+    assert.match(run('adr/check_boundary_adr.ts', [], repo).output, /names the import rules/);
+    stage({ 'docs/adr/0002-boundary.md': '# 0002. Boundary\n\nThe import rules forbid nothing.\n' });
     assert.equal(run('adr/check_boundary_adr.ts', [], repo).status, 0);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
@@ -341,5 +343,18 @@ test('a pushed root commit, a renamed rules file and a multi-line message are re
     stage({ 'b.md': 'b\n' });
     fixtureCommit(repo, 'fix: keep more\n\nThe body explains, and the evidence is missing.');
     assert.match(pushCheck(repo, 'HEAD~1').output, /found 1 problem[\s\S]*Red before/);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('an accepted status gains only links to ADRs the commit records, and no decision text', () => {
+  const adr = 'docs/adr/0001-x.md';
+  const { repo, stage } = repository({ [adr]: '# 0001. X\n\nStatus: Accepted\n\nDecide x.\n', 'docs/adr/0005-y.md': '# 0005. Y\n\nStatus: Accepted\n' });
+  try {
+    stage({ [adr]: '# 0001. X\n\nStatus: Accepted; the delay is now 5 s, see [0005](0005-y.md)\n\nDecide x.\n' });
+    assert.match(run('adr/check_accepted_adrs.ts', [], repo).output, /0001-x\.md: line 3 .*only gain/);
+    stage({ [adr]: '# 0001. X\n\nStatus: Accepted, amended by [0005](0005-y.md)\n\nDecide x.\n' });
+    assert.match(run('adr/check_accepted_adrs.ts', [], repo).output, /0005-y\.md, but the change neither adds nor edits it/);
+    stage({ 'docs/adr/0006-z.md': '# 0006. Z\n\nStatus: Accepted\n\nADR 0001 now decides y.\n' });
+    assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 0);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });

@@ -26,7 +26,7 @@ export function checkedCommits(commits: readonly string[], additions: readonly s
 // with --no-verify cannot be pushed unchecked. `label` names the commit in each problem, and
 // `merge` says whether it has several parents.
 export function pushedCommitProblems(label: string, message: string, set: ChangeSet, merge = false): string[] {
-  const boundary = boundaryChangeWithoutAdr(set.changes('.'));
+  const boundary = boundaryChangeWithoutAdr(set);
   return [
     ...commitMessageProblems(message, merge),
     ...acceptedAdrProblems(set),

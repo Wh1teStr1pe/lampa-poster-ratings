@@ -1,6 +1,6 @@
 # Architecture decisions
 
-Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accepted decision records a choice and its consequences. For a new decision use the next number, status, date, context, decision, alternatives and consequences. Use status `proposed` during review; record `accepted` on adoption and link a superseding ADR when the decision changes. ADRs 0001, 0017, 0018, 0019, 0021 and 0022 lack sections the template asks for; only 0001 predates it ([0033](0033-corrected-adr-records.md)).
+Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accepted decision records a choice and its consequences. For a new decision use the next number, status, date, context, decision, alternatives and consequences. Use status `proposed` during review; record `accepted` on adoption and link a superseding ADR when the decision changes. An accepted ADR's status only gains links to the ADRs that amend it, and the commit that adds a link also adds or edits the linked ADR or an ADR that names the amended one ([0036](0036-adr-links-tied-to-their-records.md)). ADRs 0001, 0017, 0018, 0019, 0021 and 0022 lack sections the template asks for; only 0001 predates it ([0033](0033-corrected-adr-records.md)).
 
 | Decision | Canon decisions ([map](../architecture/canon-map.md)) | Status |
 |---|---|---|
@@ -31,11 +31,12 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0025 · Enforce boundaries by types and executable rules](0025-boundaries-by-types-and-rules.md) | D5, D6, D7, D23, D25 | Accepted |
 | [0026 · Pin Bun and run the checks in staged Git hooks](0026-pinned-bun-and-staged-hooks.md) | D23, D26 | Accepted; amended by 0029 |
 | [0027 · Check repository rules with small tested scripts and standard tools](0027-repository-checks.md) | D23, D26, D27, D28 | Accepted; amended by 0029 and 0035 |
-| [0028 · Check the DDD roles, thresholds and boundary records on every commit](0028-architecture-rules-in-hooks.md) | D5b, D12, D23, D25, D26 | Accepted; amended by 0029 and 0031 |
-| [0029 · Make the repository checks hold for deletions, renames and their own changes](0029-checks-that-cannot-be-skipped.md) | D23, D26, D27 | Accepted; amended by 0031 |
+| [0028 · Check the DDD roles, thresholds and boundary records on every commit](0028-architecture-rules-in-hooks.md) | D5b, D12, D23, D25, D26 | Accepted; amended by 0029, 0031 and 0036 |
+| [0029 · Make the repository checks hold for deletions, renames and their own changes](0029-checks-that-cannot-be-skipped.md) | D23, D26, D27 | Accepted; amended by 0031 and 0036 |
 | [0030 · Record the exceptions the reviews kept](0030-recorded-exceptions.md) | D5b, D12, D25 | Accepted; amended by 0033 |
 | [0031 · Check each pushed commit and guard the hook configuration](0031-pushed-commits-and-hook-configuration.md) | D23, D26, D27 | Accepted; amended by 0034 |
 | [0032 · Check the DDD roles through the type checker](0032-roles-checked-through-the-type-checker.md) | D5b, D12, D23, D25 | Accepted |
 | [0033 · Correct the records of earlier ADRs](0033-corrected-adr-records.md) | D27 | Accepted |
 | [0034 · Decide which pushed commits are checked by ancestry](0034-pushed-commits-by-ancestry.md) | D23, D26, D27 | Accepted |
 | [0035 · Allow repository check rules only paths, URLs and the TypeScript parser](0035-pure-check-rules-by-allowlist.md) | D23, D27 | Accepted |
+| [0036 · Tie ADR status links and boundary ADRs to what they record](0036-adr-links-tied-to-their-records.md) | D23, D27 | Accepted |
