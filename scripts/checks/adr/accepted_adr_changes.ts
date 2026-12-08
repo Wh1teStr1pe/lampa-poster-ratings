@@ -68,6 +68,9 @@ export function adrStatusProblem(text: string): string | null {
     : 'the status reads "Status: Proposed", "Status: Accepted" or "Status: Superseded by [NNNN](NNNN-name.md)", optionally followed by ", <note>"';
 }
 
+// An ADR read with LF line ends, so a CRLF file has the same lines.
+const lf = (text: string | null) => text && text.replace(/\r\n/g, '\n');
+
 // The ADR problems of a change: a new or changed ADR has a valid status, and a settled one keeps its body.
 export function acceptedAdrProblems(set: ChangeSet): string[] {
   const adrs = new Set(set.filesIn('docs/adr').map(path => basename(path)));
@@ -82,16 +85,16 @@ export function acceptedAdrProblems(set: ChangeSet): string[] {
   });
   return changes.flatMap(change => {
     const problems: string[] = [];
-    const after = writes(change) ? set.after(change.path) : null;
+    const after = writes(change) ? lf(set.after(change.path)) : null;
     if (after !== null && decisionRecord.test(basename(change.path))) {
       const status = adrStatusProblem(after);
       if (status) problems.push(change.path + ': ' + status);
     }
-    if (change.status !== 'A') {
-      const committed = change.previous ?? change.path;
+    const committed = change.previous ?? change.path;
+    if (change.status !== 'A' && decisionRecord.test(basename(committed))) {
       const removed = change.status === 'D' || change.status === 'R';
       const records = { exists: (name: string) => adrs.has(name), explains: (name: string) => explains(basename(committed), name) };
-      const reason = forbiddenAdrChange(set.before(committed), removed ? null : after, records);
+      const reason = forbiddenAdrChange(lf(set.before(committed)), removed ? null : after, records);
       if (reason) problems.push(committed + ': ' + reason);
     }
     return problems;

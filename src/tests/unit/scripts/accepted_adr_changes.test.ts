@@ -163,3 +163,15 @@ test('an ADR explains a status link only by lines the change writes', () => {
   assert.match(acceptedAdrProblems(set(third + '\nA typo fixed.\n')).join('\n'), /0001-x\.md: .*0002-y\.md, but/);
   assert.deepEqual(acceptedAdrProblems(set(third + '\nADR 0002 now amends ADR 0001.\n')), []);
 });
+
+test('only a numbered ADR is frozen, and CRLF line ends read like LF', () => {
+  const readme = changeSet({ 'docs/adr/README.md': 'Status: Accepted\n\nOld index.\n' }, { 'docs/adr/README.md': 'Status: Accepted\n\nNew index.\n' },
+    [{ status: 'M', path: 'docs/adr/README.md' }]);
+  assert.deepEqual(acceptedAdrProblems(readme), []);
+  const crlf = accepted.replace(/\n/g, '\r\n');
+  const added = changeSet({}, { 'docs/adr/0009-x.md': crlf }, [{ status: 'A', path: 'docs/adr/0009-x.md' }]);
+  assert.deepEqual(acceptedAdrProblems(added), []);
+  const relinked = changeSet({ 'docs/adr/0009-x.md': crlf },
+    { 'docs/adr/0009-x.md': crlf.replace('by media key', 'by title') }, [{ status: 'M', path: 'docs/adr/0009-x.md' }]);
+  assert.match(acceptedAdrProblems(relinked).join('\n'), /line 8/);
+});
