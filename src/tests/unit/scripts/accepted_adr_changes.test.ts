@@ -152,3 +152,14 @@ test('a status link is explained only by another ADR of the change that names bo
     [{ status: 'M', path: 'docs/adr/0001-x.md' }, { status: 'A', path: 'docs/adr/0003-z.md' }]);
   assert.deepEqual(acceptedAdrProblems(amending), []);
 });
+
+test('an ADR explains a status link only by lines the change writes', () => {
+  const first = '# 0001. First\n\nStatus: Accepted\n\nDecide one.\n';
+  const third = '# 0003. Third\n\nStatus: Proposed\n\nIt mentions 0001 and 0002.\n';
+  const amended = first.replace('Status: Accepted', 'Status: Accepted, amended by [0002](0002-y.md)');
+  const set = (after: string) => changeSet({ 'docs/adr/0001-x.md': first, 'docs/adr/0002-y.md': '# 0002. Y\n\nStatus: Accepted\n', 'docs/adr/0003-z.md': third },
+    { 'docs/adr/0001-x.md': amended, 'docs/adr/0002-y.md': '# 0002. Y\n\nStatus: Accepted\n', 'docs/adr/0003-z.md': after },
+    [{ status: 'M', path: 'docs/adr/0001-x.md' }, { status: 'M', path: 'docs/adr/0003-z.md' }]);
+  assert.match(acceptedAdrProblems(set(third + '\nA typo fixed.\n')).join('\n'), /0001-x\.md: .*0002-y\.md, but/);
+  assert.deepEqual(acceptedAdrProblems(set(third + '\nADR 0002 now amends ADR 0001.\n')), []);
+});

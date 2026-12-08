@@ -1,6 +1,6 @@
 # Architecture decisions
 
-Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accepted decision records a choice and its consequences. For a new decision use the next number, status, date, context, decision, alternatives and consequences. Use status `proposed` during review; record `accepted` on adoption and link a superseding ADR when the decision changes. An accepted ADR's status only gains links to the ADRs that amend it, and the commit that adds a link also adds or edits an ADR, other than the amended one, that names both the amended and the linked ADR outside its status ([0036](0036-adr-links-tied-to-their-records.md), [0039](0039-adr-links-named-in-the-record.md)). ADRs 0001, 0017, 0018, 0019, 0021 and 0022 lack sections the template asks for; only 0001 predates it ([0033](0033-corrected-adr-records.md)).
+Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accepted decision records a choice and its consequences. For a new decision use the next number, status, date, context, decision, alternatives and consequences. Use status `proposed` during review; record `accepted` on adoption and link a superseding ADR when the decision changes. An accepted ADR's status only gains links to the ADRs that amend it, and the commit that adds a link also adds or edits an ADR, other than the amended one, that names both the amended and the linked ADR in lines it writes, outside its status ([0036](0036-adr-links-tied-to-their-records.md), [0039](0039-adr-links-named-in-the-record.md), [0041](0041-adr-rules-read-written-lines.md)). ADRs 0001, 0017, 0018, 0019, 0021 and 0022 lack sections the template asks for; only 0001 predates it ([0033](0033-corrected-adr-records.md)).
 
 | Decision | Canon decisions ([map](../architecture/canon-map.md)) | Status |
 |---|---|---|
@@ -42,5 +42,6 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0036 · Tie ADR status links and boundary ADRs to what they record](0036-adr-links-tied-to-their-records.md) | D23, D27 | Accepted; amended by 0039 |
 | [0037 · Let domain services read entities, and check the roles a review got past](0037-domain-services-read-entities.md) | D5b, D12, D23, D25 | Accepted; amended by 0040 |
 | [0038 · Show the amendments of ADRs 0032 and 0033 in the status lines](0038-amendments-shown-in-status.md) | D27 | Accepted |
-| [0039 · Explain a status link by an ADR that names both ends, and a boundary by new text](0039-adr-links-named-in-the-record.md) | D23, D27 | Accepted |
+| [0039 · Explain a status link by an ADR that names both ends, and a boundary by new text](0039-adr-links-named-in-the-record.md) | D23, D27 | Accepted; amended by 0041 |
 | [0040 · Read types, not names, in the type-checker rules](0040-type-rules-read-types.md) | D5b, D12, D23, D25 | Accepted |
+| [0041 · Read only the lines a commit writes when an ADR explains a link or a boundary](0041-adr-rules-read-written-lines.md) | D23, D27 | Accepted |

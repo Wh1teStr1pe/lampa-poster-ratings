@@ -39,3 +39,12 @@ test('the ADR names the import rules in what the change writes, not in text it a
   assert.match(set(before.replace('Status: Accepted', 'Status: Accepted, amended by [0031](0031-x.md)')) ?? '', /names the import rules/);
   assert.equal(set(before + '\nThe import rules now let z depend on y.\n'), null);
 });
+
+test('a status link to an ADR whose file name mentions the tool does not record a boundary change', () => {
+  const before = '# 0028. Boundary\n\nStatus: Accepted\n\nKeep x.\n';
+  const result = boundaryChangeWithoutAdr({
+    changes: () => [modified('.dependency-cruiser.cjs'), modified('docs/adr/0028-boundary.md')],
+    before: path => path === 'docs/adr/0028-boundary.md' ? before : null,
+    after: () => before.replace('Status: Accepted', 'Status: Accepted, amended by [0040](0040-dependency-cruiser-x.md)'), filesIn: () => [] });
+  assert.match(result ?? '', /names the import rules/);
+});

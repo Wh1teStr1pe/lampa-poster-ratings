@@ -23,3 +23,10 @@ export interface ChangeSet {
 export function writes(change: FileChange): boolean {
   return change.status !== 'D';
 }
+
+// The lines of an ADR that a change writes: lines the file did not have before, without its status
+// line, whose links name the ADRs that amend it rather than what it decides.
+export function writtenAdrLines(set: ChangeSet, path: string): string {
+  const before = new Set((set.before(path) ?? '').split('\n'));
+  return (set.after(path) ?? '').split('\n').filter(line => !before.has(line) && !/^Status: /.test(line)).join('\n');
+}

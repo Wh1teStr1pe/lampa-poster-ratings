@@ -1,6 +1,6 @@
 # 0039. Explain a status link by an ADR that names both ends, and a boundary by new text
 
-Status: Accepted
+Status: Accepted, amended by [0041](0041-adr-rules-read-written-lines.md)
 Date: 2026-12-08
 
 ## Context

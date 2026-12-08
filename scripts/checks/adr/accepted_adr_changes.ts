@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import { writes, type ChangeSet } from '../change_set';
+import { writes, writtenAdrLines, type ChangeSet } from '../change_set';
 
 const statusLine = /^Status: /;
 // Any line that names a status, however it is written.
@@ -17,8 +17,8 @@ const adrLinks = (line: string) => [...line.matchAll(/\]\((\d{4}-[^)]+[.]md)\)/g
 export interface AmendmentRecords {
   // Whether an ADR with this file name exists after the change.
   exists(name: string): boolean;
-  // Whether the change adds or edits an ADR, other than the one whose status changes, that names
-  // both that ADR and the linked one. The linked ADR itself counts when it names the amended one.
+  // Whether the change adds or edits an ADR, other than the one whose status changes, whose new
+  // lines name both that ADR and the linked one. The linked ADR itself counts when it does.
   explains(name: string): boolean;
 }
 
@@ -74,10 +74,10 @@ export function acceptedAdrProblems(set: ChangeSet): string[] {
   const changes = set.changes('docs/adr');
   const written = changes.filter(change => writes(change) && decisionRecord.test(basename(change.path)));
   const names = (text: string, number: string) => new RegExp('\\b' + number + '\\b').test(text);
-  // Whether an ADR the change writes, other than `amended`, names both `amended` and `link` outside
-  // its status, whose links name the ADRs that amend it, not those it amends.
+  // Whether an ADR the change writes, other than `amended`, names both `amended` and `link` in the
+  // lines it writes, outside its status.
   const explains = (amended: string, link: string) => written.some(change => {
-    const text = (set.after(change.path) ?? '').split('\n').filter(line => !statusLine.test(line)).join('\n');
+    const text = writtenAdrLines(set, change.path);
     return basename(change.path) !== amended && names(text, amended.slice(0, 4)) && names(text, link.slice(0, 4));
   });
   return changes.flatMap(change => {
