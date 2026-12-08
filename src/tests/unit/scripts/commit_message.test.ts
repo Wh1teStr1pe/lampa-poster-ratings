@@ -77,3 +77,8 @@ test('a generated subject must start the line exactly as git writes it', () => {
   rejected('x Revert "fix: keep"\n\nThis reverts commit 1a2b3c4d.\n', /Conventional Commits/);
   rejected('Revert "fix: keep" now\n\nThis reverts commit 1a2b3c4d.\n', /Conventional Commits/);
 });
+
+test('a revert of a merge passes with the two lines git writes under it', () => {
+  ok('Revert "Merge branch \'side\'"\n\nThis reverts commit 1a2b3c4d, reversing\nchanges made to 5e6f7a8b.\n');
+  rejected('Revert "fix: keep"\n\nThis reverts commit 1a2b3c4d, reversing nothing.\n', /Conventional Commits/);
+});

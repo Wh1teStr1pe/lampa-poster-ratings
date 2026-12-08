@@ -12,6 +12,8 @@ const mergeSubjects = [
 ];
 const revertSubject = /^(?:Revert|Reapply) ".+"$/;
 const revertLine = /^This reverts commit [0-9a-f]{7,40}\.?$/;
+// The revert of a merge names the commit and, on the next line, the parent it keeps.
+const mergeRevertLines = [/^This reverts commit [0-9a-f]{7,40}, reversing$/, /^changes made to [0-9a-f]{7,40}\.$/] as const;
 const autosquash = /^(?:fixup|squash|amend)! /;
 const changesBehaviour = /^(?:feat|fix)(?:\(|!|:)/;
 const evidence = /^(?:Red before|No test): \S/;
@@ -31,7 +33,9 @@ function subjectProblem(subject: string, content: readonly string[], merge: bool
   const real = subject.replace(autosquash, '');
   if (conventional.test(real)) return null;
   if (merge && mergeSubjects.some(pattern => pattern.test(real))) return null;
-  if (revertSubject.test(real) && content.some(line => revertLine.test(line))) return null;
+  const revertLines = content.some((line, index) => revertLine.test(line) ||
+    (mergeRevertLines[0].test(line) && mergeRevertLines[1].test(content[index + 1] ?? '')));
+  if (revertSubject.test(real) && revertLines) return null;
   return 'the subject must follow Conventional Commits: <type>[(scope)][!]: <description>, with a type of '
     + types.join(', ') + ' and a lower case scope';
 }
