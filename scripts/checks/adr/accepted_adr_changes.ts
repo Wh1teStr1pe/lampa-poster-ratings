@@ -17,15 +17,14 @@ const adrLinks = (line: string) => [...line.matchAll(/\]\((\d{4}-[^)]+[.]md)\)/g
 export interface AmendmentRecords {
   // Whether an ADR with this file name exists after the change.
   exists(name: string): boolean;
-  // Whether the change adds or edits the ADR with this file name.
-  recorded(name: string): boolean;
-  // Whether an ADR the change adds or edits names the ADR whose status changes.
-  readonly explained: boolean;
+  // Whether the change adds or edits an ADR, other than the one whose status changes, that names
+  // both that ADR and the linked one. The linked ADR itself counts when it names the amended one.
+  explains(name: string): boolean;
 }
 
 // A status line may gain links to the ADRs that amend it, or become "Superseded by [NNNN](...)".
 // Each new link names an ADR that exists, and the change records why: it adds or edits the linked
-// ADR, or another ADR that names this one.
+// ADR or another one, which names both this ADR and the linked one.
 function statusChangeProblem(before: string, after: string, records: AmendmentRecords): string | null {
   const gained = after.startsWith(before) && amendments.test(after.slice(before.length));
   if (!gained && !supersededBy.test(after)) {
@@ -35,9 +34,9 @@ function statusChangeProblem(before: string, after: string, records: AmendmentRe
   if (links.length === 0) return 'a status change names the ADR that amends or supersedes it';
   const missing = links.filter(link => !records.exists(link));
   if (missing.length > 0) return 'the status links a missing ADR: ' + missing.join(', ');
-  const unexplained = links.filter(link => !records.recorded(link) && !records.explained);
+  const unexplained = links.filter(link => !records.explains(link));
   return unexplained.length > 0
-    ? 'the status links ' + unexplained.join(', ') + ', but the change neither adds nor edits it, nor an ADR that names this one'
+    ? 'the status links ' + unexplained.join(', ') + ', but the change neither adds nor edits it, nor another ADR, naming both'
     : null;
 }
 
@@ -74,9 +73,13 @@ export function acceptedAdrProblems(set: ChangeSet): string[] {
   const adrs = new Set(set.filesIn('docs/adr').map(path => basename(path)));
   const changes = set.changes('docs/adr');
   const written = changes.filter(change => writes(change) && decisionRecord.test(basename(change.path)));
-  const recorded = new Set(written.map(change => basename(change.path)));
-  const names = (number: string) => written.some(change =>
-    !basename(change.path).startsWith(number) && new RegExp('\\b' + number + '\\b').test(set.after(change.path) ?? ''));
+  const names = (text: string, number: string) => new RegExp('\\b' + number + '\\b').test(text);
+  // Whether an ADR the change writes, other than `amended`, names both `amended` and `link` outside
+  // its status, whose links name the ADRs that amend it, not those it amends.
+  const explains = (amended: string, link: string) => written.some(change => {
+    const text = (set.after(change.path) ?? '').split('\n').filter(line => !statusLine.test(line)).join('\n');
+    return basename(change.path) !== amended && names(text, amended.slice(0, 4)) && names(text, link.slice(0, 4));
+  });
   return changes.flatMap(change => {
     const problems: string[] = [];
     const after = writes(change) ? set.after(change.path) : null;
@@ -87,7 +90,7 @@ export function acceptedAdrProblems(set: ChangeSet): string[] {
     if (change.status !== 'A') {
       const committed = change.previous ?? change.path;
       const removed = change.status === 'D' || change.status === 'R';
-      const records = { exists: (name: string) => adrs.has(name), recorded: (name: string) => recorded.has(name), explained: names(basename(committed).slice(0, 4)) };
+      const records = { exists: (name: string) => adrs.has(name), explains: (name: string) => explains(basename(committed), name) };
       const reason = forbiddenAdrChange(set.before(committed), removed ? null : after, records);
       if (reason) problems.push(committed + ': ' + reason);
     }

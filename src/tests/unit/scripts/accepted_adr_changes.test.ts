@@ -4,8 +4,8 @@ import { acceptedAdrProblems, adrStatusProblem, forbiddenAdrChange } from '../..
 
 const accepted = '# 0009. Share work\n\nStatus: Accepted\nDate: 2026-11-27\n\n## Decision\n\nShare work by media key.\n';
 const adrs = new Set(['0018-later.md', '0019-other.md']);
-// The linked ADRs exist and the change edits them, unless a test says otherwise.
-const records = { exists: (name: string) => adrs.has(name), recorded: (name: string) => adrs.has(name), explained: false };
+// The linked ADRs exist and the change explains them, unless a test says otherwise.
+const records = { exists: (name: string) => adrs.has(name), explains: (name: string) => adrs.has(name) };
 const change = (after: string | null, before = accepted) => forbiddenAdrChange(before, after, records);
 
 test('an accepted ADR may only gain a link to the ADR that amends or supersedes it', () => {
@@ -27,11 +27,10 @@ test('a status gains links and the words that join them, and no other text', () 
   ]) assert.match(status(line) ?? '', /only gain/, line);
 });
 
-test('a linked ADR is added or edited by the change, or an ADR the change records names this one', () => {
+test('a status link needs a change that explains it', () => {
   const amended = accepted.replace('Status: Accepted', 'Status: Accepted, amended by [0018](0018-later.md)');
-  const untouched = { ...records, recorded: () => false };
-  assert.match(forbiddenAdrChange(accepted, amended, untouched) ?? '', /0018-later\.md, but the change neither adds nor edits it/);
-  assert.equal(forbiddenAdrChange(accepted, amended, { ...untouched, explained: true }), null);
+  assert.match(forbiddenAdrChange(accepted, amended, { ...records, explains: () => false }) ?? '', /0018-later\.md, but the change neither adds nor edits it/);
+  assert.equal(forbiddenAdrChange(accepted, amended, records), null);
 });
 
 test('a status change that names no ADR, a missing ADR or another status is rejected', () => {
@@ -115,7 +114,7 @@ test('a status links an ADR the commit edits, or the commit records an ADR that 
     [{ status: 'M', path: 'docs/adr/0009-x.md' }, { status: 'A', path: 'docs/adr/0020-z.md' }]);
   assert.match(acceptedAdrProblems(unrelated).join('\n'), /0009-x\.md: .*neither adds nor edits/);
   const naming = changeSet({ 'docs/adr/0009-x.md': accepted }, { 'docs/adr/0009-x.md': amended, 'docs/adr/0018-later.md': '# 0018\n\nStatus: Accepted\n',
-    'docs/adr/0020-z.md': '# 0020. Z\n\nStatus: Proposed\n\nADR 0009 changes.\n' },
+    'docs/adr/0020-z.md': '# 0020. Z\n\nStatus: Proposed\n\nADR 0018 changes ADR 0009.\n' },
     [{ status: 'M', path: 'docs/adr/0009-x.md' }, { status: 'A', path: 'docs/adr/0020-z.md' }]);
   assert.deepEqual(acceptedAdrProblems(naming), []);
 });
@@ -131,4 +130,25 @@ test('removing the last lines of an accepted ADR is a change', () => {
   assert.match(change(accepted.slice(0, accepted.indexOf('## Decision'))) ?? '', /line 6/);
   // Every line left matches; only the lost tail differs.
   assert.match(change(accepted.slice(0, accepted.lastIndexOf('Share') - 1)) ?? '', /line 8/);
+});
+
+test('a status link is explained only by another ADR of the change that names both ADRs', () => {
+  const link = (text: string, number: string, name: string) => text.replace('Status: Accepted', 'Status: Accepted, amended by [' + number + '](' + name + ')');
+  const first = '# 0001. First\n\nStatus: Accepted\n\nDecide one.\n';
+  const second = '# 0002. Second\n\nStatus: Accepted\n\nDecide two.\n';
+  const self = changeSet({ 'docs/adr/0001-x.md': first }, { 'docs/adr/0001-x.md': link(first, '0001', '0001-x.md') },
+    [{ status: 'M', path: 'docs/adr/0001-x.md' }]);
+  assert.match(acceptedAdrProblems(self).join('\n'), /0001-x\.md: .*neither adds nor edits/);
+  const crossed = changeSet({ 'docs/adr/0001-x.md': first, 'docs/adr/0002-y.md': second },
+    { 'docs/adr/0001-x.md': link(first, '0002', '0002-y.md'), 'docs/adr/0002-y.md': link(second, '0001', '0001-x.md') },
+    [{ status: 'M', path: 'docs/adr/0001-x.md' }, { status: 'M', path: 'docs/adr/0002-y.md' }]);
+  assert.equal(acceptedAdrProblems(crossed).length, 2, acceptedAdrProblems(crossed).join('\n'));
+  const passing = changeSet({ 'docs/adr/0001-x.md': first, 'docs/adr/0002-y.md': second },
+    { 'docs/adr/0001-x.md': link(first, '0002', '0002-y.md'), 'docs/adr/0002-y.md': second, 'docs/adr/0003-z.md': '# 0003. Z\n\nStatus: Accepted\n\nIt mentions 0001 in passing.\n' },
+    [{ status: 'M', path: 'docs/adr/0001-x.md' }, { status: 'A', path: 'docs/adr/0003-z.md' }]);
+  assert.match(acceptedAdrProblems(passing).join('\n'), /0001-x\.md: .*0002-y\.md, but/);
+  const amending = changeSet({ 'docs/adr/0001-x.md': first, 'docs/adr/0002-y.md': second },
+    { 'docs/adr/0001-x.md': link(first, '0002', '0002-y.md'), 'docs/adr/0002-y.md': second, 'docs/adr/0003-z.md': '# 0003. Z\n\nStatus: Accepted\n\nADR 0002 amends ADR 0001.\n' },
+    [{ status: 'M', path: 'docs/adr/0001-x.md' }, { status: 'A', path: 'docs/adr/0003-z.md' }]);
+  assert.deepEqual(acceptedAdrProblems(amending), []);
 });

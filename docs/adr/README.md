@@ -1,6 +1,6 @@
 # Architecture decisions
 
-Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accepted decision records a choice and its consequences. For a new decision use the next number, status, date, context, decision, alternatives and consequences. Use status `proposed` during review; record `accepted` on adoption and link a superseding ADR when the decision changes. An accepted ADR's status only gains links to the ADRs that amend it, and the commit that adds a link also adds or edits the linked ADR or an ADR that names the amended one ([0036](0036-adr-links-tied-to-their-records.md)). ADRs 0001, 0017, 0018, 0019, 0021 and 0022 lack sections the template asks for; only 0001 predates it ([0033](0033-corrected-adr-records.md)).
+Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accepted decision records a choice and its consequences. For a new decision use the next number, status, date, context, decision, alternatives and consequences. Use status `proposed` during review; record `accepted` on adoption and link a superseding ADR when the decision changes. An accepted ADR's status only gains links to the ADRs that amend it, and the commit that adds a link also adds or edits an ADR, other than the amended one, that names both the amended and the linked ADR outside its status ([0036](0036-adr-links-tied-to-their-records.md), [0039](0039-adr-links-named-in-the-record.md)). ADRs 0001, 0017, 0018, 0019, 0021 and 0022 lack sections the template asks for; only 0001 predates it ([0033](0033-corrected-adr-records.md)).
 
 | Decision | Canon decisions ([map](../architecture/canon-map.md)) | Status |
 |---|---|---|
@@ -39,6 +39,7 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0033 · Correct the records of earlier ADRs](0033-corrected-adr-records.md) | D27 | Accepted; amended by 0038 |
 | [0034 · Decide which pushed commits are checked by ancestry](0034-pushed-commits-by-ancestry.md) | D23, D26, D27 | Accepted |
 | [0035 · Allow repository check rules only paths, URLs and the TypeScript parser](0035-pure-check-rules-by-allowlist.md) | D23, D27 | Accepted |
-| [0036 · Tie ADR status links and boundary ADRs to what they record](0036-adr-links-tied-to-their-records.md) | D23, D27 | Accepted |
+| [0036 · Tie ADR status links and boundary ADRs to what they record](0036-adr-links-tied-to-their-records.md) | D23, D27 | Accepted; amended by 0039 |
 | [0037 · Let domain services read entities, and check the roles a review got past](0037-domain-services-read-entities.md) | D5b, D12, D23, D25 | Accepted |
 | [0038 · Show the amendments of ADRs 0032 and 0033 in the status lines](0038-amendments-shown-in-status.md) | D27 | Accepted |
+| [0039 · Explain a status link by an ADR that names both ends, and a boundary by new text](0039-adr-links-named-in-the-record.md) | D23, D27 | Accepted |

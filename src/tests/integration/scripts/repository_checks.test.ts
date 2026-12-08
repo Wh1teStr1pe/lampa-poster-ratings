@@ -74,7 +74,7 @@ test('a staged change to the body of an accepted ADR is rejected, a status chang
     git(repo, 'add', '.');
     git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'docs: add');
     writeFileSync(adr, '# 0001. X\n\nStatus: Accepted, amended by [0002](0002-y.md)\n\nDecide x.\n');
-    writeFileSync(join(repo, 'docs/adr/0002-y.md'), '# 0002. Y\n\nStatus: Proposed\n');
+    writeFileSync(join(repo, 'docs/adr/0002-y.md'), '# 0002. Y\n\nStatus: Proposed\n\nReplace ADR 0001.\n');
     git(repo, 'add', '.');
     assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 0);
     writeFileSync(adr, '# 0001. X\n\nStatus: Accepted\n\nDecide y.\n');
@@ -178,7 +178,7 @@ test('removing, renaming or rewriting an accepted ADR in two steps is rejected',
     git(repo, 'reset', '-q', '--hard');
     stage({ [adr]: '# 0001. X\n\nStatus: Draft\n\nDecide x.\n' });
     assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 1);
-    stage({ 'docs/adr/0002-y.md': '# 0002. Y\n\nStatus: Proposed\n', [adr]: '# 0001. X\n\nStatus: Superseded by [0002](0002-y.md)\n\nDecide x.\n' });
+    stage({ 'docs/adr/0002-y.md': '# 0002. Y\n\nStatus: Proposed\n\nReplace ADR 0001.\n', [adr]: '# 0001. X\n\nStatus: Superseded by [0002](0002-y.md)\n\nDecide x.\n' });
     assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 0);
     commit();
     stage({ [adr]: '# 0001. X\n\nStatus: Superseded by [0002](0002-y.md)\n\nDecide y.\n' });
@@ -355,7 +355,7 @@ test('an accepted status gains only links to ADRs the commit records, and no dec
     assert.match(run('adr/check_accepted_adrs.ts', [], repo).output, /0001-x\.md: line 3 .*only gain/);
     stage({ [adr]: '# 0001. X\n\nStatus: Accepted, amended by [0005](0005-y.md)\n\nDecide x.\n' });
     assert.match(run('adr/check_accepted_adrs.ts', [], repo).output, /0005-y\.md, but the change neither adds nor edits it/);
-    stage({ 'docs/adr/0006-z.md': '# 0006. Z\n\nStatus: Accepted\n\nADR 0001 now decides y.\n' });
+    stage({ 'docs/adr/0006-z.md': '# 0006. Z\n\nStatus: Accepted\n\nADR 0005 makes ADR 0001 decide y.\n' });
     assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 0);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });

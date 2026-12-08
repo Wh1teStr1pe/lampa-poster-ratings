@@ -1,6 +1,6 @@
 # 0036. Tie ADR status links and boundary ADRs to what they record
 
-Status: Accepted
+Status: Accepted, amended by [0039](0039-adr-links-named-in-the-record.md)
 Date: 2026-12-08
 
 ## Context
