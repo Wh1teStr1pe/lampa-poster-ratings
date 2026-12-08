@@ -68,3 +68,29 @@ test('an empty anchor on another document is no anchor', () => {
   const documents = new Map([['docs/a.md', '[b](b.md#)\n'], ['docs/b.md', '# B\n']]);
   assert.deepEqual(brokenLinks(documents, path => documents.has(path)), []);
 });
+
+test('single-quoted and parenthesized titles, multi-line tags, srcset and poster are links', () => {
+  const documents = new Map([['README.md', [
+    "[s](gone-single.md 'Title') [p](gone-paren.md (Title))",
+    '<a', ' href="gone-multiline.md">x</a>',
+    '<img srcset="gone-small.png 1x, gone-large.png 2x"> <video poster="gone-poster.png"></video>', '',
+  ].join('\n')]]);
+  assert.deepEqual(brokenLinks(documents, path => path === 'README.md').map(link => link.target),
+    ['gone-single.md', 'gone-paren.md', 'gone-multiline.md', 'gone-small.png', 'gone-large.png', 'gone-poster.png']);
+});
+
+test('a reference to an undefined label is broken, and a definition inside a list item counts', () => {
+  const documents = new Map([['README.md', [
+    '[full][nope] [collapsed][] [ok][Defined  Label] [listed][r] [tools] in prose',
+    '', '[defined label]: README.md', '- [r]: gone-listed.md', '',
+  ].join('\n')]]);
+  assert.deepEqual(brokenLinks(documents, path => path === 'README.md').map(link => link.target),
+    ['[nope]', '[collapsed]', 'gone-listed.md']);
+});
+
+test('anchors drop emphasis and decode entities and percent-encoding like GitHub', () => {
+  const target = '# Use _emphasis_ here\n## A &amp; b\n## Café\n## snake_case stays\n';
+  assert.deepEqual([...headingAnchors(target)], ['use-emphasis-here', 'a--b', 'café', 'snake_case-stays']);
+  const documents = new Map([['README.md', '[a](t.md#use-emphasis-here) [b](t.md#a--b) [c](t.md#caf%C3%A9) [d](t.md#use-_emphasis_-here)\n'], ['t.md', target]]);
+  assert.deepEqual(brokenLinks(documents, path => documents.has(path)).map(link => link.target), ['t.md#use-_emphasis_-here']);
+});
