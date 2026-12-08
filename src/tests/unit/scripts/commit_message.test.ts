@@ -68,3 +68,12 @@ test('the description starts right after one space, and amend! and CRLF line end
   ok('fix: keep the score\r\n\r\nRed before: the test failed.\r\n');
   ok('docs: explain\r\n# ------------------------ >8 ------------------------\r\n# Do not modify or remove the line above.\r\n+\u0414\u0432\u0430\r\n');
 });
+
+test('a generated subject must start the line exactly as git writes it', () => {
+  rejected("x Merge branch 'side'\n", /Conventional Commits/);
+  for (const subject of [" Merge branch 'side'", "Merge branch 'side' now"]) {
+    assert.match(commitMessageProblems(subject + '\n', true).join('\n'), /Conventional Commits/, subject);
+  }
+  rejected('x Revert "fix: keep"\n\nThis reverts commit 1a2b3c4d.\n', /Conventional Commits/);
+  rejected('Revert "fix: keep" now\n\nThis reverts commit 1a2b3c4d.\n', /Conventional Commits/);
+});

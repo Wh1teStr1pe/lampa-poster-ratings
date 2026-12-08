@@ -98,3 +98,7 @@ test('anchors drop emphasis and decode entities and percent-encoding like GitHub
 test('an absolute or root path ends the walk up its directories', () => {
   assert.deepEqual([...existingPaths(['/abs/dir/a.md', 'docs/b.md'])].sort(), ['/', '/abs', '/abs/dir', '/abs/dir/a.md', 'docs', 'docs/b.md']);
 });
+
+test('hyphens in a heading stay in its anchor, one per hyphen', () => {
+  assert.deepEqual([...headingAnchors('# Pre-commit hooks\n## A - B\n## --flag\n')], ['pre-commit-hooks', 'a---b', '--flag']);
+});

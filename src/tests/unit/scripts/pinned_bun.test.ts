@@ -29,3 +29,7 @@ test('a pin or a running Bun with a suffix is not the pinned release', () => {
   for (const running of ['1.3.100', '1.3.10-canary.1']) assert.match(bunVersionMismatch('1.3.10', running) ?? '', /running Bun/, running);
   assert.deepEqual(bunPinMismatches({ engines: { bun: '1.0.0' } }, '[tools]\nbun = "1.2.0"\n'), []);
 });
+
+test('the packageManager pin is a dotted version, not any three numbers', () => {
+  for (const pin of ['bun@1x3x10', 'bun@1.3', 'bun@v1.3.10', 'npm@1.3.10', 'xbun@1.3.10', 'bun@1.3.10 ']) assert.equal(pinnedBunVersion({ packageManager: pin }), null, pin);
+});

@@ -125,3 +125,10 @@ test('a renamed accepted ADR is reported under its committed name', () => {
     [{ status: 'R', path: 'docs/adr/0001-y.md', previous: 'docs/adr/0001-x.md' }]);
   assert.deepEqual(acceptedAdrProblems(renamed), ['docs/adr/0001-x.md: an accepted ADR cannot be removed or renamed; supersede it with a new ADR']);
 });
+
+test('removing the last lines of an accepted ADR is a change', () => {
+  assert.match(change(accepted.replace('Share work by media key.\n', '')) ?? '', /line 8/);
+  assert.match(change(accepted.slice(0, accepted.indexOf('## Decision'))) ?? '', /line 6/);
+  // Every line left matches; only the lost tail differs.
+  assert.match(change(accepted.slice(0, accepted.lastIndexOf('Share') - 1)) ?? '', /line 8/);
+});

@@ -370,3 +370,29 @@ test('a Node other than the pinned one is rejected, because dependency-cruiser a
     assert.equal(run('node/check_node_version.ts', [], root).status, 0);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
+
+test('a pushed rewrite of an accepted ADR and a pushed threshold raise are each rejected against their parent', () => {
+  const adr = 'docs/adr/0001-x.md';
+  const thresholds = 'src/tests/support/architecture_thresholds.ts';
+  const { repo, stage } = repository({
+    'scripts/checks/pushed/check_pushed_commits.ts': '// stand-in\n',
+    [adr]: '# 0001. X\n\nStatus: Accepted\n\nDecide x.\n',
+    [thresholds]: 'export const maxFanOut = 14;\n',
+  });
+  try {
+    stage({ [adr]: '# 0001. X\n\nStatus: Accepted\n\nDecide y.\n' });
+    fixtureCommit(repo, 'docs: decide y');
+    const rewritten = pushCheck(repo, 'HEAD~1');
+    assert.equal(rewritten.status, 1);
+    assert.match(rewritten.output, /found 1 problem[\s\S]*0001-x\.md: line 5/);
+    git(repo, 'reset', '-q', '--hard', 'HEAD~1');
+    stage({ [thresholds]: 'export const maxFanOut = 13;\n' });
+    fixtureCommit(repo, 'test: lower the fan-out');
+    stage({ [thresholds]: 'export const maxFanOut = 15;\n' });
+    fixtureCommit(repo, 'test: allow more fan-out');
+    const raised = pushCheck(repo, 'HEAD~2');
+    assert.equal(raised.status, 1);
+    // Measured against its parent, 13, not against the pushed base, 14.
+    assert.match(raised.output, /found 1 problem[\s\S]*maxFanOut: 13 -> 15/);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
