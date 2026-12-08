@@ -24,9 +24,13 @@ export interface RatingsView {
   isCurrent(): boolean;
 }
 
-export interface Tracking {
+// What a plan reads to decide whether a tracking goes on.
+export interface PendingTracking {
   // A refresh is scheduled or in flight.
   readonly pending: boolean;
+}
+
+export interface Tracking extends PendingTracking {
   redraw(): void;
   dispose(): void;
 }
@@ -34,7 +38,7 @@ export interface Tracking {
 export interface TrackPlan {
   readonly refreshes: boolean;
   // Whether an existing tracking of the same query and view can go on instead of starting again.
-  keeps(tracking: Tracking): boolean;
+  keeps(tracking: PendingTracking): boolean;
   start(view: RatingsView): Tracking;
 }
 

@@ -27,7 +27,7 @@ export function createPosterRatingsService(track: TrackPosterRatings, clear: Cle
       return {
         signature: querySignature(query),
         refreshes: plan.refreshes,
-        keeps: tracking => plan.keeps({ pending: tracking.pending, redraw: () => tracking.redraw(), dispose: () => tracking.dispose() }),
+        keeps: tracking => plan.keeps(tracking),
         start: output => toPosterTracking(plan.start({
           show: ratings => output.show(toDisplayedRatings(ratings)),
           isCurrent: () => output.isCurrent(),

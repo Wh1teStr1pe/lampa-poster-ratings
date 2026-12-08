@@ -31,9 +31,13 @@ export interface PosterRatingsOutput {
   isCurrent(): boolean;
 }
 
-export interface PosterTracking {
+// What a plan reads to decide whether a tracking goes on.
+export interface PendingTracking {
   // A refresh is scheduled or in flight.
   readonly pending: boolean;
+}
+
+export interface PosterTracking extends PendingTracking {
   // Draws the current ratings from memory again.
   redraw(): void;
   dispose(): void;
@@ -44,7 +48,7 @@ export interface PosterRatingsPlan {
   readonly signature: string;
   readonly refreshes: boolean;
   // Whether a tracking of the same signature and view can go on instead of starting again.
-  keeps(tracking: PosterTracking): boolean;
+  keeps(tracking: PendingTracking): boolean;
   start(output: PosterRatingsOutput): PosterTracking;
 }
 
