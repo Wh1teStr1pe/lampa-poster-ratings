@@ -62,9 +62,23 @@ export function commitChangeSet(commit: string): ChangeSet {
   };
 }
 
-// The commits `to` adds over `from`, oldest first. Without `from`, the commits no remote has.
+// The commits that `to` and every local branch and tag add over the remotes and over `from`,
+// oldest first. A push names one range, so commits on the other refs it sends are included.
 export function commitsBetween(from: string | null, to: string): string[] {
-  return entries(git(['rev-list', '-z', '--reverse', to, ...(from ? ['^' + from] : ['--not', '--remotes'])]));
+  return entries(git(['rev-list', '-z', '--reverse', to, '--branches', '--tags', '--not', '--remotes', ...(from ? [from] : [])]));
+}
+
+// The commits that add `path` in the history of `to` and the local branches and tags. A rename
+// counts as an addition.
+export function commitsAdding(path: string, to: string): string[] {
+  return entries(git(['log', '-z', '--no-renames', '--diff-filter=A', '--format=%H', to, '--branches', '--tags', '--', path]));
+}
+
+// Whether `ancestor` is `commit` or one of its ancestors.
+export function descends(commit: string, ancestor: string): boolean {
+  const result = spawnSync('git', ['merge-base', '--is-ancestor', ancestor, commit], { encoding: 'utf8' });
+  if (result.status === 0 || result.status === 1) return result.status === 0;
+  throw new Error('git merge-base --is-ancestor failed: ' + result.stderr);
 }
 
 // Whether git is concluding a merge, so the commit being made records two parents.

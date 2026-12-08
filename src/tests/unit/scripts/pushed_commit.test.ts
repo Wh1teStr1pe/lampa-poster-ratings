@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pushedCommitCheck, pushedCommitProblems } from '../../../../scripts/checks/pushed/pushed_commit';
+import { checkedCommits, pushedCommitCheck, pushedCommitProblems, pushedRange } from '../../../../scripts/checks/pushed/pushed_commit';
 
 const thresholds = 'src/tests/support/architecture_thresholds.ts';
 
@@ -20,6 +20,17 @@ test('a pushed commit is checked like a commit made with the hooks', () => {
   assert.deepEqual(pushedCommitProblems('abc', 'docs: explain\n', commit({}, rules, [{ status: 'A', path: 'README.md' }])), []);
 });
 
-test('a commit made before this check existed is left to the hooks of its time', () => {
-  assert.deepEqual(pushedCommitProblems('old', 'Update stuff\n', commit({}, { 'README.md': '' }, [{ status: 'A', path: 'README.md' }])), []);
+test('only commits that descend from a commit adding the check are checked', () => {
+  const history: Record<string, readonly string[]> = { old: [], added: ['old'], removed: ['added', 'old'], restored: ['removed', 'added', 'old'] };
+  const descends = (commit: string, ancestor: string) => commit === ancestor || (history[commit] ?? []).includes(ancestor);
+  assert.deepEqual(checkedCommits(['old', 'added', 'removed', 'restored'], ['added', 'restored'], descends), ['added', 'removed', 'restored']);
+  assert.deepEqual(checkedCommits(['old'], [], descends), []);
+});
+
+test('the pushed range treats zeros and a missing ref as no ref', () => {
+  const zeros = '0'.repeat(40);
+  assert.deepEqual(pushedRange({}), { from: null, to: 'HEAD' });
+  assert.deepEqual(pushedRange({ PRE_COMMIT_FROM_REF: zeros, PRE_COMMIT_TO_REF: zeros }), { from: null, to: 'HEAD' });
+  assert.deepEqual(pushedRange({ PRE_COMMIT_FROM_REF: 'a0', PRE_COMMIT_TO_REF: 'b0' }), { from: 'a0', to: 'b0' });
+  assert.deepEqual(pushedRange({ PRE_COMMIT_FROM_REF: '' }), { from: null, to: 'HEAD' });
 });

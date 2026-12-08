@@ -13,7 +13,7 @@ const script = (name: string) => join(root, 'scripts/checks', name);
 // A fixture repository drops them, or its commands would write into that repository's index.
 function fixtureEnv(extra: Readonly<Record<string, string>> = {}): Record<string, string | undefined> {
   const inherited = Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'));
-  return { ...Object.fromEntries(inherited), GIT_CONFIG_GLOBAL: '/dev/null', ...extra };
+  return { ...Object.fromEntries(inherited), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', ...extra };
 }
 
 function run(name: string, args: readonly string[], cwd = root) {
@@ -286,5 +286,60 @@ test('a merge subject passes only on a merge commit, in the commit-msg hook and 
     const pushed = spawnSync(process.execPath, [script('pushed/check_pushed_commits.ts')], { cwd: repo, encoding: 'utf8', env });
     assert.equal(pushed.status, 1, pushed.stdout + pushed.stderr);
     assert.match(pushed.stdout + pushed.stderr, /found 1 problem/);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+// Runs the push check in a fixture repository over a range, as prek passes it.
+function pushCheck(repo: string, from: string, to = 'HEAD') {
+  const env = fixtureEnv({ PRE_COMMIT_FROM_REF: from, PRE_COMMIT_TO_REF: to });
+  const result = spawnSync(process.execPath, [script('pushed/check_pushed_commits.ts')], { cwd: repo, encoding: 'utf8', env });
+  return { status: result.status, output: result.stdout + result.stderr };
+}
+
+const fixtureCommit = (repo: string, message: string, ...flags: string[]) =>
+  git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-q', ...flags, '-m', message);
+
+test('deleting the push check and restoring it later exempts neither commit', () => {
+  const { repo, stage } = repository({ 'scripts/checks/pushed/check_pushed_commits.ts': '// stand-in\n' });
+  try {
+    git(repo, 'rm', '-q', 'scripts/checks/pushed/check_pushed_commits.ts');
+    fixtureCommit(repo, 'Remove the check');
+    stage({ 'scripts/checks/pushed/check_pushed_commits.ts': '// stand-in\n' });
+    fixtureCommit(repo, 'Restore the check');
+    const pushed = pushCheck(repo, 'HEAD~2');
+    assert.equal(pushed.status, 1);
+    assert.match(pushed.output, /found 2 problem[\s\S]*Conventional Commits[\s\S]*Conventional Commits/);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('a push checks the commits of every local ref that no remote has', () => {
+  const { repo, stage } = repository({ 'scripts/checks/pushed/check_pushed_commits.ts': '// stand-in\n' });
+  try {
+    git(repo, 'checkout', '-q', '-b', 'other');
+    stage({ 'other.md': 'other\n' });
+    fixtureCommit(repo, 'Other branch work');
+    git(repo, 'checkout', '-q', '-');
+    const pushed = pushCheck(repo, 'HEAD');
+    assert.equal(pushed.status, 1);
+    assert.match(pushed.output, /found 1 problem[\s\S]*Conventional Commits/);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('a pushed root commit, a renamed rules file and a multi-line message are read from git', () => {
+  const { repo, stage } = repository({ 'scripts/checks/pushed/check_pushed_commits.ts': '// stand-in\n', '.dependency-cruiser.cjs': 'module.exports = {};\n' });
+  try {
+    assert.match(pushCheck(repo, '0'.repeat(40)).output, /found 1 problem[\s\S]*ADR/);
+    git(repo, 'mv', '.dependency-cruiser.cjs', 'rules.cjs');
+    fixtureCommit(repo, 'refactor: move the rules');
+    const renamed = pushCheck(repo, 'HEAD~1');
+    assert.equal(renamed.status, 1);
+    assert.match(renamed.output, /ADR/);
+    git(repo, 'reset', '-q', '--hard', 'HEAD~1');
+    stage({ 'a.md': 'a\n' });
+    fixtureCommit(repo, 'fix: keep\n\nThe body explains.\n\nRed before: the test failed.');
+    assert.equal(pushCheck(repo, 'HEAD~1').status, 0, pushCheck(repo, 'HEAD~1').output);
+    stage({ 'b.md': 'b\n' });
+    fixtureCommit(repo, 'fix: keep more\n\nThe body explains, and the evidence is missing.');
+    assert.match(pushCheck(repo, 'HEAD~1').output, /found 1 problem[\s\S]*Red before/);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });

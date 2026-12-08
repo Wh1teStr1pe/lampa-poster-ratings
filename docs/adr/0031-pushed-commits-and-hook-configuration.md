@@ -1,6 +1,6 @@
 # 0031. Check each pushed commit and guard the hook configuration
 
-Status: Accepted
+Status: Accepted, amended by [0034](0034-pushed-commits-by-ancestry.md)
 Date: 2026-12-07
 
 ## Context
