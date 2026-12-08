@@ -1,5 +1,5 @@
 import { dirname, join, normalize } from 'node:path';
-import { container, headingAnchors, prose, withoutCodeSpans } from './markdown_prose';
+import { container, headingAnchors, htmlAnchors, prose, withoutCodeSpans } from './markdown_prose';
 
 export { headingAnchors } from './markdown_prose';
 
@@ -17,8 +17,11 @@ interface LinkTarget {
 }
 
 const inlineLink = /\]\(\s*(?:<([^>]+)>|((?:[^()\s]|\([^()\s]*\))+))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g;
-const referenceDefinition = /^ {0,3}\[([^\]]+)\]:\s*(?:<([^>]+)>|(\S+))/;
-const referenceLink = /\[([^\]]+)\]\[([^\]]*)\]/g;
+// A definition, not a footnote; it cannot continue a paragraph.
+const referenceDefinition = /^ {0,3}\[([^\]^][^\]]*)\]:\s*(?:<([^>]+)>|(\S+))/;
+const footnote = /^ {0,3}\[\^[^\]]+\]:/;
+// A full or collapsed reference, not an index such as arr[i][j] right after a word.
+const referenceLink = /(?<![\w\]])\[([^\]^][^\]]*)\]\[([^\]]*)\]/g;
 const htmlTag = /<[a-z][a-z0-9]*\s[^>]*>/gi;
 const linkAttribute = /\s(href|src|srcset|poster)=(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
 const label = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -43,8 +46,11 @@ function referenceTargets(lines: readonly string[], body: string): LinkTarget[] 
   const found: LinkTarget[] = [];
   const labels = new Set<string>();
   let offset = 0;
+  let blockStart = true;
   for (const line of lines) {
-    const definition = referenceDefinition.exec(line.replace(container, ''));
+    const content = line.replace(container, '');
+    const definition: RegExpExecArray | null = blockStart || content !== line ? referenceDefinition.exec(content) : null;
+    blockStart = definition !== null || footnote.test(content) || content.trim() === '';
     if (definition) {
       labels.add(label(definition[1] ?? ''));
       found.push({ at: offset, target: definition[2] ?? definition[3] ?? '' });
@@ -64,6 +70,9 @@ function targetsOf(text: string): LinkTarget[] {
   const body = lines.join('\n');
   return [...inlineTargets(body), ...htmlTargets(body), ...referenceTargets(lines, body)].sort((first, second) => first.at - second.at);
 }
+
+// The anchors GitHub gives a document: its headings, the ids and names of its HTML, and top.
+const anchorsOf = (text: string) => new Set([...headingAnchors(text), ...htmlAnchors(text), 'top']);
 
 // A percent-encoded path, or the path as written when it is not valid percent-encoding.
 function decoded(path: string): string {
@@ -92,8 +101,8 @@ export function brokenLinks(documents: ReadonlyMap<string, string>, exists: (pat
       const fromRoot = file.startsWith('/');
       const path = file ? normalize(fromRoot ? file.slice(1) : join(dirname(document), file)).replace(/\/$/, '') : document;
       const targetText = documents.get(path);
-      const missingFile = file !== '' && !exists(path);
-      const missingAnchor = anchor !== undefined && anchor !== '' && targetText !== undefined && !headingAnchors(targetText).has(decoded(anchor));
+      const missingFile = file !== '' && path !== '.' && !exists(path);
+      const missingAnchor = anchor !== undefined && anchor !== '' && targetText !== undefined && !anchorsOf(targetText).has(decoded(anchor));
       if (missingFile || missingAnchor) broken.push({ document, target });
     }
   }

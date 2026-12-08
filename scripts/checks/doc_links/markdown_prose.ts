@@ -34,21 +34,44 @@ const withoutEntities = (text: string) => text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]
 const withoutEmphasis = (text: string) =>
   text.replace(/(^|[^\p{L}\p{N}])([*_]{1,3})(?=\S)(.+?)(?<=\S)\2(?![\p{L}\p{N}])/gu, '$1$3');
 
-// GitHub's anchors for the ATX headings of a document: inline markup and emphasis removed,
-// entities decoded, lower case, punctuation other than hyphens and underscores dropped, spaces as
-// hyphens, repeats numbered.
+// The text of each ATX or setext heading, also inside quotes and lists. A setext underline follows
+// a line of text; after a blank line a run of hyphens is a thematic break, not a list marker.
+function headings(lines: readonly string[]): string[] {
+  return lines.flatMap((line, index) => {
+    const atx = /^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/.exec(line.replace(container, ''))?.[1];
+    if (atx !== undefined) return [atx];
+    const previous = (lines[index - 1] ?? '').replace(container, '');
+    const underlined = /^ {0,3}(?:=+|-+)[ \t]*$/.test(line) && previous.trim() !== '' && !/^ {0,3}#/.test(previous);
+    return underlined ? [previous.trim()] : [];
+  });
+}
+
+// GitHub's anchors for the headings of a document: inline markup and emphasis removed, entities
+// decoded, lower case, punctuation other than hyphens and underscores dropped, spaces as hyphens.
+// A repeat gets the first free number, as github-slugger counts them.
 export function headingAnchors(text: string): Set<string> {
   const seen = new Map<string, number>();
   const anchors = new Set<string>();
-  for (const line of prose(text)) {
-    const heading = /^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/.exec(line.replace(container, ''))?.[1];
-    if (heading === undefined) continue;
+  for (const heading of headings(prose(text))) {
     const plain = withoutEntities(withoutEmphasis(heading.replace(/<[^>]*>/g, '')
       .replace(/!?\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/g, '$1').replace(/`/g, '')));
     const base = plain.toLowerCase().replace(/[^\p{L}\p{N}\p{M} _-]/gu, '').replace(/ /g, '-');
-    const count = seen.get(base) ?? 0;
-    seen.set(base, count + 1);
-    anchors.add(count === 0 ? base : base + '-' + count);
+    let anchor = base;
+    let count = seen.get(base) ?? 0;
+    while (seen.has(anchor)) {
+      count += 1;
+      anchor = base + '-' + count;
+    }
+    if (anchor !== base) seen.set(base, count);
+    seen.set(anchor, 0);
+    anchors.add(anchor);
   }
   return anchors;
+}
+
+// The id and name attributes of the HTML in a document's prose, which GitHub keeps as anchors.
+export function htmlAnchors(text: string): Set<string> {
+  const body = prose(text).join('\n');
+  return new Set([...body.matchAll(/<[a-z][a-z0-9]*\s[^>]*>/gi)].flatMap(tag =>
+    [...tag[0].matchAll(/\s(?:id|name)=(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)].map(match => match[1] ?? match[2] ?? match[3] ?? '')));
 }

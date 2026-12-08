@@ -102,3 +102,29 @@ test('an absolute or root path ends the walk up its directories', () => {
 test('hyphens in a heading stay in its anchor, one per hyphen', () => {
   assert.deepEqual([...headingAnchors('# Pre-commit hooks\n## A - B\n## --flag\n')], ['pre-commit-hooks', 'a---b', '--flag']);
 });
+
+test('footnotes, a bracketed word in a paragraph and an index after a word are no links', () => {
+  const documents = new Map([['README.md', [
+    'A claim.[^1] Code like arr[i][j] in prose.',
+    'Status of the plan:',
+    '[WIP]: still open',
+    '',
+    '[^1]: A footnote with words.',
+    '[real]: gone.md',
+  ].join('\n')]]);
+  assert.deepEqual(brokenLinks(documents, path => path === 'README.md').map(link => link.target), ['gone.md']);
+});
+
+test('the repository root is a directory a link can name', () => {
+  const documents = new Map([['README.md', '[a](./) [b](/) [c](.) [d](docs/) [e](./README.md)\n']]);
+  assert.deepEqual(brokenLinks(documents, path => path === 'README.md').map(link => link.target), ['docs/']);
+});
+
+test('HTML ids and names, setext headings and #top are anchors, and repeats are numbered like GitHub', () => {
+  const target = '<a name="named"></a>\n<p id="kept">x</p>\n\nSetext title\n============\n\nSecond one\n---\n\n---\n';
+  assert.deepEqual([...headingAnchors(target)], ['setext-title', 'second-one']);
+  const documents = new Map([['README.md', '[a](#named) [b](#kept) [c](#setext-title) [d](#top) [e](#gone)\n'], ['docs/x.md', target]]);
+  assert.deepEqual(brokenLinks(new Map([...documents].map(([path, text]) => [path, path === 'README.md' ? text.replace(/\(#/g, '(docs/x.md#') : text])),
+    path => documents.has(path)).map(link => link.target), ['docs/x.md#gone']);
+  assert.deepEqual([...headingAnchors('# Dup\n# Dup\n# Dup-1\n')], ['dup', 'dup-1', 'dup-1-1']);
+});
