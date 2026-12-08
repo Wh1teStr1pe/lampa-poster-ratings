@@ -55,13 +55,14 @@ function entityResults(p: TypedProgram): string[] {
   });
 }
 
-// An entity method changes its own instance: it neither takes, returns nor builds another instance of its class.
+// An entity method or getter changes or reads its own instance: it neither takes, returns nor builds
+// another instance of its class. Static members are the class's factories, which build instances.
 function entityCopies(p: TypedProgram): string[] {
   return p.files('src/domain/entities/').flatMap(file => descendants(file).filter(ts.isClassDeclaration).flatMap(entityClass => {
     const classSymbol = entityClass.name && p.checker.getSymbolAtLocation(entityClass.name);
     if (!classSymbol) return [];
     const isClass = (type: ts.Type) => type.getSymbol() === classSymbol;
-    return entityClass.members.filter(ts.isMethodDeclaration)
+    return entityClass.members.filter((member): member is ts.MethodDeclaration | ts.GetAccessorDeclaration => ts.isMethodDeclaration(member) || ts.isGetAccessorDeclaration(member))
       .filter(method => !(ts.getModifiers(method) ?? []).some(modifier => modifier.kind === ts.SyntaxKind.StaticKeyword))
       .flatMap(method => {
         const name = classSymbol.name + '.' + method.name.getText();
@@ -107,9 +108,12 @@ function ports(p: TypedProgram): Set<ts.Symbol> {
 
 // Whether a value can hold state: it can be called, it is a collection with mutators, or a property
 // this repository declares, also through Readonly<T>, holds such a value.
+// A platform object changes through a setter method, abort or a regular expression's lastIndex.
+const changes = (type: ts.Type) => type.getProperties().some(property => /^(?:set[A-Z]\w*|abort|lastIndex)$/.test(property.name));
+
 function stateful(p: TypedProgram, type: ts.Type, depth = 0): boolean {
   if (depth > 3) return false;
-  if (type.getCallSignatures().length > 0 || mutable(type)) return true;
+  if (type.getCallSignatures().length > 0 || mutable(type) || changes(type)) return true;
   if (type.isUnionOrIntersection()) return type.types.some(part => stateful(p, part, depth + 1));
   if (!(type.flags & ts.TypeFlags.Object)) return false;
   return type.getProperties().some(property => {
@@ -129,10 +133,13 @@ function unwrapped(expression: ts.Expression): ts.Expression {
 function settled(p: TypedProgram, expression: ts.Expression): boolean {
   const value = unwrapped(expression);
   if (ts.isArrowFunction(value) || ts.isFunctionExpression(value) || ts.isIdentifier(value)) return true;
+  // Only a global or sticky expression keeps its lastIndex between calls.
+  if (ts.isRegularExpressionLiteral(value)) return !/\/[a-z]*[gy][a-z]*$/.test(value.text);
   if (ts.isCallExpression(value) && value.expression.getText() === 'Object.freeze') {
     const argument = value.arguments[0] && unwrapped(value.arguments[0]);
     if (argument && ts.isObjectLiteralExpression(argument)) return argument.properties.every(property =>
-      !ts.isPropertyAssignment(property) || settled(p, property.initializer));
+      ts.isPropertyAssignment(property) ? settled(p, property.initializer)
+        : ts.isSpreadAssignment(property) ? settled(p, property.expression) : true);
     if (argument && ts.isArrayLiteralExpression(argument)) return argument.elements.every(element => settled(p, element));
   }
   return !stateful(p, p.checker.getTypeAtLocation(value));
@@ -141,11 +148,20 @@ function settled(p: TypedProgram, expression: ts.Expression): boolean {
 // A module is loaded once per page, so a top-level value that holds state is shared by every
 // caller: a collection that can change, a closure a factory returns, or an object holding either.
 // A value typed as read-only, such as a ReadonlyMap, is read through that type only.
+// A static field of a class is module state too, unless it is read-only and settled.
 function moduleStateValues(p: TypedProgram): string[] {
-  return p.files('src/').flatMap(file => file.statements.filter(ts.isVariableStatement).flatMap(statement =>
-    statement.declarationList.declarations
-      .filter(declaration => declaration.initializer && stateful(p, p.checker.getTypeAtLocation(declaration.name)) && !settled(p, declaration.initializer))
-      .map(declaration => at(p, declaration) + ' ' + declaration.name.getText())));
+  const holds = (name: ts.Node, initializer: ts.Expression | undefined) =>
+    !!initializer && stateful(p, p.checker.getTypeAtLocation(name)) && !settled(p, initializer);
+  return p.files('src/').flatMap(file => file.statements.flatMap(statement => {
+    if (ts.isVariableStatement(statement)) return statement.declarationList.declarations
+      .filter(declaration => holds(declaration.name, declaration.initializer))
+      .map(declaration => at(p, declaration) + ' ' + declaration.name.getText());
+    if (!ts.isClassDeclaration(statement)) return [];
+    const has = (member: ts.ClassElement, kind: ts.SyntaxKind) => (ts.canHaveModifiers(member) ? ts.getModifiers(member) ?? [] : []).some(modifier => modifier.kind === kind);
+    return statement.members.filter(ts.isPropertyDeclaration)
+      .filter(field => has(field, ts.SyntaxKind.StaticKeyword) && (!has(field, ts.SyntaxKind.ReadonlyKeyword) || holds(field.name, field.initializer)))
+      .map(field => at(p, field) + ' ' + (statement.name?.text ?? 'class') + '.' + field.name.getText());
+  }));
 }
 
 // A port is an interface: an object alias with methods would escape the rules that read ports.
@@ -193,17 +209,38 @@ function persistenceCalls(p: TypedProgram): string[] {
     .map(call => at(p, call)));
 }
 
-// The session objects that hold state for the whole page are created once, by the composition.
+// The session objects that hold state for the whole page are created once, by the composition:
+// a call to a session function that returns state, however the function is named or aliased.
 // createInterest holds the state of one call, so a use case creates its own.
 const sessionCreators = /^src\/(?:application\/composition\/|application\/session\/|bootstrap[.]ts$)/;
+
+// The symbol an import alias or a constant copy of a function stands for.
+function original(p: TypedProgram, symbol: ts.Symbol | undefined): ts.Symbol | undefined {
+  let current = symbol;
+  for (let step = 0; current && step < 8; step++) {
+    if (current.flags & ts.SymbolFlags.Alias) { current = p.checker.getAliasedSymbol(current); continue; }
+    const declaration = current.valueDeclaration;
+    const copied = declaration && ts.isVariableDeclaration(declaration) && declaration.initializer && unwrapped(declaration.initializer);
+    if (!copied || !(ts.isIdentifier(copied) || ts.isPropertyAccessExpression(copied))) return current;
+    current = p.checker.getSymbolAtLocation(ts.isPropertyAccessExpression(copied) ? copied.name : copied);
+  }
+  return current;
+}
+
+// A function a module declares at its top level, not a method of an object it creates.
+const topLevel = (symbol: ts.Symbol) => {
+  const declaration = symbol.valueDeclaration;
+  return !!declaration && (ts.isFunctionDeclaration(declaration) ? ts.isSourceFile(declaration.parent)
+    : ts.isVariableDeclaration(declaration) && ts.isVariableStatement(declaration.parent.parent) && ts.isSourceFile(declaration.parent.parent.parent));
+};
 
 function sessionFactoryCalls(p: TypedProgram): string[] {
   return p.files('src/').filter(file => !sessionCreators.test(p.path(file))).flatMap(file => descendants(file)
     .filter(ts.isCallExpression)
     .filter(call => {
-      const symbol = p.checker.getSymbolAtLocation(ts.isPropertyAccessExpression(call.expression) ? call.expression.name : call.expression);
-      const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? p.checker.getAliasedSymbol(symbol) : symbol;
-      return !!target && /^create/.test(target.name) && target.name !== 'createInterest' && declaredUnder(p, target, 'src/application/session/');
+      const target = original(p, p.checker.getSymbolAtLocation(ts.isPropertyAccessExpression(call.expression) ? call.expression.name : call.expression));
+      const returned = p.checker.getResolvedSignature(call)?.getReturnType();
+      return !!target && !!returned && target.name !== 'createInterest' && topLevel(target) && declaredUnder(p, target, 'src/application/session/') && stateful(p, returned);
     })
     .map(call => at(p, call) + ' ' + call.expression.getText()));
 }
@@ -215,6 +252,9 @@ const entityClass = (p: TypedProgram) => (type: ts.Type) => {
   return !!symbol && (symbol.flags & ts.SymbolFlags.Class) !== 0 && declaredUnder(p, symbol, 'src/domain/entities/');
 };
 
+// An array, set or map, read-only or not; a union or an object that holds one entity is no collection.
+const collectionName = /^(?:Readonly)?(?:Array|Set|Map)$/;
+
 function singleEntityServices(p: TypedProgram): string[] {
   return p.files('src/domain/services/').flatMap(file => {
     const module = p.checker.getSymbolAtLocation(file);
@@ -223,22 +263,29 @@ function singleEntityServices(p: TypedProgram): string[] {
       if (!declaration) return [];
       return p.checker.getTypeOfSymbolAtLocation(symbol, declaration).getCallSignatures().flatMap(signature => {
         const types = signature.getParameters().map(parameter => p.checker.getTypeOfSymbolAtLocation(parameter, declaration));
-        const single = types.filter(type => entityClass(p)(type)).length;
-        const collection = types.some(type => !entityClass(p)(type) && reaches(p, type, entityClass(p)));
+        const single = types.filter(type => entityClass(p)(p.checker.getNonNullableType(type))).length;
+        const collection = types.some(type => collectionName.test(symbolOf(type)?.name ?? '') &&
+          p.checker.getTypeArguments(type as ts.TypeReference).some(entityClass(p)));
         return single >= 2 || collection ? [] : [p.path(file) + ': ' + symbol.name];
       });
     });
   });
 }
 
-// Ports and session objects address a title by MediaKey or MediaKeyId, never by a plain string.
-const titleAddress = /^(?:id|key|media|title|mediaKey|mediaId|titleId|titleKey)$/i;
+// Ports and session objects address a title by MediaKey or MediaKeyId, never by a plain string,
+// optional or nullable, or by an array of them.
+const titleAddress = /^(?:id|key|media|title)s?$|(?:Id|Key)s?$/;
+
+function plainString(p: TypedProgram, type: ts.Type): boolean {
+  if (p.checker.isArrayType(type)) return p.checker.getTypeArguments(type as ts.TypeReference).some(element => plainString(p, element));
+  return (type.flags & ts.TypeFlags.StringLike) !== 0;
+}
 
 function stringAddresses(p: TypedProgram): string[] {
   return p.files('src/application/').filter(file => /^src\/application\/(?:ports|session)\//.test(p.path(file))).flatMap(file => descendants(file)
     .filter(ts.isParameter)
     .filter(parameter => ts.isIdentifier(parameter.name) && titleAddress.test(parameter.name.text) &&
-      (p.checker.getTypeAtLocation(parameter).flags & ts.TypeFlags.String) !== 0)
+      plainString(p, p.checker.getNonNullableType(p.checker.getTypeAtLocation(parameter))))
     .map(parameter => at(p, parameter) + ' ' + parameter.name.getText()));
 }
 
@@ -271,10 +318,11 @@ test('use cases return response models, also through inferred types and returned
 test('entity methods neither take, return nor build another instance of their class', () => {
   assert.deepEqual(entityCopies(productionProgram()), []);
   const planted = fixtureProgram({
-    'src/domain/entities/rated_title.ts': entitySource.replace('  fail(): void', '  withoutRetry() { return RatedTitle.restore({ ...this.snapshot(), retry: null }); }\n  copy() { return new RatedTitle(this.snapshot()); }\n  failOther(other: RatedTitle, all: readonly RatedTitle[]): void { other.fail(); all.forEach(title => title.fail()); }\n  fail(): void'),
+    'src/domain/entities/rated_title.ts': entitySource.replace('  fail(): void', '  withoutRetry() { return RatedTitle.restore({ ...this.snapshot(), retry: null }); }\n  copy() { return new RatedTitle(this.snapshot()); }\n  get twin(): RatedTitle { return RatedTitle.restore(this.snapshot()); }\n  failOther(other: RatedTitle, all: readonly RatedTitle[]): void { other.fail(); all.forEach(title => title.fail()); }\n  fail(): void'),
   });
   assert.deepEqual(entityCopies(planted).map(found => found.replace(/ at .*/, '')),
     ['RatedTitle.withoutRetry returns RatedTitle', 'RatedTitle.withoutRetry creates RatedTitle', 'RatedTitle.copy returns RatedTitle', 'RatedTitle.copy creates RatedTitle',
+      'RatedTitle.twin returns RatedTitle', 'RatedTitle.twin creates RatedTitle',
       'RatedTitle.failOther takes RatedTitle as other', 'RatedTitle.failOther takes RatedTitle as all']);
 });
 
@@ -310,9 +358,17 @@ test('no module keeps state at the top level, however it was created', () => {
       'export const lookup: ReadonlyMap<string, number> = createCache();',
       'export const clock = Object.freeze({ now: () => 1, epoch: createCacheEpoch, counter: makeCounter });',
       "export const markers = Object.freeze({ badge: 'x', sizes: Object.freeze([1, 2]) });",
+      'function makeBag() { let n = 0; return { next: () => ++n }; }',
+      'export const spread = Object.freeze({ ...makeBag() });',
+      'function makeController() { return new AbortController(); }',
+      'export const controller = makeController();',
+      'export const pattern = /a/g;',
+      'export const plain = /a/;',
+      'export class Counter { static count = 0; static readonly limit = 3; }',
     ].join('\n'),
   });
-  assert.deepEqual(moduleStateValues(planted).map(found => found.replace(/^.*:\d+ /, '')), ['cache', 'names', 'epoch', 'nextId', 'registry', 'wrapped']);
+  assert.deepEqual(moduleStateValues(planted).map(found => found.replace(/^.*:\d+ /, '')),
+    ['cache', 'names', 'epoch', 'nextId', 'registry', 'wrapped', 'spread', 'controller', 'pattern', 'Counter.count']);
 });
 
 test('a port is an interface, not an alias', () => {
@@ -369,17 +425,20 @@ test('only the IndexedDB adapter restores a title or reads its state', () => {
 test('only the composition creates the session objects shared by the page', () => {
   assert.deepEqual(sessionFactoryCalls(productionProgram()), []);
   const planted = fixtureProgram({
-    'src/application/session/cache_epoch.ts': 'export function createCacheEpoch() { return { ticket: () => 1 }; }\n',
+    'src/application/session/cache_epoch.ts': 'export function createCacheEpoch() { return { ticket: () => 1 }; }\nexport function newEpoch() { return { ticket: () => 2 }; }\nexport function epochLabel(value: number) { return String(value); }\n',
     'src/application/session/interest.ts': 'export function createInterest() { return { wanted: () => true }; }\n',
     'src/application/use_cases/observe.ts': [
       "import { createCacheEpoch as epochOf } from '../session/cache_epoch';",
       "import * as session from '../session/cache_epoch';",
       "import { createInterest } from '../session/interest';",
       'export function observe() { return [epochOf(), session.createCacheEpoch(), createInterest()]; }',
+      'const make = epochOf;',
+      "export function later() { return [make(), session.newEpoch(), session.epochLabel(1)]; }",
     ].join('\n'),
     'src/application/composition/compose.ts': "import { createCacheEpoch } from '../session/cache_epoch';\nexport const compose = () => createCacheEpoch();\n",
   });
-  assert.deepEqual(sessionFactoryCalls(planted), ['src/application/use_cases/observe.ts:4 epochOf', 'src/application/use_cases/observe.ts:4 session.createCacheEpoch']);
+  assert.deepEqual(sessionFactoryCalls(planted), ['src/application/use_cases/observe.ts:4 epochOf', 'src/application/use_cases/observe.ts:4 session.createCacheEpoch',
+    'src/application/use_cases/observe.ts:6 make', 'src/application/use_cases/observe.ts:6 session.newEpoch']);
 });
 
 test('ports and session objects address a title by its key type, not by a string', () => {
@@ -388,10 +447,11 @@ test('ports and session objects address a title by its key type, not by a string
     'src/application/ports/external/notes.ts': [
       'export type MediaKeyId = string & { readonly brand: unique symbol };',
       'export interface TitleNotes { find(id: string): Promise<string>; byKey(key: MediaKeyId): void; named(label: string): void }',
+      'export interface MoreNotes { maybe(id?: string): void; nullable(media: string | null): void; many(ids: readonly string[]): void; byTmdb(tmdbId: string): void; keyed(ids: readonly MediaKeyId[]): void }',
     ].join('\n'),
     'src/application/session/memory.ts': 'export function remember(mediaKey: string, count: number) { return mediaKey.length + count; }\n',
   });
-  assert.deepEqual(stringAddresses(planted).map(found => found.replace(/^.*:\d+ /, '')), ['id', 'mediaKey']);
+  assert.deepEqual(stringAddresses(planted).map(found => found.replace(/^.*:\d+ /, '')), ['id', 'id', 'media', 'ids', 'tmdbId', 'mediaKey']);
 });
 
 test('a domain service takes several entities, or a collection of them', () => {
@@ -406,7 +466,11 @@ test('a domain service takes several entities, or a collection of them', () => {
       'export const failOne = (title: RatedTitle) => title.fail();',
       'export function failBoth(first: RatedTitle, second: RatedTitle) { first.fail(); second.fail(); }',
       'export function failAll(titles: readonly RatedTitle[]) { titles.forEach(title => title.fail()); }',
+      'export function failMaybe(title: RatedTitle | null) { title?.fail(); }',
+      'export function failBox(box: { readonly title: RatedTitle }) { box.title.fail(); }',
+      'export function failSet(titles: ReadonlySet<RatedTitle>) { titles.forEach(title => title.fail()); }',
     ].join('\n'),
   });
-  assert.deepEqual(singleEntityServices(planted), ['src/domain/services/titles.ts: worthShowing', 'src/domain/services/titles.ts: failOne']);
+  assert.deepEqual(singleEntityServices(planted), ['src/domain/services/titles.ts: worthShowing',
+    'src/domain/services/titles.ts: failMaybe', 'src/domain/services/titles.ts: failBox', 'src/domain/services/titles.ts: failOne']);
 });

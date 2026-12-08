@@ -1,6 +1,6 @@
 # 0032. Check the DDD roles through the type checker
 
-Status: Accepted
+Status: Accepted, amended by [0037](0037-domain-services-read-entities.md) and [0040](0040-type-rules-read-types.md)
 Date: 2026-12-07
 
 ## Context

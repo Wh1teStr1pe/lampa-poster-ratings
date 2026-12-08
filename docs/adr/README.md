@@ -35,11 +35,12 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0029 · Make the repository checks hold for deletions, renames and their own changes](0029-checks-that-cannot-be-skipped.md) | D23, D26, D27 | Accepted; amended by 0031 and 0036 |
 | [0030 · Record the exceptions the reviews kept](0030-recorded-exceptions.md) | D5b, D12, D25 | Accepted; amended by 0033 |
 | [0031 · Check each pushed commit and guard the hook configuration](0031-pushed-commits-and-hook-configuration.md) | D23, D26, D27 | Accepted; amended by 0034 |
-| [0032 · Check the DDD roles through the type checker](0032-roles-checked-through-the-type-checker.md) | D5b, D12, D23, D25 | Accepted |
+| [0032 · Check the DDD roles through the type checker](0032-roles-checked-through-the-type-checker.md) | D5b, D12, D23, D25 | Accepted; amended by 0037 and 0040 |
 | [0033 · Correct the records of earlier ADRs](0033-corrected-adr-records.md) | D27 | Accepted; amended by 0038 |
 | [0034 · Decide which pushed commits are checked by ancestry](0034-pushed-commits-by-ancestry.md) | D23, D26, D27 | Accepted |
 | [0035 · Allow repository check rules only paths, URLs and the TypeScript parser](0035-pure-check-rules-by-allowlist.md) | D23, D27 | Accepted |
 | [0036 · Tie ADR status links and boundary ADRs to what they record](0036-adr-links-tied-to-their-records.md) | D23, D27 | Accepted; amended by 0039 |
-| [0037 · Let domain services read entities, and check the roles a review got past](0037-domain-services-read-entities.md) | D5b, D12, D23, D25 | Accepted |
+| [0037 · Let domain services read entities, and check the roles a review got past](0037-domain-services-read-entities.md) | D5b, D12, D23, D25 | Accepted; amended by 0040 |
 | [0038 · Show the amendments of ADRs 0032 and 0033 in the status lines](0038-amendments-shown-in-status.md) | D27 | Accepted |
 | [0039 · Explain a status link by an ADR that names both ends, and a boundary by new text](0039-adr-links-named-in-the-record.md) | D23, D27 | Accepted |
+| [0040 · Read types, not names, in the type-checker rules](0040-type-rules-read-types.md) | D5b, D12, D23, D25 | Accepted |

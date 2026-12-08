@@ -211,10 +211,14 @@ function loosenedThresholds(sources: readonly SourceFile[]): string[] {
       .filter(declaration => ts.isStringLiteral(declaration.moduleSpecifier) && thresholdsModule.test(declaration.moduleSpecifier.text))
       .flatMap(declaration => {
         const bindings = declaration.importClause?.namedBindings;
+        if (bindings && ts.isNamespaceImport(bindings)) return [bindings.name.text];
         return bindings && ts.isNamedImports(bindings) ? bindings.elements.map(element => element.name.text) : [];
       }));
-    return descendants(source.syntax).flatMap(node => {
-      if (!ts.isIdentifier(node) || !names.has(node.text) || ts.isImportSpecifier(node.parent)) return [];
+    return descendants(source.syntax).flatMap(identifier => {
+      if (!ts.isIdentifier(identifier) || !names.has(identifier.text) || ts.isImportSpecifier(identifier.parent) || ts.isNamespaceImport(identifier.parent)
+        || (ts.isPropertyAccessExpression(identifier.parent) && identifier.parent.name === identifier)) return [];
+      // A namespace import is read as a threshold through its property: limits.maxFanOut.
+      const node: ts.Expression = ts.isPropertyAccessExpression(identifier.parent) && identifier.parent.expression === identifier ? identifier.parent : identifier;
       const parent = node.parent;
       const compared = ts.isBinaryExpression(parent) && parent.right === node && parent.operatorToken.kind === ts.SyntaxKind.GreaterThanToken;
       const plusOne = ts.isBinaryExpression(parent) && parent.left === node && parent.operatorToken.kind === ts.SyntaxKind.PlusToken
@@ -238,9 +242,14 @@ test('a test compares each architecture threshold as it is', () => {
       'const flipped = (n: number) => maxFanOut < n;',
       'const plusTwo = repeat(maxFanOut + 2, String);',
     ].join('\n'),
+    'src/tests/integration/namespace.test.ts': [
+      "import * as limits from '../support/architecture_thresholds';",
+      'const viaNamespace = (n: number) => n > limits.maxFanOut || n > limits.maxFanOut + 5;',
+    ].join('\n'),
   });
   assert.deepEqual(loosenedThresholds(planted), [
     'src/tests/integration/loose.test.ts:3', 'src/tests/integration/loose.test.ts:4',
     'src/tests/integration/loose.test.ts:5', 'src/tests/integration/loose.test.ts:6',
+    'src/tests/integration/namespace.test.ts:2',
   ]);
 });

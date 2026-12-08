@@ -25,7 +25,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the a
 6. A failure crossing a port is typed and has a `code()`.
 7. A recovered failure is reported once, where it is handled.
 
-Do not name modules `common`, `helpers` or `utils`, raise an architecture threshold in [architecture_thresholds.ts](src/tests/support/architecture_thresholds.ts), use time, timers, logging or browser globals in domain or application code, keep module state in any module, return an entity from a use case, add a domain service for a single entity, or write a rated title anywhere but the title store.
+Do not name modules `common`, `helpers` or `utils`, raise an architecture threshold in [architecture_thresholds.ts](src/tests/support/architecture_thresholds.ts), use time, timers, logging or browser globals in domain or application code, keep module state in any plugin module, return an entity from a use case, add a domain service for a single entity, or write a rated title anywhere but the title store.
 
 ## Test-driven development
 

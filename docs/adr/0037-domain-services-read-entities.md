@@ -1,6 +1,6 @@
 # 0037. Let domain services read entities, and check the roles a review got past
 
-Status: Accepted
+Status: Accepted, amended by [0040](0040-type-rules-read-types.md)
 Date: 2026-12-08
 
 ## Context
