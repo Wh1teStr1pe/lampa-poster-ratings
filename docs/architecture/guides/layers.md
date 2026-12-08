@@ -31,7 +31,7 @@ The source entry is `src/bootstrap.ts`. Bun bundles it into the standalone brows
 | `bootstrap.ts` | Composition root: picks the adapters and starts the UI | Every production layer |
 | `tests/` | Executable specifications and shared fakes | Everything |
 
-Only adapters, ports, the composition, bootstrap and tests may implement a port, also through an object literal typed as the port. Only the IndexedDB adapter restores a title or reads its state, and no module keeps mutable state at the top level. Only the title store and the composition may import `application/ports/repositories/`: the title store is the single writer of rated titles. No production module may import tests, and domain and application code may import neither npm packages nor Node built-ins. A test rejects time, timers, randomness, logging and browser globals in domain and application code, so they arrive only through ports.
+Only adapters, ports, the composition, bootstrap and tests may implement a port, also through an object literal typed as the port. Only the IndexedDB adapter restores a title or reads its state, and no module keeps state at the top level: no collection that can change, closure or object holding one. Only the composition and bootstrap create the session objects shared by the page. Only the title store and the composition may import `application/ports/repositories/`: the title store is the single writer of rated titles. No production module may import tests, and domain and application code may import neither npm packages nor Node built-ins. A test rejects time, timers, randomness, logging and browser globals in domain and application code, so they arrive only through ports.
 
 ## DDD roles
 

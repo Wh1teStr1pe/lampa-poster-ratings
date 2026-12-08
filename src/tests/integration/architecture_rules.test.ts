@@ -79,14 +79,15 @@ function isFreeze(expression: ts.Expression): expression is ts.CallExpression {
 }
 
 // An object or array literal is mutable unless Object.freeze wraps it, and freezing is shallow, so a
-// literal nested in a frozen one must be frozen too.
-function unfrozenLiterals(expression: ts.Expression): ts.Node[] {
+// literal nested in a frozen one must be frozen too, and an instance created inside it is shared.
+function unfrozenLiterals(expression: ts.Expression, nested = false): ts.Node[] {
   const value = unwrapped(expression);
+  if (nested && ts.isNewExpression(value)) return [value];
   if (isFreeze(value)) {
     const argument = value.arguments[0] && unwrapped(value.arguments[0]);
     if (argument && ts.isObjectLiteralExpression(argument)) return argument.properties.flatMap(property =>
-      ts.isPropertyAssignment(property) ? unfrozenLiterals(property.initializer) : []);
-    if (argument && ts.isArrayLiteralExpression(argument)) return argument.elements.flatMap(unfrozenLiterals);
+      ts.isPropertyAssignment(property) ? unfrozenLiterals(property.initializer, true) : []);
+    if (argument && ts.isArrayLiteralExpression(argument)) return argument.elements.flatMap(element => unfrozenLiterals(element, true));
     return [];
   }
   return ts.isObjectLiteralExpression(value) || ts.isArrayLiteralExpression(value) ? [value] : [];
@@ -99,7 +100,7 @@ function moduleState(sources: readonly SourceFile[]): string[] {
       const value = declaration.initializer && unwrapped(declaration.initializer);
       if (!value) return [];
       if (ts.isNewExpression(value)) return [at(source, declaration) + ' shared instance'];
-      return unfrozenLiterals(value).map(literal => at(source, literal) + ' unfrozen literal');
+      return unfrozenLiterals(value).map(found => at(source, found) + (ts.isNewExpression(found) ? ' shared instance' : ' unfrozen literal'));
     });
   }));
 }
@@ -114,10 +115,12 @@ test('plugin modules keep no mutable state at the top level', () => {
       "const markers = { badge: 'x' } as const;",
       "const nested = Object.freeze({ list: ['a'], fixed: Object.freeze(['b']) });",
       "const fine = Object.freeze({ badge: 'x' }), alsoFine = 'y';",
+      'const registry = Object.freeze({ cache: new Map<string, number>(), list: Object.freeze([new Set<string>()]) });',
     ].join('\n'),
   });
   assert.deepEqual(moduleState(planted), ['src/presentation/lampa/views/state.ts:1 let or var', 'src/presentation/lampa/views/state.ts:2 shared instance',
-    'src/presentation/lampa/views/state.ts:3 unfrozen literal', 'src/presentation/lampa/views/state.ts:4 unfrozen literal']);
+    'src/presentation/lampa/views/state.ts:3 unfrozen literal', 'src/presentation/lampa/views/state.ts:4 unfrozen literal',
+    'src/presentation/lampa/views/state.ts:6 shared instance', 'src/presentation/lampa/views/state.ts:6 shared instance']);
 });
 
 function contractCode(sources: readonly SourceFile[]): string[] {

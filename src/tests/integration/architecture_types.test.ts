@@ -55,7 +55,7 @@ function entityResults(p: TypedProgram): string[] {
   });
 }
 
-// An entity method changes its own instance: it neither returns nor builds an instance of its class.
+// An entity method changes its own instance: it neither takes, returns nor builds another instance of its class.
 function entityCopies(p: TypedProgram): string[] {
   return p.files('src/domain/entities/').flatMap(file => descendants(file).filter(ts.isClassDeclaration).flatMap(entityClass => {
     const classSymbol = entityClass.name && p.checker.getSymbolAtLocation(entityClass.name);
@@ -67,12 +67,14 @@ function entityCopies(p: TypedProgram): string[] {
         const name = classSymbol.name + '.' + method.name.getText();
         const signature = p.checker.getSignatureFromDeclaration(method);
         const returns = signature && reaches(p, signature.getReturnType(), isClass) ? [name + ' returns ' + classSymbol.name] : [];
+        const takes = (signature?.getParameters() ?? []).filter(parameter =>
+          reaches(p, p.checker.getTypeOfSymbolAtLocation(parameter, method), isClass)).map(parameter => name + ' takes ' + classSymbol.name + ' as ' + parameter.name);
         const creates = method.body ? descendants(method.body).filter(node =>
           (ts.isNewExpression(node) && p.checker.getSymbolAtLocation(node.expression) === classSymbol) ||
           (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && ts.isIdentifier(node.expression.expression) &&
             p.checker.getSymbolAtLocation(node.expression.expression) === classSymbol))
           .map(node => name + ' creates ' + classSymbol.name + ' at ' + at(p, node)) : [];
-        return [...returns, ...creates];
+        return [...takes, ...returns, ...creates];
       });
   }));
 }
@@ -103,11 +105,46 @@ function ports(p: TypedProgram): Set<ts.Symbol> {
     .flatMap(declaration => p.checker.getSymbolAtLocation(declaration.name) ?? [])));
 }
 
-// A module is loaded once per page, so a top-level collection that can change is state shared by
-// every caller, also when a factory or a call creates it.
-function mutableModuleValues(p: TypedProgram): string[] {
+// Whether a value can hold state: it can be called, it is a collection with mutators, or a property
+// this repository declares, also through Readonly<T>, holds such a value.
+function stateful(p: TypedProgram, type: ts.Type, depth = 0): boolean {
+  if (depth > 3) return false;
+  if (type.getCallSignatures().length > 0 || mutable(type)) return true;
+  if (type.isUnionOrIntersection()) return type.types.some(part => stateful(p, part, depth + 1));
+  if (!(type.flags & ts.TypeFlags.Object)) return false;
+  return type.getProperties().some(property => {
+    const declaration = property.valueDeclaration ?? property.declarations?.[0];
+    return !!declaration && declaredUnder(p, property, 'src/') && stateful(p, p.checker.getTypeOfSymbolAtLocation(property, declaration), depth + 1);
+  });
+}
+
+function unwrapped(expression: ts.Expression): ts.Expression {
+  let inner = expression;
+  while (ts.isAsExpression(inner) || ts.isSatisfiesExpression(inner) || ts.isParenthesizedExpression(inner)) inner = inner.expression;
+  return inner;
+}
+
+// A value whose state cannot leak: a function, a reference to another module value, a frozen
+// literal of such values, or a value that cannot hold state.
+function settled(p: TypedProgram, expression: ts.Expression): boolean {
+  const value = unwrapped(expression);
+  if (ts.isArrowFunction(value) || ts.isFunctionExpression(value) || ts.isIdentifier(value)) return true;
+  if (ts.isCallExpression(value) && value.expression.getText() === 'Object.freeze') {
+    const argument = value.arguments[0] && unwrapped(value.arguments[0]);
+    if (argument && ts.isObjectLiteralExpression(argument)) return argument.properties.every(property =>
+      !ts.isPropertyAssignment(property) || settled(p, property.initializer));
+    if (argument && ts.isArrayLiteralExpression(argument)) return argument.elements.every(element => settled(p, element));
+  }
+  return !stateful(p, p.checker.getTypeAtLocation(value));
+}
+
+// A module is loaded once per page, so a top-level value that holds state is shared by every
+// caller: a collection that can change, a closure a factory returns, or an object holding either.
+// A value typed as read-only, such as a ReadonlyMap, is read through that type only.
+function moduleStateValues(p: TypedProgram): string[] {
   return p.files('src/').flatMap(file => file.statements.filter(ts.isVariableStatement).flatMap(statement =>
-    statement.declarationList.declarations.filter(declaration => mutable(p.checker.getTypeAtLocation(declaration.name)))
+    statement.declarationList.declarations
+      .filter(declaration => declaration.initializer && stateful(p, p.checker.getTypeAtLocation(declaration.name)) && !settled(p, declaration.initializer))
       .map(declaration => at(p, declaration) + ' ' + declaration.name.getText())));
 }
 
@@ -156,6 +193,32 @@ function persistenceCalls(p: TypedProgram): string[] {
     .map(call => at(p, call)));
 }
 
+// The session objects that hold state for the whole page are created once, by the composition.
+// createInterest holds the state of one call, so a use case creates its own.
+const sessionCreators = /^src\/(?:application\/composition\/|application\/session\/|bootstrap[.]ts$)/;
+
+function sessionFactoryCalls(p: TypedProgram): string[] {
+  return p.files('src/').filter(file => !sessionCreators.test(p.path(file))).flatMap(file => descendants(file)
+    .filter(ts.isCallExpression)
+    .filter(call => {
+      const symbol = p.checker.getSymbolAtLocation(ts.isPropertyAccessExpression(call.expression) ? call.expression.name : call.expression);
+      const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? p.checker.getAliasedSymbol(symbol) : symbol;
+      return !!target && /^create/.test(target.name) && target.name !== 'createInterest' && declaredUnder(p, target, 'src/application/session/');
+    })
+    .map(call => at(p, call) + ' ' + call.expression.getText()));
+}
+
+// Ports and session objects address a title by MediaKey or MediaKeyId, never by a plain string.
+const titleAddress = /^(?:id|key|media|title|mediaKey|mediaId|titleId|titleKey)$/i;
+
+function stringAddresses(p: TypedProgram): string[] {
+  return p.files('src/application/').filter(file => /^src\/application\/(?:ports|session)\//.test(p.path(file))).flatMap(file => descendants(file)
+    .filter(ts.isParameter)
+    .filter(parameter => ts.isIdentifier(parameter.name) && titleAddress.test(parameter.name.text) &&
+      (p.checker.getTypeAtLocation(parameter).flags & ts.TypeFlags.String) !== 0)
+    .map(parameter => at(p, parameter) + ' ' + parameter.name.getText()));
+}
+
 const entitySource = [
   'export interface RatedTitleState { readonly id: string; readonly retry: number | null }',
   'export class RatedTitle {',
@@ -182,13 +245,14 @@ test('use cases return response models, also through inferred types and returned
   assert.deepEqual(entityResults(planted).map(found => found.split(': ')[1]), ['createLoader', 'createAsync', 'createState']);
 });
 
-test('entity methods neither return nor build an instance of their class', () => {
+test('entity methods neither take, return nor build another instance of their class', () => {
   assert.deepEqual(entityCopies(productionProgram()), []);
   const planted = fixtureProgram({
-    'src/domain/entities/rated_title.ts': entitySource.replace('  fail(): void', '  withoutRetry() { return RatedTitle.restore({ ...this.snapshot(), retry: null }); }\n  copy() { return new RatedTitle(this.snapshot()); }\n  fail(): void'),
+    'src/domain/entities/rated_title.ts': entitySource.replace('  fail(): void', '  withoutRetry() { return RatedTitle.restore({ ...this.snapshot(), retry: null }); }\n  copy() { return new RatedTitle(this.snapshot()); }\n  failOther(other: RatedTitle, all: readonly RatedTitle[]): void { other.fail(); all.forEach(title => title.fail()); }\n  fail(): void'),
   });
   assert.deepEqual(entityCopies(planted).map(found => found.replace(/ at .*/, '')),
-    ['RatedTitle.withoutRetry returns RatedTitle', 'RatedTitle.withoutRetry creates RatedTitle', 'RatedTitle.copy returns RatedTitle', 'RatedTitle.copy creates RatedTitle']);
+    ['RatedTitle.withoutRetry returns RatedTitle', 'RatedTitle.withoutRetry creates RatedTitle', 'RatedTitle.copy returns RatedTitle', 'RatedTitle.copy creates RatedTitle',
+      'RatedTitle.failOther takes RatedTitle as other', 'RatedTitle.failOther takes RatedTitle as all']);
 });
 
 test('value objects hold no array, map or set that can change', () => {
@@ -205,18 +269,27 @@ test('value objects hold no array, map or set that can change', () => {
   assert.deepEqual(mutableValueParts(planted), ['Policy.tags', 'Policy.byName', 'Policy.seen', 'Names']);
 });
 
-test('no module keeps a collection that can change at the top level, however it was created', () => {
-  assert.deepEqual(mutableModuleValues(productionProgram()), []);
+test('no module keeps state at the top level, however it was created', () => {
+  assert.deepEqual(moduleStateValues(productionProgram()), []);
   const planted = fixtureProgram({
+    'src/application/session/cache_epoch.ts': 'export interface CacheEpoch { advance(): void; ticket(): number }\nexport function createCacheEpoch(): CacheEpoch { let value = 0; return { advance: () => { value += 1; }, ticket: () => value }; }\n',
     'src/presentation/lampa/views/cache.ts': [
+      "import { createCacheEpoch } from '../../../application/session/cache_epoch';",
       'function createCache() { return new Map<string, number>(); }',
+      'function makeCounter() { let n = 0; return () => ++n; }',
       'export const cache = createCache();',
       "export const names = 'a,b'.split(',');",
+      'export const epoch = createCacheEpoch();',
+      'export const nextId = makeCounter();',
+      'export const registry = Object.freeze({ cache: new Map<string, number>() });',
+      'export const wrapped = Object.freeze({ epoch: createCacheEpoch() });',
       "export const fixed = Object.freeze('a,b'.split(','));",
       'export const lookup: ReadonlyMap<string, number> = createCache();',
+      'export const clock = Object.freeze({ now: () => 1, epoch: createCacheEpoch, counter: makeCounter });',
+      "export const markers = Object.freeze({ badge: 'x', sizes: Object.freeze([1, 2]) });",
     ].join('\n'),
   });
-  assert.deepEqual(mutableModuleValues(planted), ['src/presentation/lampa/views/cache.ts:2 cache', 'src/presentation/lampa/views/cache.ts:3 names']);
+  assert.deepEqual(moduleStateValues(planted).map(found => found.replace(/^.*:\d+ /, '')), ['cache', 'names', 'epoch', 'nextId', 'registry', 'wrapped']);
 });
 
 test('a port is an interface, not an alias', () => {
@@ -268,4 +341,32 @@ test('only the IndexedDB adapter restores a title or reads its state', () => {
     'src/infrastructure/repositories/indexeddb/repository.ts': "import { RatedTitle } from '../../../domain/entities/rated_title';\nexport const decode = (title: RatedTitle) => RatedTitle.restore(title.snapshot());\n",
   });
   assert.deepEqual(persistenceCalls(planted), ['src/application/use_cases/observe.ts:3', 'src/application/use_cases/observe.ts:3', 'src/application/use_cases/observe.ts:3']);
+});
+
+test('only the composition creates the session objects shared by the page', () => {
+  assert.deepEqual(sessionFactoryCalls(productionProgram()), []);
+  const planted = fixtureProgram({
+    'src/application/session/cache_epoch.ts': 'export function createCacheEpoch() { return { ticket: () => 1 }; }\n',
+    'src/application/session/interest.ts': 'export function createInterest() { return { wanted: () => true }; }\n',
+    'src/application/use_cases/observe.ts': [
+      "import { createCacheEpoch as epochOf } from '../session/cache_epoch';",
+      "import * as session from '../session/cache_epoch';",
+      "import { createInterest } from '../session/interest';",
+      'export function observe() { return [epochOf(), session.createCacheEpoch(), createInterest()]; }',
+    ].join('\n'),
+    'src/application/composition/compose.ts': "import { createCacheEpoch } from '../session/cache_epoch';\nexport const compose = () => createCacheEpoch();\n",
+  });
+  assert.deepEqual(sessionFactoryCalls(planted), ['src/application/use_cases/observe.ts:4 epochOf', 'src/application/use_cases/observe.ts:4 session.createCacheEpoch']);
+});
+
+test('ports and session objects address a title by its key type, not by a string', () => {
+  assert.deepEqual(stringAddresses(productionProgram()), []);
+  const planted = fixtureProgram({
+    'src/application/ports/external/notes.ts': [
+      'export type MediaKeyId = string & { readonly brand: unique symbol };',
+      'export interface TitleNotes { find(id: string): Promise<string>; byKey(key: MediaKeyId): void; named(label: string): void }',
+    ].join('\n'),
+    'src/application/session/memory.ts': 'export function remember(mediaKey: string, count: number) { return mediaKey.length + count; }\n',
+  });
+  assert.deepEqual(stringAddresses(planted).map(found => found.replace(/^.*:\d+ /, '')), ['id', 'mediaKey']);
 });
