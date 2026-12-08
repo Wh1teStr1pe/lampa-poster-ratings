@@ -7,11 +7,15 @@ import { commitMessageProblems } from '../commit_message/commit_message';
 // Deleting the command later exempts nothing.
 export const pushedCommitCheck = 'scripts/checks/pushed/check_pushed_commits.ts';
 
-// The range prek passes to a pre-push hook. A new branch has no start, a manual run has neither,
-// and git writes a missing commit as zeros.
-export function pushedRange(env: Readonly<Record<string, string | undefined>>): { from: string | null; to: string } {
+// The commits a push names: from the commit the remote has, which git may not have when another
+// clone pushed over it, to the one pushed. Zeros name no commit; a push that deletes a ref, whose
+// new commit is zeros, adds none, so it returns null.
+export function pushedRange(env: Readonly<Record<string, string | undefined>>, known: (commit: string) => boolean): { from: string | null; to: string } | null {
   const ref = (value: string | undefined) => (value && !/^0+$/.test(value) ? value : null);
-  return { from: ref(env.PRE_COMMIT_FROM_REF), to: ref(env.PRE_COMMIT_TO_REF) ?? 'HEAD' };
+  const to = env.PRE_COMMIT_TO_REF;
+  if (to && /^0+$/.test(to)) return null;
+  const from = ref(env.PRE_COMMIT_FROM_REF);
+  return { from: from && known(from) ? from : null, to: ref(to) ?? 'HEAD' };
 }
 
 // The commits this check applies to: those that descend from a commit that added its command.

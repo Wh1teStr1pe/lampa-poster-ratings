@@ -1,9 +1,9 @@
 import { report } from '../report';
-import { commitChangeSet, commitMessage, commitsAdding, commitsBetween, descends, isMerge } from '../repository_files';
+import { commitChangeSet, commitMessage, commitsAdding, commitsBetween, descends, isCommit, isMerge } from '../repository_files';
 import { checkedCommits, pushedCommitCheck, pushedCommitProblems, pushedRange } from './pushed_commit';
 
-const { from, to } = pushedRange(process.env);
-const commits = checkedCommits(commitsBetween(from, to), commitsAdding(pushedCommitCheck, to), descends);
+const range = pushedRange(process.env, isCommit);
+const commits = range ? checkedCommits(commitsBetween(range.from, range.to), commitsAdding(pushedCommitCheck, range.to), descends) : [];
 
 report('Pushed commits', commits.flatMap(commit =>
   pushedCommitProblems(commit, commitMessage(commit), commitChangeSet(commit), isMerge(commit))));

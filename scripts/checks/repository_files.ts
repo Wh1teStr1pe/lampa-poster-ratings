@@ -86,6 +86,11 @@ export function mergeInProgress(): boolean {
   return succeeds(['rev-parse', '--verify', '--quiet', 'MERGE_HEAD']);
 }
 
+// Whether git has this commit.
+export function isCommit(commit: string): boolean {
+  return succeeds(['cat-file', '-e', commit + '^{commit}']);
+}
+
 // Whether a commit has more than one parent.
 export function isMerge(commit: string): boolean {
   return git(['rev-list', '--parents', '-n', '1', commit]).trim().split(' ').length > 2;

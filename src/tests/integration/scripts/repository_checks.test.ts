@@ -396,3 +396,16 @@ test('a pushed rewrite of an accepted ADR and a pushed threshold raise are each 
     assert.match(raised.output, /found 1 problem[\s\S]*maxFanOut: 13 -> 15/);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
+
+test('a push over a start git does not have checks every unpushed commit, and a deletion checks none', () => {
+  const { repo, stage } = repository({ 'scripts/checks/pushed/check_pushed_commits.ts': '// stand-in\n' });
+  try {
+    stage({ 'a.md': 'a\n' });
+    fixtureCommit(repo, 'Unconventional subject');
+    const unknown = pushCheck(repo, 'f'.repeat(40));
+    assert.equal(unknown.status, 1, unknown.output);
+    assert.match(unknown.output, /found 1 problem[\s\S]*Conventional Commits/);
+    const deleted = pushCheck(repo, 'HEAD', '0'.repeat(40));
+    assert.equal(deleted.status, 0, deleted.output);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});

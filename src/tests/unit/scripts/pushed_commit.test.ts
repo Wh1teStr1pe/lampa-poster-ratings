@@ -27,12 +27,20 @@ test('only commits that descend from a commit adding the check are checked', () 
   assert.deepEqual(checkedCommits(['old'], [], descends), []);
 });
 
-test('the pushed range treats zeros and a missing ref as no ref', () => {
+const known = (commit: string) => commit !== 'f0';
+
+test('the pushed range treats zeros, a missing ref and a commit git does not have as no start', () => {
   const zeros = '0'.repeat(40);
-  assert.deepEqual(pushedRange({}), { from: null, to: 'HEAD' });
-  assert.deepEqual(pushedRange({ PRE_COMMIT_FROM_REF: zeros, PRE_COMMIT_TO_REF: zeros }), { from: null, to: 'HEAD' });
-  assert.deepEqual(pushedRange({ PRE_COMMIT_FROM_REF: 'a0', PRE_COMMIT_TO_REF: 'b0' }), { from: 'a0', to: 'b0' });
-  assert.deepEqual(pushedRange({ PRE_COMMIT_FROM_REF: '' }), { from: null, to: 'HEAD' });
+  assert.deepEqual(pushedRange({}, known), { from: null, to: 'HEAD' });
+  assert.deepEqual(pushedRange({ PRE_COMMIT_FROM_REF: zeros, PRE_COMMIT_TO_REF: 'b0' }, known), { from: null, to: 'b0' });
+  assert.deepEqual(pushedRange({ PRE_COMMIT_FROM_REF: 'a0', PRE_COMMIT_TO_REF: 'b0' }, known), { from: 'a0', to: 'b0' });
+  assert.deepEqual(pushedRange({ PRE_COMMIT_FROM_REF: '' }, known), { from: null, to: 'HEAD' });
+  assert.deepEqual(pushedRange({ PRE_COMMIT_FROM_REF: 'f0', PRE_COMMIT_TO_REF: 'b0' }, known), { from: null, to: 'b0' });
+});
+
+test('a push that deletes a ref has nothing to check', () => {
+  const zeros = '0'.repeat(40);
+  assert.equal(pushedRange({ PRE_COMMIT_FROM_REF: 'a0', PRE_COMMIT_TO_REF: zeros }, known), null);
 });
 
 test('a pushed commit is named by the first twelve characters of its hash', () => {
