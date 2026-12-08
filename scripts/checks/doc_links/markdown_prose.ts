@@ -16,6 +16,11 @@ export function prose(text: string): string[] {
   });
 }
 
+// A line after which a new block starts, so a reference definition may follow: a blank line (fenced
+// code is blank in the prose), an ATX heading, a setext underline or thematic break, or HTML.
+export const endsBlock = (line: string) =>
+  line.trim() === '' || /^ {0,3}(?:#{1,6}(?:[ \t]|$)|(?:=+|(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$|<)/.test(line);
+
 // Inline code spans of any number of backticks show syntax; they do not link.
 export const withoutCodeSpans = (line: string) => line.replace(/(`+)(?:(?!\1)[\s\S])*?\1/g, '');
 

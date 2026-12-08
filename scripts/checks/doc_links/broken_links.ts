@@ -1,5 +1,5 @@
 import { dirname, join, normalize } from 'node:path';
-import { container, headingAnchors, htmlAnchors, prose, withoutCodeSpans } from './markdown_prose';
+import { container, endsBlock, headingAnchors, htmlAnchors, prose, withoutCodeSpans } from './markdown_prose';
 
 export { headingAnchors } from './markdown_prose';
 
@@ -50,7 +50,7 @@ function referenceTargets(lines: readonly string[], body: string): LinkTarget[] 
   for (const line of lines) {
     const content = line.replace(container, '');
     const definition: RegExpExecArray | null = blockStart || content !== line ? referenceDefinition.exec(content) : null;
-    blockStart = definition !== null || footnote.test(content) || content.trim() === '';
+    blockStart = definition !== null || footnote.test(content) || endsBlock(content);
     if (definition) {
       labels.add(label(definition[1] ?? ''));
       found.push({ at: offset, target: definition[2] ?? definition[3] ?? '' });

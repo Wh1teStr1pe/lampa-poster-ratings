@@ -128,3 +128,10 @@ test('HTML ids and names, setext headings and #top are anchors, and repeats are 
     path => documents.has(path)).map(link => link.target), ['docs/x.md#gone']);
   assert.deepEqual([...headingAnchors('# Dup\n# Dup\n# Dup-1\n')], ['dup', 'dup-1', 'dup-1-1']);
 });
+
+test('a definition starts a block after a heading, a break, HTML or a fence, as after a blank line', () => {
+  for (const before of ['# H', 'H\n===', '---', '<!-- c -->', '```\ncode\n```']) {
+    const documents = new Map([['README.md', before + '\n[a]: gone.md\n\n[t][a]\n']]);
+    assert.deepEqual(brokenLinks(documents, path => path === 'README.md').map(link => link.target), ['gone.md'], before);
+  }
+});
