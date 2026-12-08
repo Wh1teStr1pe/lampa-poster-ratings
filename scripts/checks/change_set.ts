@@ -19,11 +19,6 @@ export interface ChangeSet {
   filesIn(directory: string): readonly string[];
 }
 
-// Whether a change takes `path` away: deletes it, or renames it to another path.
-export function removes(change: FileChange, path: string): boolean {
-  return (change.status === 'D' && change.path === path) || (change.status === 'R' && change.previous === path);
-}
-
 // Whether a change leaves a file at its path.
 export function writes(change: FileChange): boolean {
   return change.status !== 'D';
