@@ -359,3 +359,14 @@ test('an accepted status gains only links to ADRs the commit records, and no dec
     assert.equal(run('adr/check_accepted_adrs.ts', [], repo).status, 0);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
+
+test('a Node other than the pinned one is rejected, because dependency-cruiser and knip run on it', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'node-check-'));
+  try {
+    writeFileSync(join(directory, 'mise.toml'), '[tools]\nnode = "0.0.1"\n');
+    const result = run('node/check_node_version.ts', [], directory);
+    assert.equal(result.status, 1);
+    assert.match(result.output, /running Node \d+\.\d+\.\d+, but mise\.toml pins 0\.0\.1/);
+    assert.equal(run('node/check_node_version.ts', [], root).status, 0);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});

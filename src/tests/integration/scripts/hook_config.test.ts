@@ -62,6 +62,7 @@ const expected: readonly (readonly [string, string | null, readonly string[], nu
   ['check-added-large-files', null, both, 10],
   ['detect-private-key', null, both, 10],
   ['bun-version', 'bun scripts/checks/bun/check_bun_version.ts', both, 10],
+  ['node-version', 'bun scripts/checks/node/check_node_version.ts', both, 10],
   ['lockfile', 'sh -c \'test -f bun.lock || { echo "bun.lock is missing" >&2; exit 1; }; exec bun install --frozen-lockfile --dry-run\'', both, 10],
   ['english-only', 'bun scripts/checks/english/check_english_only.ts', both, 10],
   ['english-paths', 'bun scripts/checks/english/check_english_paths.ts', both, 10],

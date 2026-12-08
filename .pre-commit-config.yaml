@@ -38,6 +38,14 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: node-version
+        priority: 10
+        name: Check that the running Node is the pinned one
+        entry: bun scripts/checks/node/check_node_version.ts
+        language: system
+        pass_filenames: false
+        always_run: true
+
       - id: lockfile
         priority: 10
         name: Check that bun.lock exists and matches package.json
