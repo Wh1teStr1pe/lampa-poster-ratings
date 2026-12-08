@@ -68,10 +68,10 @@ export function commitsBetween(from: string | null, to: string): string[] {
   return entries(git(['rev-list', '-z', '--reverse', to, '--branches', '--tags', '--not', '--remotes', ...(from ? [from] : [])]));
 }
 
-// The commits that add `path` in the history of `to` and the local branches and tags. A rename
-// counts as an addition.
-export function commitsAdding(path: string, to: string): string[] {
-  return entries(git(['log', '-z', '--no-renames', '--diff-filter=A', '--format=%H', to, '--branches', '--tags', '--', path]));
+// The commits that add a file with this name in any directory, in the history of `to` and the
+// local branches and tags. A rename or a move counts as an addition, and so does the first one.
+export function commitsAdding(name: string, to: string): string[] {
+  return entries(git(['log', '-z', '--no-renames', '--diff-filter=A', '--format=%H', to, '--branches', '--tags', '--', ':(glob)**/' + name]));
 }
 
 // Whether `ancestor` is `commit` or one of its ancestors.

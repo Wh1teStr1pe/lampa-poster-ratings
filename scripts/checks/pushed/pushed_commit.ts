@@ -4,7 +4,7 @@ import { commitMessageProblems } from '../commit_message/commit_message';
 
 // This check's command. A commit that does not descend from a commit adding it predates the
 // check and was checked by the hooks of its own time, under rules older than the current ones.
-// Deleting the command later exempts nothing.
+// Deleting the command later exempts nothing, and moving it counts the commits after its first addition.
 export const pushedCommitCheck = 'scripts/checks/pushed/check_pushed_commits.ts';
 
 // The commits a push names: from the commit the remote has, which git may not have when another

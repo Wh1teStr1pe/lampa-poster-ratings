@@ -409,3 +409,19 @@ test('a push over a start git does not have checks every unpushed commit, and a 
     assert.equal(deleted.status, 0, deleted.output);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
+
+test('a commit made before the push check moved is still checked', () => {
+  const { repo, stage } = repository({ 'scripts/checks/check_pushed_commits.ts': '// stand-in\n' });
+  try {
+    stage({ 'a.md': 'a\n' });
+    fixtureCommit(repo, 'Unconventional before the move');
+    git(repo, 'checkout', '-q', '-b', 'moved', 'HEAD~1');
+    mkdirSync(join(repo, 'scripts/checks/pushed'), { recursive: true });
+    git(repo, 'mv', 'scripts/checks/check_pushed_commits.ts', 'scripts/checks/pushed/check_pushed_commits.ts');
+    fixtureCommit(repo, 'chore: move the check');
+    git(repo, 'checkout', '-q', '-');
+    const pushed = pushCheck(repo, '0'.repeat(40));
+    assert.equal(pushed.status, 1, pushed.output);
+    assert.match(pushed.output, /found 1 problem[\s\S]*Conventional Commits/);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
