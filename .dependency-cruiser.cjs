@@ -77,10 +77,14 @@ module.exports = {
     },
     {
       // A rule of a repository check is pure; its command reads files and git, and report.ts prints.
+      // A rule may use paths, URLs and the TypeScript parser, and no other runtime or package module.
       name: 'repository-check-rules-are-pure',
       severity: 'error',
       from: { path: '^scripts/checks/', pathNot: '(?:^|/)(?:check_[^/]+|repository_files|report)[.]ts$' },
-      to: { dependencyTypes: ['core'], path: '^(?:node:)?(?:child_process|fs|fs/promises|os|process)$' },
+      to: {
+        dependencyTypes: ['core', 'npm', 'npm-dev', 'npm-optional', 'npm-peer', 'npm-bundled', 'npm-no-pkg', 'npm-unknown'],
+        pathNot: '^(?:node:)?(?:path|url)$|(?:^|/)node_modules/typescript/',
+      },
     },
     {
       // Name a module after its responsibility, not after its kind.

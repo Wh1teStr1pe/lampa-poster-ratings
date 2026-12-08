@@ -30,7 +30,7 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0024 · Record which sources a stored title's freshness covers](0024-source-coverage-in-stored-titles.md) | D11, D24 | Accepted |
 | [0025 · Enforce boundaries by types and executable rules](0025-boundaries-by-types-and-rules.md) | D5, D6, D7, D23, D25 | Accepted |
 | [0026 · Pin Bun and run the checks in staged Git hooks](0026-pinned-bun-and-staged-hooks.md) | D23, D26 | Accepted; amended by 0029 |
-| [0027 · Check repository rules with small tested scripts and standard tools](0027-repository-checks.md) | D23, D26, D27, D28 | Accepted; amended by 0029 |
+| [0027 · Check repository rules with small tested scripts and standard tools](0027-repository-checks.md) | D23, D26, D27, D28 | Accepted; amended by 0029 and 0035 |
 | [0028 · Check the DDD roles, thresholds and boundary records on every commit](0028-architecture-rules-in-hooks.md) | D5b, D12, D23, D25, D26 | Accepted; amended by 0029 and 0031 |
 | [0029 · Make the repository checks hold for deletions, renames and their own changes](0029-checks-that-cannot-be-skipped.md) | D23, D26, D27 | Accepted; amended by 0031 |
 | [0030 · Record the exceptions the reviews kept](0030-recorded-exceptions.md) | D5b, D12, D25 | Accepted; amended by 0033 |
@@ -38,3 +38,4 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0032 · Check the DDD roles through the type checker](0032-roles-checked-through-the-type-checker.md) | D5b, D12, D23, D25 | Accepted |
 | [0033 · Correct the records of earlier ADRs](0033-corrected-adr-records.md) | D27 | Accepted |
 | [0034 · Decide which pushed commits are checked by ancestry](0034-pushed-commits-by-ancestry.md) | D23, D26, D27 | Accepted |
+| [0035 · Allow repository check rules only paths, URLs and the TypeScript parser](0035-pure-check-rules-by-allowlist.md) | D23, D27 | Accepted |

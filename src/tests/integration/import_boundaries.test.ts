@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 
 // Runs the rules of this repository in process, as `depcruise --config` would from the fixture:
 // rule paths are relative to the working directory, and the configuration reads it when loaded,
-// so each fixture gets its own copy. The working directory is process-wide, so runs take turns.
+// so each fixture gets its own copy, and the installed packages. The working directory is process-wide, so runs take turns.
 let previousRun: Promise<unknown> = Promise.resolve();
 
 function checkImports(modules: Record<string, string>) {
@@ -31,6 +31,7 @@ async function cruiseFixture(modules: Record<string, string>) {
       writeFileSync(file, source);
     }
     copyFileSync(join(root, '.dependency-cruiser.cjs'), join(cwd, '.dependency-cruiser.cjs'));
+    symlinkSync(join(root, 'node_modules'), join(cwd, 'node_modules'));
     process.chdir(cwd);
     const config = createRequire(import.meta.url)(join(cwd, '.dependency-cruiser.cjs')) as IConfiguration;
     const result = await cruise(['src', 'scripts'].filter(directory => existsSync(directory)),
@@ -302,8 +303,16 @@ test('repository check rules leave files, processes and git to their commands', 
 });
 
 test('repository check rules reach no file system, process, git or host module under any name', async () => {
-  const modules = ['child_process', 'fs', 'fs/promises', 'os', 'process'].flatMap(name => [name, 'node:' + name]);
+  const modules = ['child_process', 'fs', 'fs/promises', 'os', 'process', 'http', 'module', 'readline', 'worker_threads']
+    .flatMap(name => [name, 'node:' + name]).concat(['happy-dom']);
   const result = await checkImports(Object.fromEntries(modules.map((name, index) =>
     ['scripts/checks/probe/rule' + index, "import * as probe from '" + name + "';\nexport const used = probe;"])));
   for (const index of modules.keys()) assert.match(result.output, new RegExp('repository-check-rules-are-pure: scripts/checks/probe/rule' + index + '[.]ts'), modules[index]);
+});
+
+test('repository check rules may use path, url and the TypeScript parser', async () => {
+  const modules = ['path', 'node:path', 'url', 'node:url', 'typescript'];
+  const result = await checkImports(Object.fromEntries(modules.map((name, index) =>
+    ['scripts/checks/probe/rule' + index, "import * as probe from '" + name + "';\nexport const used = probe;"])));
+  assert.equal(result.status, 0, result.output);
 });

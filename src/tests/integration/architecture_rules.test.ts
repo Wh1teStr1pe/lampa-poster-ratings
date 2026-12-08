@@ -164,12 +164,14 @@ test('every port with an adapter has a contract test', () => {
 });
 
 // A rule of a repository check returns findings; only report.ts prints, and only commands read the
-// process or the runtime. No check reaches them through globalThis.
+// process or the runtime. No check reaches them through globalThis, and a rule reads no files
+// through TypeScript's `sys`.
 function checkEffects(sources: readonly SourceFile[]): string[] {
   return under(sources, 'scripts/checks/').flatMap(source => descendants(source.syntax).flatMap(node => {
-    if (!ts.isIdentifier(node) || (ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)) return [];
     const reporter = source.path === 'scripts/checks/report.ts';
     const command = reporter || /\/check_[^/]+[.]ts$/.test(source.path);
+    if (ts.isPropertyAccessExpression(node) && node.name.text === 'sys' && !command) return [at(source, node.name) + ' sys'];
+    if (!ts.isIdentifier(node) || (ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)) return [];
     if (node.text === 'globalThis') return [at(source, node) + ' globalThis'];
     if (node.text === 'console' && !reporter) return [at(source, node) + ' console'];
     if ((node.text === 'process' || node.text === 'Bun') && !command) return [at(source, node) + ' ' + node.text];
@@ -180,12 +182,12 @@ function checkEffects(sources: readonly SourceFile[]): string[] {
 test('repository check rules print nothing and read no process state', () => {
   assert.deepEqual(checkEffects(productionSources), []);
   const planted = plantedSources({
-    'scripts/checks/links/rule.ts': 'export const run = () => { console.log(process.argv, Bun.argv); globalThis.console.log(1); };',
+    'scripts/checks/links/rule.ts': 'export const run = () => { console.log(process.argv, Bun.argv); globalThis.console.log(1); ts.sys.readFile("x"); };',
     'scripts/checks/links/check_links.ts': 'process.exit(Bun.argv.length);\nconsole.log(1);',
     'scripts/checks/report.ts': 'export const report = () => { console.log(1); process.exitCode = 1; };',
   });
   assert.deepEqual(checkEffects(planted).map(found => found.replace(/:\d+ /, ' ')), [
     'scripts/checks/links/rule.ts console', 'scripts/checks/links/rule.ts process', 'scripts/checks/links/rule.ts Bun',
-    'scripts/checks/links/rule.ts globalThis', 'scripts/checks/links/check_links.ts console',
+    'scripts/checks/links/rule.ts globalThis', 'scripts/checks/links/rule.ts sys', 'scripts/checks/links/check_links.ts console',
   ]);
 });
