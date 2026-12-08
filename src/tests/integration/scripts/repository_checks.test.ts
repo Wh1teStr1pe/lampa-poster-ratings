@@ -234,10 +234,11 @@ test('every tracked path must be free of Cyrillic, binaries and links included',
     stage({ 'docs/\u0440\u0443\u0441/readme.md': 'English\n' });
     writeFileSync(join(repo, 'docs/\u0441\u043A\u0440\u0438\u043D.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00]));
     symlinkSync('readme.md', join(repo, 'docs/\u0441\u0441\u044B\u043B\u043A\u0430'));
+    stage({ 'src/\u043C\u043E\u0434\u0443\u043B\u044C.ts': 'export {};\n', '\u0444\u0430\u0439\u043B.txt': 'English\n' });
     git(repo, 'add', '-A');
     const result = run('english/check_english_paths.ts', [], repo);
     assert.equal(result.status, 1);
-    assert.match(result.output, /found 3 problem/);
+    assert.match(result.output, /found 5 problem/);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
 

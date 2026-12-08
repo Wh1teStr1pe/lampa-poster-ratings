@@ -97,3 +97,16 @@ test('no hook narrows the files it sees beyond the recorded text types and fixer
     }
   }
 });
+
+test('every rule of a change runs in its own commit hook, and the push check runs them all', async () => {
+  const { changeRules } = await import('../../../../scripts/checks/change_rules');
+  for (const [id, rule] of Object.entries(changeRules)) {
+    const command = byId(id).entry?.replace(/^bun /, '') ?? assert.fail('no command for ' + id);
+    const text = readFileSync(join(root, command), 'utf8');
+    assert.match(text, new RegExp("changeRules\\['" + id + "'\\]"), command);
+    assert.deepEqual(stages(byId(id)), ['pre-commit'], rule.name);
+  }
+  const staged = commands(join(root, 'scripts/checks')).filter(command => readFileSync(join(root, command), 'utf8').includes('stagedChangeSet('));
+  assert.deepEqual(staged.sort(), Object.keys(changeRules).map(id => byId(id).entry?.replace(/^bun /, '')).sort());
+  assert.match(readFileSync(join(root, 'scripts/checks/pushed/pushed_commit.ts'), 'utf8'), /Object\.values\(changeRules\)/);
+});

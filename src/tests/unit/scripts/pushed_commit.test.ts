@@ -34,3 +34,8 @@ test('the pushed range treats zeros and a missing ref as no ref', () => {
   assert.deepEqual(pushedRange({ PRE_COMMIT_FROM_REF: 'a0', PRE_COMMIT_TO_REF: 'b0' }), { from: 'a0', to: 'b0' });
   assert.deepEqual(pushedRange({ PRE_COMMIT_FROM_REF: '' }), { from: null, to: 'HEAD' });
 });
+
+test('a pushed commit is named by the first twelve characters of its hash', () => {
+  const problems = pushedCommitProblems('0123456789abcdef0123', 'Update stuff\n', commit({}, {}, []));
+  assert.deepEqual(problems.map(problem => problem.split(': ')[0]), ['0123456789ab']);
+});
