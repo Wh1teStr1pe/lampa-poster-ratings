@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
 import { maxComplexity, maxFanOut, maxPortMembers, maxProductionLines } from '../support/architecture_thresholds';
-import { descendants, plantedSources, productionSources, type SourceFile } from '../support/source_files';
+import { descendants, plantedSources, productionSources, testSources, type SourceFile } from '../support/source_files';
 
 // Each rule is a function of the sources. It runs on the production sources, where it finds nothing,
 // and on planted sources, where it must find exactly the violations they plant.
@@ -198,4 +198,49 @@ test('ports are implemented only in infrastructure and tests', () => {
     'src/infrastructure/system/clock.ts': 'export const systemClock: Clock = { now: () => 0 };',
   });
   assert.deepEqual(portImplementations(planted), Array(4).fill('src/application/use_cases/fake.ts: Clock'));
+});
+
+const thresholdsModule = /(?:^|\/)architecture_thresholds['"]?$/;
+
+// A threshold is compared as it is: a test may use it only as the right side of `>`, or as the
+// length of a planted fixture, `repeat(threshold, ...)` or `repeat(threshold + 1, ...)`. Arithmetic
+// or a copy elsewhere would loosen the ceiling without touching the file the hook guards.
+function loosenedThresholds(sources: readonly SourceFile[]): string[] {
+  return sources.flatMap(source => {
+    const names = new Set(source.syntax.statements.filter(ts.isImportDeclaration)
+      .filter(declaration => ts.isStringLiteral(declaration.moduleSpecifier) && thresholdsModule.test(declaration.moduleSpecifier.text))
+      .flatMap(declaration => {
+        const bindings = declaration.importClause?.namedBindings;
+        return bindings && ts.isNamedImports(bindings) ? bindings.elements.map(element => element.name.text) : [];
+      }));
+    return descendants(source.syntax).flatMap(node => {
+      if (!ts.isIdentifier(node) || !names.has(node.text) || ts.isImportSpecifier(node.parent)) return [];
+      const parent = node.parent;
+      const compared = ts.isBinaryExpression(parent) && parent.right === node && parent.operatorToken.kind === ts.SyntaxKind.GreaterThanToken;
+      const plusOne = ts.isBinaryExpression(parent) && parent.left === node && parent.operatorToken.kind === ts.SyntaxKind.PlusToken
+        && ts.isNumericLiteral(parent.right) && parent.right.text === '1';
+      const length = plusOne ? parent : node;
+      const repeated = ts.isCallExpression(length.parent) && length.parent.arguments[0] === length
+        && ts.isIdentifier(length.parent.expression) && length.parent.expression.text === 'repeat';
+      return compared || repeated ? [] : [source.path + ':' + (source.syntax.getLineAndCharacterOfPosition(node.getStart()).line + 1)];
+    });
+  });
+}
+
+test('a test compares each architecture threshold as it is', () => {
+  assert.deepEqual(loosenedThresholds(testSources()), []);
+  const planted = plantedSources({
+    'src/tests/integration/loose.test.ts': [
+      "import { maxFanOut, maxComplexity as limit } from '../support/architecture_thresholds';",
+      'const fine = (n: number) => n > maxFanOut || repeat(maxFanOut + 1, String) || repeat(limit, String);',
+      'const wider = (n: number) => n > maxFanOut + 5;',
+      'const copy = limit * 2;',
+      'const flipped = (n: number) => maxFanOut < n;',
+      'const plusTwo = repeat(maxFanOut + 2, String);',
+    ].join('\n'),
+  });
+  assert.deepEqual(loosenedThresholds(planted), [
+    'src/tests/integration/loose.test.ts:3', 'src/tests/integration/loose.test.ts:4',
+    'src/tests/integration/loose.test.ts:5', 'src/tests/integration/loose.test.ts:6',
+  ]);
 });

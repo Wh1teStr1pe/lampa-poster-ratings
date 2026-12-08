@@ -27,6 +27,12 @@ const parsed = (path: string, text: string): SourceFile =>
 export const productionSources: readonly SourceFile[] = [...sources(join(root, 'src')), ...sources(join(root, 'scripts'))]
   .map(file => parsed(relative(root, file), readFileSync(file, 'utf8')));
 
+// The TypeScript of the tests, parsed when a rule asks for it.
+export function testSources(): readonly SourceFile[] {
+  return readdirSync(join(root, 'src/tests'), { recursive: true, encoding: 'utf8' }).filter(path => path.endsWith('.ts'))
+    .map(path => parsed(join('src/tests', path), readFileSync(join(root, 'src/tests', path), 'utf8')));
+}
+
 // Sources that plant a violation, keyed by repository-relative path, for proving that a rule can fail.
 export function plantedSources(files: Readonly<Record<string, string>>): readonly SourceFile[] {
   return Object.entries(files).map(([path, text]) => parsed(path, text));
