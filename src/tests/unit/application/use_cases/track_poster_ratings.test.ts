@@ -121,17 +121,22 @@ test('a reset between scheduling and the delay prevents the lookup', async () =>
 });
 
 test('a refresh that finishes after the view moved on is not drawn, and the tracking is no longer pending', async () => {
-  let finish!: (ratings: TitleRatings) => unknown;
-  const { plan, timers } = track({ refresh: (_media, output) => { finish = output; return () => {}; } });
-  const shown: TitleRatings[] = [];
-  let current = true;
-  const tracking = plan({ media, card: scores(7), selection: both, enrich: true }).start({ show: r => shown.push(r), isCurrent: () => current });
-  await settle();
-  timers.advance(visibilityDelayMs);
-  await settle();
-  const before = shown.length;
-  current = false;
-  await finish({ imdb: '9.0', kp: '8.0' });
-  await settle();
-  assert.deepEqual([shown.length - before, tracking.pending], [0, false]);
+  // The same refresh is drawn while the view is current, so only the move skips the drawing.
+  const finished = async (currentAtFinish: boolean) => {
+    let finish!: (ratings: TitleRatings) => unknown;
+    const { plan, timers } = track({ refresh: (_media, output) => { finish = output; return () => {}; } });
+    const shown: TitleRatings[] = [];
+    let current = true;
+    const tracking = plan({ media, card: scores(7), selection: both, enrich: true }).start({ show: r => shown.push(r), isCurrent: () => current });
+    await settle();
+    timers.advance(visibilityDelayMs);
+    await settle();
+    const before = shown.length;
+    current = currentAtFinish;
+    await finish({ imdb: '9.0', kp: '8.0' });
+    await settle();
+    return [shown.length - before, tracking.pending];
+  };
+  assert.deepEqual(await finished(false), [0, false]);
+  assert.deepEqual(await finished(true), [1, false]);
 });

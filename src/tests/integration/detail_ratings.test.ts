@@ -72,8 +72,10 @@ test('the poster badge is positioned over the poster, so its place among the pos
   const win = new Window();
   try {
     installStyles(win.document as unknown as Document);
-    win.document.body.innerHTML = '<div class="card__view"><div class="lampa-poster-ratings">8.1</div><img></div>';
-    const badge = win.getComputedStyle(win.document.querySelector('.lampa-poster-ratings')!);
-    assert.deepEqual([badge.position, badge.top, badge.right, badge.zIndex, badge.pointerEvents], ['absolute', '5.6px', '5.6px', '2', 'none']);
+    for (const markup of ['<div class="lampa-poster-ratings">8.1</div><img>', '<img><div class="lampa-poster-ratings">8.1</div>']) {
+      win.document.body.innerHTML = '<div class="card__view">' + markup + '</div>';
+      const badge = win.getComputedStyle(win.document.querySelector('.lampa-poster-ratings')!);
+      assert.deepEqual([badge.position, badge.top, badge.right, badge.zIndex, badge.pointerEvents], ['absolute', '5.6px', '5.6px', '2', 'none'], markup);
+    }
   } finally { await win.happyDOM.close(); }
 });
