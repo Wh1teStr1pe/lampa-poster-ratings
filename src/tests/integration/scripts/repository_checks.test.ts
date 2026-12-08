@@ -367,6 +367,7 @@ test('a Node other than the pinned one is rejected, because dependency-cruiser a
     const result = run('node/check_node_version.ts', [], directory);
     assert.equal(result.status, 1);
     assert.match(result.output, /running Node \d+\.\d+\.\d+, but mise\.toml pins 0\.0\.1/);
+    // Like the hook, this needs the pinned Node: on a machine without it, install it with mise.
     assert.equal(run('node/check_node_version.ts', [], root).status, 0);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });

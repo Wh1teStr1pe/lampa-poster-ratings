@@ -82,6 +82,8 @@ const expected: readonly (readonly [string, string | null, readonly string[], nu
   ['full-suite', 'bun run test', push, 10],
 ];
 
+// A recorded copy of the configuration: it does not judge the hooks, it makes every change to them
+// a visible edit here, so a hook cannot be dropped, moved to another stage or regrouped unnoticed.
 test('the hooks, their commands, stages and priority groups are exactly the recorded ones', () => {
   assert.deepEqual(hooks.map(hook => [hook.id, hook.entry ?? null, stages(hook), hook.priority]), expected);
 });
