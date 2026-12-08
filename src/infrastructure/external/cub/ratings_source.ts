@@ -17,19 +17,18 @@ export function cubRatings(connection: CubConnection): RatingsSource {
   return {
     provides: cubSources,
     async fetch(media) {
-      let host: string;
-      let key: string;
-      let language: string;
+      // Reading a setting, or putting a key that is not valid text into the URL, may throw.
+      let url: string;
       try {
-        host = connection.domain();
-        key = connection.apiKey();
-        language = tmdbLanguage(connection.language());
-      } catch (error) { throw new RatingsSourceError('not_configured', error); }
-      if (!isCubHost(host) || !key) throw new RatingsSourceError('not_configured');
+        const host = connection.domain();
+        const key = connection.apiKey();
+        if (!isCubHost(host) || !key) throw new RatingsSourceError('not_configured');
+        url = cubDetailUrl(host, key, media, tmdbLanguage(connection.language()));
+      } catch (error) { throw error instanceof RatingsSourceError ? error : new RatingsSourceError('not_configured', error); }
       let request: CubRequest;
       try { request = connection.createRequest(); }
       catch (error) { throw new RatingsSourceError('transport', error); }
-      const decoded = decodeCubTitle(await requestJson(request, cubDetailUrl(host, key, media, language)), media);
+      const decoded = decodeCubTitle(await requestJson(request, url), media);
       if (typeof decoded === 'string') throw new RatingsSourceError(decoded);
       return decoded;
     },

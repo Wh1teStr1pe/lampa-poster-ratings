@@ -35,3 +35,14 @@ for (const [name, create] of Object.entries(implementations)) {
     assert.deepEqual(create('scores').provides, ['imdb', 'kp']);
   });
 }
+
+test('CUB rejects a key it cannot put in a URL as not configured, before any request', async () => {
+  let requests = 0;
+  const source = cubRatings({
+    domain: () => 'cub.example', apiKey: () => '\uD800', language: () => 'en',
+    createRequest: (): CubRequest => { requests += 1; return { native(_url, success) { success({ id: 42 }); } }; },
+  });
+  await assert.rejects(source.fetch(film), (error: unknown) =>
+    error instanceof RatingsSourceError && error.kind === 'not_configured' && error.code() === 'ratings_source.not_configured');
+  assert.equal(requests, 0);
+});
