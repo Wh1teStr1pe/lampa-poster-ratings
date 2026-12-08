@@ -1,5 +1,6 @@
+import { changeRules } from '../change_rules';
 import { report } from '../report';
 import { stagedChangeSet } from '../repository_files';
-import { acceptedAdrProblems } from './accepted_adr_changes';
 
-report('Accepted ADRs', acceptedAdrProblems(stagedChangeSet()));
+const rule = changeRules['accepted-adrs'];
+report(rule.name, rule.problems(stagedChangeSet()));

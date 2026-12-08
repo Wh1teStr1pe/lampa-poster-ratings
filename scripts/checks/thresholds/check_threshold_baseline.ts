@@ -1,5 +1,6 @@
+import { changeRules } from '../change_rules';
 import { report } from '../report';
 import { stagedChangeSet } from '../repository_files';
-import { thresholdProblems } from './threshold_baseline';
 
-report('Architecture thresholds', thresholdProblems(stagedChangeSet()));
+const rule = changeRules['threshold-baseline'];
+report(rule.name, rule.problems(stagedChangeSet()));

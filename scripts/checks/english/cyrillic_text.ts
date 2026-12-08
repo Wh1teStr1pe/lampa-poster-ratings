@@ -18,3 +18,14 @@ export function cyrillicPositions(text: string): TextPosition[] {
 export function cyrillicPaths(paths: readonly string[]): string[] {
   return paths.filter(path => cyrillicPositions(path).length > 0);
 }
+
+const utf8 = new TextDecoder('utf-8', { fatal: true });
+
+// The English problems of a file: its bytes are not UTF-8, which cannot be read as text and so is
+// reported rather than skipped, or the first Cyrillic letter of each line that has one.
+export function englishProblems(path: string, bytes: Uint8Array): string[] {
+  let text: string;
+  try { text = utf8.decode(bytes); }
+  catch { return [path + ': not UTF-8']; }
+  return cyrillicPositions(text).map(position => path + ':' + position.line + ':' + position.column);
+}

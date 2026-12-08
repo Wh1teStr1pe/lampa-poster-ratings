@@ -1,8 +1,6 @@
-import { acceptedAdrProblems } from '../adr/accepted_adr_changes';
-import { boundaryChangeWithoutAdr } from '../adr/boundary_change_adr';
 import type { ChangeSet } from '../change_set';
+import { changeRules } from '../change_rules';
 import { commitMessageProblems } from '../commit_message/commit_message';
-import { thresholdProblems } from '../thresholds/threshold_baseline';
 
 // This check's command. A commit that does not descend from a commit adding it predates the
 // check and was checked by the hooks of its own time, under rules older than the current ones.
@@ -23,14 +21,12 @@ export function checkedCommits(commits: readonly string[], additions: readonly s
 }
 
 // The problems the commit-msg and change checks would have found in one commit, so a commit made
-// with --no-verify cannot be pushed unchecked. `label` names the commit in each problem, and
-// `merge` says whether it has several parents.
-export function pushedCommitProblems(label: string, message: string, set: ChangeSet, merge = false): string[] {
-  const boundary = boundaryChangeWithoutAdr(set);
+// with --no-verify cannot be pushed unchecked. Each problem names the commit by its short hash, and
+// `merge` says whether the commit has several parents.
+export function pushedCommitProblems(commit: string, message: string, set: ChangeSet, merge = false): string[] {
+  const label = commit.slice(0, 12);
   return [
     ...commitMessageProblems(message, merge),
-    ...acceptedAdrProblems(set),
-    ...thresholdProblems(set),
-    ...(boundary ? [boundary] : []),
+    ...Object.values(changeRules).flatMap(rule => rule.problems(set)),
   ].map(problem => label + ': ' + problem);
 }
