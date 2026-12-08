@@ -1,15 +1,28 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { cruise, type IConfiguration } from 'dependency-cruiser';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
+// Runs the rules of this repository in process, as `depcruise --config` would from the fixture:
+// rule paths are relative to the working directory, and the configuration reads it when loaded,
+// so each fixture gets its own copy. The working directory is process-wide, so runs take turns.
+let previousRun: Promise<unknown> = Promise.resolve();
+
 function checkImports(modules: Record<string, string>) {
+  const run = previousRun.then(() => cruiseFixture(modules));
+  previousRun = run.catch(() => undefined);
+  return run;
+}
+
+async function cruiseFixture(modules: Record<string, string>) {
   const cwd = mkdtempSync(join(tmpdir(), 'ratings-imports-'));
+  const previous = process.cwd();
   try {
     for (const [name, source] of Object.entries(modules)) {
       // A name starting with "scripts/" is a repository check; any other name lives in src/.
@@ -17,16 +30,21 @@ function checkImports(modules: Record<string, string>) {
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, source);
     }
-    const result = spawnSync(resolve(root, 'node_modules/.bin/depcruise'),
-      ['--config', resolve(root, '.dependency-cruiser.cjs'), ...['src', 'scripts'].filter(directory => existsSync(join(cwd, directory)))],
-      { cwd, encoding: 'utf8' });
-    if (result.error) throw result.error;
-    return { status: result.status, output: result.stdout + result.stderr };
-  } finally { rmSync(cwd, { recursive: true, force: true }); }
+    copyFileSync(join(root, '.dependency-cruiser.cjs'), join(cwd, '.dependency-cruiser.cjs'));
+    process.chdir(cwd);
+    const config = createRequire(import.meta.url)(join(cwd, '.dependency-cruiser.cjs')) as IConfiguration;
+    const result = await cruise(['src', 'scripts'].filter(directory => existsSync(directory)),
+      { ...config.options, ruleSet: config, validate: true, outputType: 'err' });
+    const output = typeof result.output === 'string' ? result.output : JSON.stringify(result.output);
+    return { status: result.exitCode, output: output.replace(/\u001b\[[0-9;]*m/g, '') };
+  } finally {
+    process.chdir(previous);
+    rmSync(cwd, { recursive: true, force: true });
+  }
 }
 
-test('two use cases can import a shared application DTO', () => {
-  const result = checkImports({
+test('two use cases can import a shared application DTO', async () => {
+  const result = await checkImports({
     'application/dto/result': 'export interface Result { count: number }',
     'application/use_cases/find': "export type { Result } from '../dto/result';",
     'application/use_cases/refresh': "export type { Result } from '../dto/result';",
@@ -34,8 +52,8 @@ test('two use cases can import a shared application DTO', () => {
   assert.equal(result.status, 0, result.output);
 });
 
-test('technology adapters cannot import each other in either direction', () => {
-  const result = checkImports({
+test('technology adapters cannot import each other in either direction', async () => {
+  const result = await checkImports({
     'infrastructure/external/cub/response': 'export interface Response { id: number }',
     'infrastructure/repositories/indexeddb/schema/v1': 'export interface Stored { id: string }',
     'infrastructure/external/cub/probe': "export type { Stored } from '../../repositories/indexeddb/schema/v1';",
@@ -46,16 +64,16 @@ test('technology adapters cannot import each other in either direction', () => {
   assert.match(result.output, /boundary-infrastructure-repositories/);
 });
 
-test('another storage adapter cannot import the IndexedDB storage schema', () => {
-  const result = checkImports({
+test('another storage adapter cannot import the IndexedDB storage schema', async () => {
+  const result = await checkImports({
     'infrastructure/repositories/indexeddb/schema/v1': 'export interface Stored { expires: number }',
     'infrastructure/repositories/remote/probe': "export type { Stored } from '../indexeddb/schema/v1';",
   });
   assert.match(result.output, /unknown-importer/);
 });
 
-test('an unregistered adapter cannot depend on a registered adapter', () => {
-  const result = checkImports({
+test('an unregistered adapter cannot depend on a registered adapter', async () => {
+  const result = await checkImports({
     'infrastructure/external/cub/response': 'export interface Response { id: number }',
     'infrastructure/new_adapter/glue': "export type { Response } from '../external/cub/response';",
   });
@@ -64,8 +82,8 @@ test('an unregistered adapter cannot depend on a registered adapter', () => {
   assert.doesNotMatch(result.output, /resolve-imports/);
 });
 
-test('project directories containing node_modules in their names are still checked', () => {
-  const result = checkImports({
+test('project directories containing node_modules in their names are still checked', async () => {
+  const result = await checkImports({
     'infrastructure/external/cub/source': "export * from './my_node_modules/probe';",
     'infrastructure/external/cub/my_node_modules/probe': "export * from '../../../repositories/indexeddb/schema/v1';",
     'infrastructure/repositories/indexeddb/schema/v1': 'export const version = 1;',
@@ -74,16 +92,16 @@ test('project directories containing node_modules in their names are still check
   assert.match(result.output, /boundary-infrastructure-external-cub/);
 });
 
-test('presentation cannot directly import a shared application DTO', () => {
-  const result = checkImports({
+test('presentation cannot directly import a shared application DTO', async () => {
+  const result = await checkImports({
     'application/dto/result': 'export interface Result { count: number }',
     'presentation/lampa/controllers/probe': "export type { Result } from '../../../application/dto/result';",
   });
   assert.match(result.output, /boundary-presentation-lampa-controllers/);
 });
 
-test('presentation cannot depend on domain functions or domain types', () => {
-  const result = checkImports({
+test('presentation cannot depend on domain functions or domain types', async () => {
+  const result = await checkImports({
     'domain/value_objects/score': 'export type Score = string; export const score = () => "8.0";',
     'presentation/lampa/presenters/value': "export { score } from '../../../domain/value_objects/score';",
     'presentation/lampa/host/type': "export type { Score } from '../../../domain/value_objects/score';",
@@ -92,23 +110,23 @@ test('presentation cannot depend on domain functions or domain types', () => {
   assert.match(result.output, /boundary-presentation-lampa-host: src\/presentation\/lampa\/host\/type.ts/);
 });
 
-test('presentation consumes the public contract and cannot reach the facade or use cases', () => {
+test('presentation consumes the public contract and cannot reach the facade or use cases', async () => {
   const modules = {
     'application/contracts/poster_ratings': 'export interface PosterRatingsService { clear(): Promise<void> }',
     'application/facade/poster_ratings_service': 'export const createPosterRatingsService = () => ({});',
     'presentation/lampa/controllers/result': "export type { PosterRatingsService } from '../../../application/contracts/poster_ratings';",
   };
-  const allowed = checkImports(modules);
+  const allowed = await checkImports(modules);
   assert.equal(allowed.status, 0, allowed.output);
-  const forbidden = checkImports({
+  const forbidden = await checkImports({
     ...modules,
     'presentation/lampa/controllers/factory': "export * from '../../../application/facade/poster_ratings_service';",
   });
   assert.match(forbidden.output, /boundary-presentation-lampa-controllers: src\/presentation\/lampa\/controllers\/factory.ts/);
 });
 
-test('the public contract cannot expose a domain type through a re-export', () => {
-  const result = checkImports({
+test('the public contract cannot expose a domain type through a re-export', async () => {
+  const result = await checkImports({
     'domain/value_objects/score': 'export type Score = string;',
     'application/contracts/poster_ratings': "export type { Score } from '../../domain/value_objects/score';",
     'presentation/lampa/controllers/probe': "export type { Score } from '../../../application/contracts/poster_ratings';",
@@ -116,8 +134,8 @@ test('the public contract cannot expose a domain type through a re-export', () =
   assert.match(result.output, /boundary-application-contracts/);
 });
 
-test('views draw view models and cannot read the contract, and the host cannot reach views', () => {
-  const result = checkImports({
+test('views draw view models and cannot read the contract, and the host cannot reach views', async () => {
+  const result = await checkImports({
     'application/contracts/poster_ratings': 'export interface DisplayedRatings { imdb: string | null }',
     'presentation/lampa/presenters/badge': 'export interface BadgeViewModel { label: string | null }',
     'presentation/lampa/views/badge': "export type { BadgeViewModel } from '../presenters/badge';",
@@ -129,8 +147,8 @@ test('views draw view models and cannot read the contract, and the host cannot r
   assert.doesNotMatch(result.output, /views\/badge.ts →/);
 });
 
-test('session state cannot depend on use cases, and ports cannot depend on sessions', () => {
-  const result = checkImports({
+test('session state cannot depend on use cases, and ports cannot depend on sessions', async () => {
+  const result = await checkImports({
     'application/use_cases/ratings/show': 'export const show = 1;',
     'application/session/store': "export { show } from '../use_cases/ratings/show';",
     'application/ports/system/clock': "export * from '../../session/store';",
@@ -139,30 +157,30 @@ test('session state cannot depend on use cases, and ports cannot depend on sessi
   assert.match(result.output, /boundary-application-ports/);
 });
 
-test('placement rules include isolated modules without imports or importers', () => {
+test('placement rules include isolated modules without imports or importers', async () => {
   const valid = { 'domain/value_objects/example': 'export type Example = string;' };
-  assert.equal(checkImports(valid).status, 0);
-  const result = checkImports({ ...valid, 'misc/orphan': 'export const orphan = true;' });
+  assert.equal((await checkImports(valid)).status, 0);
+  const result = await checkImports({ ...valid, 'misc/orphan': 'export const orphan = true;' });
   assert.equal(result.status, 1, result.output);
   assert.match(result.output, /src\/misc\/orphan\.ts/);
   assert.doesNotMatch(result.output, /src\/domain\/value_objects\/example\.ts/);
 });
 
-test('bootstrap wires registered production modules and rejects unregistered local helpers', () => {
+test('bootstrap wires registered production modules and rejects unregistered local helpers', async () => {
   const modules = {
     'infrastructure/external/cub/source': 'export const source = 1;',
     bootstrap: "export { source } from './infrastructure/external/cub/source';",
   };
-  assert.equal(checkImports(modules).status, 0);
-  const result = checkImports({
+  assert.equal((await checkImports(modules)).status, 0);
+  const result = await checkImports({
     ...modules, '../outside': 'export const value = 1;',
     bootstrap: "export { value } from '../outside';",
   });
   assert.match(result.output, /boundary-bootstrap/);
 });
 
-test('domain values cannot depend on services or entities, and services cannot depend on entities', () => {
-  const result = checkImports({
+test('domain values cannot depend on services or entities, and services cannot depend on entities', async () => {
+  const result = await checkImports({
     'domain/entities/title': 'export class Title {}',
     'domain/services/policy': "export type { Title } from '../entities/title';",
     'domain/value_objects/value': "export type { Title } from '../entities/title';",
@@ -173,8 +191,8 @@ test('domain values cannot depend on services or entities, and services cannot d
   assert.match(result.output, /boundary-domain-value_objects: src\/domain\/value_objects\/other.ts/);
 });
 
-test('an entity may use domain services and values', () => {
-  const result = checkImports({
+test('an entity may use domain services and values', async () => {
+  const result = await checkImports({
     'domain/value_objects/score': 'export type Score = string;',
     'domain/services/merge': "import type { Score } from '../value_objects/score'; export const pick = (a: Score) => a;",
     'domain/entities/title': "export { pick } from '../services/merge';",
@@ -182,25 +200,25 @@ test('an entity may use domain services and values', () => {
   assert.equal(result.status, 0, result.output);
 });
 
-test('production modules cannot be named common, helpers or utils', () => {
-  const result = checkImports({
+test('production modules cannot be named common, helpers or utils', async () => {
+  const result = await checkImports({
     'domain/value_objects/utils': 'export const id = 1;',
     'domain/value_objects/score': "export { id } from './utils';",
   });
   assert.match(result.output, /no-generic-module-names/);
 });
 
-test('every generic module name and a generic folder are rejected', () => {
+test('every generic module name and a generic folder are rejected', async () => {
   const names = ['common', 'helpers', 'helper', 'utils', 'util', 'common/index'];
-  const result = checkImports(Object.fromEntries([
+  const result = await checkImports(Object.fromEntries([
     ...names.map(name => ['domain/value_objects/' + name, 'export const id = 1;']),
     ...names.map((name, index) => ['domain/value_objects/probe' + index, "export { id } from './" + name + "';"]),
   ]));
   for (const index of names.keys()) assert.match(result.output, new RegExp('no-generic-module-names: src/domain/value_objects/probe' + index + '[.]ts'), names[index]);
 });
 
-test('use cases cannot write rated titles past the title store', () => {
-  const result = checkImports({
+test('use cases cannot write rated titles past the title store', async () => {
+  const result = await checkImports({
     'application/ports/repositories/title_repository': 'export interface RatedTitleRepository { clear(): Promise<void> }',
     'application/session/title_store': "export type { RatedTitleRepository } from '../ports/repositories/title_repository';",
     'application/use_cases/ratings/bypass': "export type { RatedTitleRepository } from '../../ports/repositories/title_repository';",
@@ -209,8 +227,8 @@ test('use cases cannot write rated titles past the title store', () => {
   assert.doesNotMatch(result.output, /title_store.ts →/);
 });
 
-test('the plugin and the repository checks cannot import each other', () => {
-  const result = checkImports({
+test('the plugin and the repository checks cannot import each other', async () => {
+  const result = await checkImports({
     'domain/value_objects/score': 'export const score = 1;',
     'scripts/checks/probe': "export { score } from '../../src/domain/value_objects/score';",
     'domain/value_objects/probe': "export * from '../../../scripts/checks/probe';",
@@ -219,16 +237,16 @@ test('the plugin and the repository checks cannot import each other', () => {
   assert.match(result.output, /plugin-must-not-import-scripts: src\/domain\/value_objects\/probe.ts/);
 });
 
-test('repository checks cannot use generic module names either', () => {
-  const result = checkImports({
+test('repository checks cannot use generic module names either', async () => {
+  const result = await checkImports({
     'scripts/checks/helpers': 'export const x = 1;',
     'scripts/checks/probe': "export { x } from './helpers';",
   });
   assert.match(result.output, /no-generic-module-names: scripts\/checks\/probe.ts/);
 });
 
-test('unit tests stay isolated from adapters, the composed graph and integration support', () => {
-  const result = checkImports({
+test('unit tests stay isolated from adapters, the composed graph and integration support', async () => {
+  const result = await checkImports({
     'infrastructure/system/system_clock': 'export const systemClock = 1;',
     'application/composition/compose': 'export const compose = 1;',
     'tests/support/core': 'export const createCore = 1;',
@@ -242,8 +260,8 @@ test('unit tests stay isolated from adapters, the composed graph and integration
   assert.doesNotMatch(result.output, /builders\.test/);
 });
 
-test('unit tests cannot import bootstrap, an integration test or the browser support either', () => {
-  const result = checkImports({
+test('unit tests cannot import bootstrap, an integration test or the browser support either', async () => {
+  const result = await checkImports({
     'bootstrap': 'export const start = 1;',
     'tests/integration/flow.test': 'export const flow = 1;',
     'tests/support/browser': 'export const page = 1;',
@@ -254,8 +272,8 @@ test('unit tests cannot import bootstrap, an integration test or the browser sup
   for (const probe of ['bootstrap', 'flow', 'browser']) assert.match(result.output, new RegExp('unit-tests-stay-isolated: src/tests/unit/' + probe));
 });
 
-test('views use only the types of presenters, not their functions', () => {
-  const result = checkImports({
+test('views use only the types of presenters, not their functions', async () => {
+  const result = await checkImports({
     'presentation/lampa/presenters/badge': 'export interface Badge { text: string }\nexport const present = (): Badge => ({ text: "" });',
     'presentation/lampa/views/typed': "import type { Badge } from '../presenters/badge';\nexport const draw = (badge: Badge) => badge.text;",
     'presentation/lampa/views/calling': "import { present } from '../presenters/badge';\nexport const draw = () => present();",
@@ -264,16 +282,16 @@ test('views use only the types of presenters, not their functions', () => {
   assert.doesNotMatch(result.output, /views\/typed/);
 });
 
-test('only the title store module itself may import the repository port', () => {
-  const result = checkImports({
+test('only the title store module itself may import the repository port', async () => {
+  const result = await checkImports({
     'application/ports/repositories/title_repository': 'export interface Repository { find(): void }',
     'application/session/title_store_extra': "export type { Repository } from '../ports/repositories/title_repository';",
   });
   assert.match(result.output, /repository-only-through-title-store/);
 });
 
-test('repository check rules leave files, processes and git to their commands', () => {
-  const result = checkImports({
+test('repository check rules leave files, processes and git to their commands', async () => {
+  const result = await checkImports({
     'scripts/checks/links/rule': "import { readFileSync } from 'node:fs';\nexport const read = () => readFileSync('x');",
     'scripts/checks/links/check_links': "import { readFileSync } from 'node:fs';\nimport { read } from './rule';\nreadFileSync('x'); read();",
     'scripts/checks/repository_files': "import { spawnSync } from 'node:child_process';\nexport const git = () => spawnSync('git');",
@@ -283,9 +301,9 @@ test('repository check rules leave files, processes and git to their commands', 
   assert.doesNotMatch(result.output, /check_links|repository_files/);
 });
 
-test('repository check rules reach no file system, process, git or host module under any name', () => {
+test('repository check rules reach no file system, process, git or host module under any name', async () => {
   const modules = ['child_process', 'fs', 'fs/promises', 'os', 'process'].flatMap(name => [name, 'node:' + name]);
-  const result = checkImports(Object.fromEntries(modules.map((name, index) =>
+  const result = await checkImports(Object.fromEntries(modules.map((name, index) =>
     ['scripts/checks/probe/rule' + index, "import * as probe from '" + name + "';\nexport const used = probe;"])));
   for (const index of modules.keys()) assert.match(result.output, new RegExp('repository-check-rules-are-pure: scripts/checks/probe/rule' + index + '[.]ts'), modules[index]);
 });

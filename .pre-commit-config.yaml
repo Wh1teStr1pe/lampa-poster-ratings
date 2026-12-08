@@ -3,24 +3,35 @@ default_install_hook_types: [pre-commit, commit-msg, pre-push]
 # Checks of the tree run again on push, over the pushed files; checks of a change run on each
 # pushed commit through the pushed-commits hook.
 default_stages: [pre-commit, pre-push]
+# The two fixers rewrite files, so they run first and one at a time. Every other hook only reads
+# the tree and runs at the same priority, which prek starts concurrently.
 
 repos:
   - repo: builtin
     hooks:
       - id: trailing-whitespace
+        priority: 0
         exclude: ^(poster-ratings\.js|src/tests/integration/fixtures/)
       - id: end-of-file-fixer
+        priority: 1
         exclude: ^(poster-ratings\.js|src/tests/integration/fixtures/)
       - id: check-merge-conflict
+        priority: 10
       - id: check-json
+        priority: 10
       - id: check-yaml
+        priority: 10
       - id: check-toml
+        priority: 10
       - id: check-added-large-files
+        priority: 10
       - id: detect-private-key
+        priority: 10
 
   - repo: local
     hooks:
       - id: bun-version
+        priority: 10
         name: Check that the running Bun is the pinned one
         entry: bun scripts/checks/bun/check_bun_version.ts
         language: system
@@ -28,6 +39,7 @@ repos:
         always_run: true
 
       - id: lockfile
+        priority: 10
         name: Check that bun.lock exists and matches package.json
         entry: sh -c 'test -f bun.lock || { echo "bun.lock is missing" >&2; exit 1; }; exec bun install --frozen-lockfile --dry-run'
         language: system
@@ -35,12 +47,14 @@ repos:
         always_run: true
 
       - id: english-only
+        priority: 10
         name: Check that repository text has no Cyrillic and is UTF-8
         entry: bun scripts/checks/english/check_english_only.ts
         language: system
         types: [text]
 
       - id: english-paths
+        priority: 10
         name: Check that no tracked path has Cyrillic
         entry: bun scripts/checks/english/check_english_paths.ts
         language: system
@@ -48,6 +62,7 @@ repos:
         always_run: true
 
       - id: typos-version
+        priority: 10
         name: Check that the running typos is the pinned one
         entry: bun scripts/checks/typos/check_typos_version.ts
         language: system
@@ -55,12 +70,14 @@ repos:
         always_run: true
 
       - id: typos
+        priority: 10
         name: Check spelling
         entry: typos --force-exclude
         language: system
         types: [text]
 
       - id: doc-links
+        priority: 10
         name: Check links and anchors in the documentation
         entry: bun scripts/checks/doc_links/check_doc_links.ts
         language: system
@@ -68,6 +85,7 @@ repos:
         always_run: true
 
       - id: accepted-adrs
+        priority: 10
         name: Check that accepted ADRs change only their status
         entry: bun scripts/checks/adr/check_accepted_adrs.ts
         language: system
@@ -76,6 +94,7 @@ repos:
         stages: [pre-commit]
 
       - id: unused-code
+        priority: 10
         name: Check for unused files, exports and dependencies
         entry: bun run check:unused
         language: system
@@ -83,6 +102,7 @@ repos:
         always_run: true
 
       - id: architecture
+        priority: 10
         name: Check import boundaries
         entry: bun run check:architecture
         language: system
@@ -90,6 +110,7 @@ repos:
         always_run: true
 
       - id: boundary-adr
+        priority: 10
         name: Check that a boundary change comes with its ADR
         entry: bun scripts/checks/adr/check_boundary_adr.ts
         language: system
@@ -98,6 +119,7 @@ repos:
         stages: [pre-commit]
 
       - id: documented-layers
+        priority: 10
         name: Check that every layer in the rules is in the layer guide
         entry: bun scripts/checks/layers/check_documented_layers.ts
         language: system
@@ -105,6 +127,7 @@ repos:
         always_run: true
 
       - id: threshold-baseline
+        priority: 10
         name: Check that no architecture threshold is raised
         entry: bun scripts/checks/thresholds/check_threshold_baseline.ts
         language: system
@@ -113,6 +136,7 @@ repos:
         stages: [pre-commit]
 
       - id: typecheck
+        priority: 10
         name: Check types of core, browser, tests and scripts
         entry: bun run typecheck
         language: system
@@ -120,20 +144,23 @@ repos:
         always_run: true
 
       - id: fast-tests
+        priority: 10
         name: Run unit tests and the architecture, boundary, bundle and repository check tests
-        entry: bun test --timeout 30000 src/tests/unit src/tests/integration/architecture_metrics.test.ts src/tests/integration/architecture_rules.test.ts src/tests/integration/import_boundaries.test.ts src/tests/integration/bundle_freshness.test.ts src/tests/integration/scripts
+        entry: bun test --timeout 30000 src/tests/unit src/tests/integration/architecture_metrics.test.ts src/tests/integration/architecture_rules.test.ts src/tests/integration/architecture_types.test.ts src/tests/integration/import_boundaries.test.ts src/tests/integration/bundle_freshness.test.ts src/tests/integration/scripts
         language: system
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
 
       - id: commit-message
+        priority: 10
         name: Check the message is conventional, has no Cyrillic and states its red test
         entry: bun scripts/checks/commit_message/check_commit_message.ts
         language: system
         stages: [commit-msg]
 
       - id: pushed-commits
+        priority: 10
         name: Check each pushed commit like the commit and message hooks
         entry: bun scripts/checks/pushed/check_pushed_commits.ts
         language: system
@@ -142,6 +169,7 @@ repos:
         stages: [pre-push]
 
       - id: full-suite
+        priority: 10
         name: Run every test, including Chromium
         entry: bun run test
         language: system

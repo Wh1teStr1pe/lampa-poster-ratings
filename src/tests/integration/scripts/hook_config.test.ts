@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 
-interface Hook { id: string; entry?: string; stages?: string[]; always_run?: boolean; pass_filenames?: boolean; types?: string[] }
+interface Hook { id: string; entry?: string; stages?: string[]; always_run?: boolean; pass_filenames?: boolean; types?: string[]; priority?: number }
 interface Config { minimum_prek_version?: string; default_stages: string[]; repos: { repo: string; hooks: Hook[] }[] }
 
 const yaml = (globalThis as unknown as { Bun: { YAML: { parse(text: string): unknown } } }).Bun.YAML;
@@ -41,4 +41,59 @@ test('checks of a change run on commit and on each pushed commit, checks of the 
   for (const hook of tree) assert.deepEqual(stages(hook), ['pre-commit', 'pre-push'], hook.id);
   assert.equal(byId('lockfile').always_run, true);
   assert.match(config.minimum_prek_version ?? '', /^\d+\.\d+\.\d+$/);
+});
+
+const both = ['pre-commit', 'pre-push'];
+const commit = ['pre-commit'];
+const push = ['pre-push'];
+const fastTests = 'bun test --timeout 30000 src/tests/unit src/tests/integration/architecture_metrics.test.ts '
+  + 'src/tests/integration/architecture_rules.test.ts src/tests/integration/architecture_types.test.ts '
+  + 'src/tests/integration/import_boundaries.test.ts src/tests/integration/bundle_freshness.test.ts src/tests/integration/scripts';
+
+// Every hook, in order, with what it runs, when, and in which priority group. A hook removed,
+// added, retargeted or moved out of its stage fails here.
+const expected: readonly (readonly [string, string | null, readonly string[], number])[] = [
+  ['trailing-whitespace', null, both, 0],
+  ['end-of-file-fixer', null, both, 1],
+  ['check-merge-conflict', null, both, 10],
+  ['check-json', null, both, 10],
+  ['check-yaml', null, both, 10],
+  ['check-toml', null, both, 10],
+  ['check-added-large-files', null, both, 10],
+  ['detect-private-key', null, both, 10],
+  ['bun-version', 'bun scripts/checks/bun/check_bun_version.ts', both, 10],
+  ['lockfile', 'sh -c \'test -f bun.lock || { echo "bun.lock is missing" >&2; exit 1; }; exec bun install --frozen-lockfile --dry-run\'', both, 10],
+  ['english-only', 'bun scripts/checks/english/check_english_only.ts', both, 10],
+  ['english-paths', 'bun scripts/checks/english/check_english_paths.ts', both, 10],
+  ['typos-version', 'bun scripts/checks/typos/check_typos_version.ts', both, 10],
+  ['typos', 'typos --force-exclude', both, 10],
+  ['doc-links', 'bun scripts/checks/doc_links/check_doc_links.ts', both, 10],
+  ['accepted-adrs', 'bun scripts/checks/adr/check_accepted_adrs.ts', commit, 10],
+  ['unused-code', 'bun run check:unused', both, 10],
+  ['architecture', 'bun run check:architecture', both, 10],
+  ['boundary-adr', 'bun scripts/checks/adr/check_boundary_adr.ts', commit, 10],
+  ['documented-layers', 'bun scripts/checks/layers/check_documented_layers.ts', both, 10],
+  ['threshold-baseline', 'bun scripts/checks/thresholds/check_threshold_baseline.ts', commit, 10],
+  ['typecheck', 'bun run typecheck', both, 10],
+  ['fast-tests', fastTests, commit, 10],
+  ['commit-message', 'bun scripts/checks/commit_message/check_commit_message.ts', ['commit-msg'], 10],
+  ['pushed-commits', 'bun scripts/checks/pushed/check_pushed_commits.ts', push, 10],
+  ['full-suite', 'bun run test', push, 10],
+];
+
+test('the hooks, their commands, stages and priority groups are exactly the recorded ones', () => {
+  assert.deepEqual(hooks.map(hook => [hook.id, hook.entry ?? null, stages(hook), hook.priority]), expected);
+});
+
+test('no hook narrows the files it sees beyond the recorded text types and fixer exclusions', () => {
+  const allowed = new Set(['id', 'name', 'entry', 'language', 'pass_filenames', 'always_run', 'stages', 'types', 'priority']);
+  for (const hook of local) for (const key of Object.keys(hook)) assert.ok(allowed.has(key), hook.id + ' sets ' + key);
+  const fixed = '^(poster-ratings\\.js|src/tests/integration/fixtures/)';
+  for (const repo of config.repos.filter(repo => repo.repo !== 'local')) {
+    for (const hook of repo.hooks) {
+      const { id, priority, ...rest } = hook as Hook & { exclude?: string };
+      const exclusion = ['trailing-whitespace', 'end-of-file-fixer'].includes(id) ? { exclude: fixed } : {};
+      assert.deepEqual(rest, exclusion, id + ' ' + String(priority));
+    }
+  }
 });
