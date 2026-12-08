@@ -761,15 +761,23 @@
     return {
       provides: cubSources,
       async fetch(media) {
+        let host, key, language;
+        try {
+          host = connection.domain();
+          key = connection.apiKey();
+          language = connection.language();
+        } catch (error) {
+          throw new RatingsSourceError("not_configured", error);
+        }
+        if (!isCubHost(host) || !key)
+          throw new RatingsSourceError("not_configured");
         let url;
         try {
-          const host = connection.domain();
-          const key = connection.apiKey();
-          if (!isCubHost(host) || !key)
-            throw new RatingsSourceError("not_configured");
-          url = cubDetailUrl(host, key, media, tmdbLanguage(connection.language()));
+          url = cubDetailUrl(host, key, media, tmdbLanguage(language));
         } catch (error) {
-          throw error instanceof RatingsSourceError ? error : new RatingsSourceError("not_configured", error);
+          if (error instanceof URIError)
+            throw new RatingsSourceError("not_configured", error);
+          throw error;
         }
         let request;
         try {
