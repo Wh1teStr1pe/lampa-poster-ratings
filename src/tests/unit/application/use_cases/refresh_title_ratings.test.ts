@@ -86,3 +86,32 @@ test('a source failure without a code of its own is reported as a failed source'
   await delivered;
   assert.deepEqual(events, [{ code: 'ratings_source.failed' }]);
 });
+
+test('a due lookup that no view waits for any more is not made', async () => {
+  let calls = 0;
+  const title = titleFrom(media, { imdb: '7.0', kp: null, expires: 0 });
+  const titles: TitleRecords = { peek: () => title, current: () => title, load: async () => title, save: () => {} };
+  const refresh = createRefreshTitleRatings({
+    titles, source: { provides: ['imdb', 'kp'], fetch: async () => { calls++; return scores(8); } },
+    queue: { subscribe(_media, listener, run) { void run(() => false).then(listener); return () => {}; } },
+    policy: defaultRatingsPolicy, clock: { now: () => 1000 }, epoch: { ticket: () => ({ valid: () => true }) }, diagnostics: { report: () => {} },
+  });
+  assert.deepEqual(await new Promise(resolve => refresh(media, resolve)), { imdb: '7.0', kp: null });
+  assert.equal(calls, 0);
+});
+
+test('a defect while completing a lookup is reported once as a lookup defect and backs off', async () => {
+  const title = titleFrom(media, { imdb: '7.0', kp: null, expires: 0 });
+  Object.assign(title, { completeLookup() { throw new Error('defect'); } });
+  const { delivered, saved, events } = refreshWith(title, answering(8.1, 7.5));
+  assert.deepEqual(await delivered, { imdb: '7.0', kp: null });
+  assert.deepEqual(events.map(event => event.code), ['ratings_lookup.failed']);
+  assert.deepEqual(saved.map(saved => flatten(saved).retryAfter), [1000 + 300_000]);
+});
+
+test('a lookup that fails after a reset reports, changes and saves nothing', async () => {
+  const title = titleFrom(media, { imdb: '7.0', kp: null, expires: 0 });
+  const { delivered, saved, events } = refreshWith(title, { provides: ['imdb', 'kp'], fetch: async () => { throw new RatingsSourceError('timeout'); } }, false);
+  assert.deepEqual(await delivered, { imdb: '7.0', kp: null });
+  assert.deepEqual([saved.length, events.length], [0, 0]);
+});

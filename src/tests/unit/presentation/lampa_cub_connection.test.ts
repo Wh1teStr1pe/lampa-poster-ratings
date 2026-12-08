@@ -18,3 +18,12 @@ test('a domain or API key that is not a string counts as missing', () => {
   const connection = lampaCubConnection(host({ cub_domain: 42 }, () => ({ key: 'object' })));
   assert.deepEqual([connection.domain(), connection.apiKey()], ['', '']);
 });
+
+test('without the Lampa manifest or TMDB settings the domain and key are missing, not defaulted', () => {
+  const bare = { Storage: { field: () => undefined }, Reguest: UnusedRequest };
+  const connection = lampaCubConnection(bare);
+  assert.deepEqual([connection.domain(), connection.apiKey()], ['', '']);
+  assert.equal(lampaCubConnection({ ...bare, TMDB: {} }).apiKey(), '');
+  assert.equal(lampaCubConnection(host({ cub_domain: 'CUB.Example' }, () => 'Key')).domain(), 'CUB.Example');
+  assert.ok(lampaCubConnection(bare).createRequest() instanceof UnusedRequest);
+});

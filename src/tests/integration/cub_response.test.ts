@@ -160,3 +160,19 @@ test('the CUB deadline is 6 seconds', async () => {
   } finally { globalThis.setTimeout = real; }
   assert.deepEqual(delays, [6000]);
 });
+
+test('a language is two letters with an optional region, matched from its start', async () => {
+  for (const language of ['xru', 'russian', 'ru-', 'ru-RUS']) {
+    assert.match(await requestedUrl(language), /&include_image_language=en,null&language=en$/, language);
+  }
+  assert.match(await requestedUrl('RU'), /&include_image_language=RU,en,null&language=RU$/);
+  assert.match(await requestedUrl('pt_BR'), /&include_image_language=pt,en,null&language=pt_BR$/);
+});
+
+test('a host may use capital letters and hyphens between its labels', async () => {
+  for (const host of ['CUB.Example', 'my-cub.example']) {
+    let url = '';
+    await cubRatingsOf(() => host, () => 'k', () => 'ru', answering(target => { url = target; })).fetch(film);
+    assert.ok(url.startsWith('https://tmdb.' + host + '/3/movie/'), host);
+  }
+});

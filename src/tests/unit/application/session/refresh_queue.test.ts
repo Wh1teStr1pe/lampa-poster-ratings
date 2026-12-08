@@ -149,3 +149,23 @@ test('the same callback subscribed twice stays served after one of its subscript
   await tick();
   assert.deepEqual(received, ['8.0']);
 });
+
+test('cancelling a queued lookup from before a reset keeps the lookup queued after it for the same title', async () => {
+  const queue = createRefreshQueue<string>(createCacheEpoch(), { report: () => {} });
+  const replies: ((value: string) => void)[] = [];
+  const started: string[] = [];
+  const job = (name: string) => () => { started.push(name); return new Promise<string>(resolve => replies.push(resolve)); };
+  queue.subscribe(key('1'), () => {}, job('busy 1'));
+  queue.subscribe(key('2'), () => {}, job('busy 2'));
+  const cancelOld = queue.subscribe(key('3'), () => {}, job('old 3'));
+  queue.clear();
+  const received: string[] = [];
+  queue.subscribe(key('3'), value => received.push(value), job('new 3'));
+  cancelOld();
+  replies[0]!('done');
+  await tick();
+  assert.deepEqual(started, ['busy 1', 'busy 2', 'new 3']);
+  replies[2]!('6.5');
+  await tick();
+  assert.deepEqual(received, ['6.5']);
+});

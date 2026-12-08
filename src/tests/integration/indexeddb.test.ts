@@ -4,6 +4,7 @@ import { IDBFactory, forceCloseDatabase } from 'fake-indexeddb';
 import type { RatedTitleRepository } from '../../application/ports/repositories/title_repository';
 import type { MediaKey } from '../../domain/value_objects/media_key';
 import { indexedDbTitleRepository } from '../../infrastructure/repositories/indexeddb/indexeddb_title_repository';
+import { evictExcess } from '../../infrastructure/repositories/indexeddb/stored_titles_limit';
 import { flatten, titleFrom, type FlatEntry, key as testKey } from '../support/builders';
 import { RatedTitle } from '../../domain/entities/rated_title';
 
@@ -355,4 +356,19 @@ test('a stored last card is read back with its scores', async () => {
 test('a last card without both v1 score fields is no last card', async () => {
   const state = await decodedV1('movie:42', { imdb: '8.0', kp: null, expires: 5, partialCard: true, lastCard: { imdb: '8.0' } });
   assert.deepEqual([state.partialCard, state.lastCard], [true, null]);
+});
+
+test('eviction takes the earliest indexed titles, then as many first keys as are still above the limit', async () => {
+  const db = await openVersionOne(new IDBFactory());
+  const tx = db.transaction('ratings', 'readwrite');
+  const store = tx.objectStore('ratings');
+  store.put({ imdb: '7.0', kp: null, expires: 1 }, 'i1');
+  store.put({ imdb: '7.0', kp: null, expires: 2 }, 'i2');
+  for (const id of ['u1', 'u2', 'u3', 'u4']) store.put({ imdb: null }, id);
+  store.put({ imdb: '8.0', kp: null, expires: 3 }, 'w');
+  evictExcess(store, 'w', 3);
+  await committed(tx);
+  const keys = db.transaction('ratings').objectStore('ratings').getAllKeys();
+  assert.deepEqual(await new Promise(resolve => { keys.onsuccess = () => resolve(keys.result); }), ['u3', 'u4', 'w']);
+  db.close();
 });

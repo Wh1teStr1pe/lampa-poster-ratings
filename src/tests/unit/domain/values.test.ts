@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { blocks, freshUntil, isFresh, isNever, never, retryNotBefore } from '../../../domain/value_objects/lifetime';
 import { defaultRatingsPolicy, lookupFreshness, policyFor } from '../../../domain/value_objects/ratings_policy';
 import { mediaKeyFromCatalog as resolveMediaKey, parseMediaKey, mediaKeyId } from '../../../domain/value_objects/media_key';
-import { hasAllOf, hasSelected, pick } from '../../../domain/value_objects/ratings';
+import { hasAllOf, hasSelected, noRatings, perSource, pick } from '../../../domain/value_objects/ratings';
+import { ratingSources } from '../../../domain/value_objects/rating_source';
 import { parseScore } from '../../../domain/value_objects/score';
 import { scores, key } from '../../support/builders';
 
@@ -65,4 +66,13 @@ test('never is the zero moment, the only one that counts as never current', () =
   assert.deepEqual([never, freshUntil(0)!, freshUntil(-1)!, freshUntil(1)!].map(isNever), [true, true, false, false]);
   assert.deepEqual([isFresh(freshUntil(1001)!, 1000), isFresh(freshUntil(1000)!, 1000)], [true, false]);
   assert.deepEqual([blocks(null, 1000), blocks(retryNotBefore(1001), 1000), blocks(retryNotBefore(1000), 1000)], [false, true, false]);
+});
+
+test('shared domain values cannot be changed, so no caller can alter them for another', () => {
+  const policy = policyFor(['imdb']);
+  for (const [name, value] of Object.entries({
+    noRatings, perSource: perSource(() => 1), ratingSources, never, defaultRatingsPolicy, policy, completeWith: policy.completeWith,
+    mediaKey: key('movie', 1),
+  })) assert.ok(Object.isFrozen(value), name);
+  assert.throws(() => { (noRatings as { imdb: unknown }).imdb = '9.9'; }, TypeError);
 });

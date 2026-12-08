@@ -67,3 +67,13 @@ test('the injected style wins over an inline display Lampa sets on a native scor
     assert.deepEqual(shown, ['none', 'none']);
   } finally { await win.happyDOM.close(); }
 });
+
+test('the poster badge is positioned over the poster, so its place among the poster children does not matter', async () => {
+  const win = new Window();
+  try {
+    installStyles(win.document as unknown as Document);
+    win.document.body.innerHTML = '<div class="card__view"><div class="lampa-poster-ratings">8.1</div><img></div>';
+    const badge = win.getComputedStyle(win.document.querySelector('.lampa-poster-ratings')!);
+    assert.deepEqual([badge.position, badge.top, badge.right, badge.zIndex, badge.pointerEvents], ['absolute', '5.6px', '5.6px', '2', 'none']);
+  } finally { await win.happyDOM.close(); }
+});

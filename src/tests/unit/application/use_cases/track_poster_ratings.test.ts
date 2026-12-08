@@ -119,3 +119,19 @@ test('a reset between scheduling and the delay prevents the lookup', async () =>
   await settle();
   assert.equal(refreshes, 0);
 });
+
+test('a refresh that finishes after the view moved on is not drawn, and the tracking is no longer pending', async () => {
+  let finish!: (ratings: TitleRatings) => unknown;
+  const { plan, timers } = track({ refresh: (_media, output) => { finish = output; return () => {}; } });
+  const shown: TitleRatings[] = [];
+  let current = true;
+  const tracking = plan({ media, card: scores(7), selection: both, enrich: true }).start({ show: r => shown.push(r), isCurrent: () => current });
+  await settle();
+  timers.advance(visibilityDelayMs);
+  await settle();
+  const before = shown.length;
+  current = false;
+  await finish({ imdb: '9.0', kp: '8.0' });
+  await settle();
+  assert.deepEqual([shown.length - before, tracking.pending], [0, false]);
+});
