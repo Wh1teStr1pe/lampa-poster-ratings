@@ -135,3 +135,14 @@ test('a definition starts a block after a heading, a break, HTML or a fence, as 
     assert.deepEqual(brokenLinks(documents, path => path === 'README.md').map(link => link.target), ['gone.md'], before);
   }
 });
+
+test('a setext heading takes its whole paragraph, also in a quote, and front matter and a list item are no heading', () => {
+  assert.deepEqual([...headingAnchors('foo\nbar\n---\n\n> quoted\n> ===\n\n- item\n---\n')], ['foo-bar', 'quoted']);
+  assert.deepEqual([...headingAnchors('---\ntitle: x\n---\n\n# Body\n')], ['body']);
+});
+
+test('HTML inside code or a comment gives no anchor', () => {
+  const target = 'Write `<a id="code"></a>` here.\n<!-- <a id="hidden"></a>\n<a id="also"></a> -->\n<a id="real"></a>\n';
+  const documents = new Map([['README.md', '[a](x.md#code) [b](x.md#hidden) [c](x.md#also) [d](x.md#real)\n'], ['x.md', target]]);
+  assert.deepEqual(brokenLinks(documents, path => documents.has(path)).map(link => link.target), ['x.md#code', 'x.md#hidden', 'x.md#also']);
+});

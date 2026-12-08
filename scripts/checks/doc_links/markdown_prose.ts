@@ -39,16 +39,37 @@ const withoutEntities = (text: string) => text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]
 const withoutEmphasis = (text: string) =>
   text.replace(/(^|[^\p{L}\p{N}])([*_]{1,3})(?=\S)(.+?)(?<=\S)\2(?![\p{L}\p{N}])/gu, '$1$3');
 
-// The text of each ATX or setext heading, also inside quotes and lists. A setext underline follows
-// a line of text; after a blank line a run of hyphens is a thematic break, not a list marker.
+const quote = /^(?: {0,3}>[ \t]?)+/;
+const underline = /^ {0,3}(?:=+|-+)[ \t]*$/;
+
+// The lines after YAML front matter, which opens and closes with "---" on the first lines.
+function withoutFrontMatter(lines: readonly string[]): readonly string[] {
+  if (lines[0] !== '---') return lines;
+  const end = lines.findIndex((line, index) => index > 0 && (line === '---' || line === '...'));
+  return end === -1 ? lines : lines.slice(end + 1);
+}
+
+// The text of each ATX or setext heading, also inside quotes and lists. A setext underline ends a
+// paragraph of one or more lines; a paragraph of a list item and an underline after a blank line
+// make no heading.
 function headings(lines: readonly string[]): string[] {
-  return lines.flatMap((line, index) => {
-    const atx = /^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/.exec(line.replace(container, ''))?.[1];
-    if (atx !== undefined) return [atx];
-    const previous = (lines[index - 1] ?? '').replace(container, '');
-    const underlined = /^ {0,3}(?:=+|-+)[ \t]*$/.test(line) && previous.trim() !== '' && !/^ {0,3}#/.test(previous);
-    return underlined ? [previous.trim()] : [];
-  });
+  const found: string[] = [];
+  let paragraph: string[] = [];
+  let listItem = false;
+  for (const line of withoutFrontMatter(lines)) {
+    const content = line.replace(container, '');
+    const atx = /^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/.exec(content)?.[1];
+    const quoted = line.replace(quote, '');
+    if (atx !== undefined) found.push(atx);
+    else if (underline.test(quoted) && paragraph.length > 0 && !listItem) found.push(paragraph.join(' '));
+    else if (!endsBlock(quoted)) {
+      if (paragraph.length === 0) listItem = content !== quoted;
+      paragraph.push(content.trim());
+      continue;
+    }
+    paragraph = [];
+  }
+  return found;
 }
 
 // GitHub's anchors for the headings of a document: inline markup and emphasis removed, entities
@@ -74,9 +95,10 @@ export function headingAnchors(text: string): Set<string> {
   return anchors;
 }
 
-// The id and name attributes of the HTML in a document's prose, which GitHub keeps as anchors.
+// The id and name attributes of the HTML in a document's prose, outside code spans and comments,
+// which GitHub keeps as anchors.
 export function htmlAnchors(text: string): Set<string> {
-  const body = prose(text).join('\n');
+  const body = prose(text).map(withoutCodeSpans).join('\n').replace(/<!--[\s\S]*?-->/g, '');
   return new Set([...body.matchAll(/<[a-z][a-z0-9]*\s[^>]*>/gi)].flatMap(tag =>
     [...tag[0].matchAll(/\s(?:id|name)=(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)].map(match => match[1] ?? match[2] ?? match[3] ?? '')));
 }
