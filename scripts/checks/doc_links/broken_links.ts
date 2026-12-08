@@ -74,7 +74,8 @@ function decoded(path: string): string {
 // The paths a link may name: the files in the index and every directory that holds one.
 export function existingPaths(files: readonly string[]): Set<string> {
   const paths = new Set(files);
-  for (const file of files) for (let directory = dirname(file); directory !== '.'; directory = dirname(directory)) paths.add(directory);
+  // The walk stops at a directory already added, so also at '/', which is its own dirname.
+  for (const file of files) for (let directory = dirname(file); !paths.has(directory) && directory !== '.'; directory = dirname(directory)) paths.add(directory);
   return paths;
 }
 

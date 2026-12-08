@@ -94,3 +94,7 @@ test('anchors drop emphasis and decode entities and percent-encoding like GitHub
   const documents = new Map([['README.md', '[a](t.md#use-emphasis-here) [b](t.md#a--b) [c](t.md#caf%C3%A9) [d](t.md#use-_emphasis_-here)\n'], ['t.md', target]]);
   assert.deepEqual(brokenLinks(documents, path => documents.has(path)).map(link => link.target), ['t.md#use-_emphasis_-here']);
 });
+
+test('an absolute or root path ends the walk up its directories', () => {
+  assert.deepEqual([...existingPaths(['/abs/dir/a.md', 'docs/b.md'])].sort(), ['/', '/abs', '/abs/dir', '/abs/dir/a.md', 'docs', 'docs/b.md']);
+});
