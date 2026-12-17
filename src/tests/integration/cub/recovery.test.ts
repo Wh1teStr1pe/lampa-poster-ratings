@@ -335,3 +335,51 @@ test('a late direct response after a clock jump cannot release another route pro
     assert.equal(await probe, 'direct');
     assert.equal(await request('online'), 'direct');
   }));
+
+test('controller construction failure cannot register ownership or arm a stale timeout', () =>
+  timeline(async clock => {
+    let subscriptions = 0;
+    const run = fetchTransport({ Request, fetch, AbortController: class extends AbortController {
+      constructor() { super(); throw Error('unavailable'); }
+    } })!;
+    await assert.rejects(run('title', () => { subscriptions++; return () => {}; }), DirectUnavailable);
+    assert.equal(subscriptions, 0);
+    assert.deepEqual(clock.delays(), []);
+  }));
+
+test('a failed direct request releases its timer and detaches before returning the failure', () =>
+  timeline(async clock => {
+    let detached = 0;
+    const run = fetchTransport({ Request, AbortController, fetch: async () => { throw Error('offline'); } })!;
+    await assert.rejects(run('title', () => () => { detached++; }), DirectUnavailable);
+    assert.deepEqual([detached, clock.delays()], [1, []]);
+  }));
+
+test('reentrant cancellation during timer cleanup cannot undo an admitted probe', () =>
+  timeline(async clock => {
+    const run = sourcePause(() => {}, () => {});
+    await assert.rejects(run(async () => { throw new Throttled(1000); }), { kind: 'rate_limited' });
+    // The host can synchronously signal its final cancellation on unsubscribe.
+    const queued = run(async () => 'ready', cancel => () => cancel());
+    const outcome = queued.catch(error => error);
+    await clock.advance(1000);
+    assert.equal(await outcome, 'ready');
+  }));
+
+test('cancelling the last queued title leaves a pending native handoff subscribed', () =>
+  timeline(async clock => {
+    const run = sourcePause(() => {}, () => {});
+    for (let i = 0; i < 11; i++) await run(async () => {});
+    let detached = 0, stop!: () => void;
+    const pending = run(handoff => handoff(async () => 'native'), () => () => { detached++; });
+    await settle();
+    const queued = run(async () => 'unexpected', cancel => { stop = cancel; return () => {}; });
+    stop();
+    await assert.rejects(queued, { kind: 'cancelled' });
+    await settle();
+    assert.equal(detached, 0);
+    assert.deepEqual(clock.delays(), [20]);
+    await clock.advance(20);
+    assert.equal(await pending, 'native');
+    assert.equal(detached, 1);
+  }));
