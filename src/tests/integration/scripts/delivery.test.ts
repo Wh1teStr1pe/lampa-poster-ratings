@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 type Job = {
+  name: string;
   if?: string;
   needs?: string[];
   permissions?: Record<string, string>;
@@ -18,13 +19,13 @@ test('untrusted changes cannot publish releases, attestations or Pages', () => {
   const { jobs, permissions, on } = workflow();
   assert.deepEqual(Object.keys(on).sort(), ['pull_request', 'push', 'workflow_dispatch']);
   assert.deepEqual(permissions, { contents: 'read' });
-  assert.deepEqual(Object.keys(jobs).filter(name => jobs[name]!.permissions).sort(), ['deploy', 'release']);
+  assert.deepEqual(Object.keys(jobs).filter(name => jobs[name]!.permissions).sort(), ['codeql', 'deploy', 'release']);
   assert.deepEqual(jobs.deploy!.permissions, { pages: 'write', 'id-token': 'write' });
   assert.deepEqual(jobs.release!.permissions, { contents: 'write', attestations: 'write', 'id-token': 'write' });
   for (const job of [jobs.release!, jobs.site!]) {
     assert.match(job.if!, /github.ref == 'refs\/heads\/main'/);
     assert.match(job.if!, /github.event_name != 'pull_request'/);
-    assert.ok(job.needs?.includes('verify') && job.needs.includes('security'));
+    assert.ok(job.needs?.includes('required') && job.needs.includes('package'));
   }
   assert.match(jobs.release!.if!, /github.event_name == 'workflow_dispatch' && inputs.release/);
   assert.deepEqual(jobs.deploy!.needs, ['site']);
@@ -54,14 +55,19 @@ test('CI runs repository gates, validates Actions, audits dependencies and publi
   const commands = (name: string) => jobs[name]!.steps.map(step => step.run).join('\n');
   assert.match(commands('quality'), /prek run --all-files/);
   assert.match(commands('quality'), /check_pushed_commits\.ts --ci/);
-  assert.match(commands('security'), /zizmor --offline/);
+  assert.match(commands('workflows'), /zizmor --offline/);
   assert.match(commands('security'), /bun audit --audit-level=high/);
-  assert.match(commands('security'), /gitleaks-history/);
-  assert.match(commands('verify'), /prek run full-suite/);
-  assert.match(commands('verify'), /syft scan file:bun.lock/);
+  assert.match(commands('secrets'), /gitleaks-history/);
+  for (const id of ['unit', 'integration', 'e2e', 'repository']) {
+    assert.match(commands(id === 'repository' ? 'quality' : id), new RegExp('scripts/test.ts ' + id + ' --junit'));
+  }
+  assert.match(commands('coverage'), /bun run coverage/);
+  assert.match(commands('diff'), /diff-cover/);
+  assert.match(commands('visual'), /bun run test:visual/);
+  assert.match(commands('package'), /syft scan file:bun.lock/);
   assert.match(commands('release'), /sbom.cdx.json/);
   assert.match(commands('smoke'), /sha256sum/);
-  for (const name of ['site', 'release']) assert.ok(jobs[name]!.needs?.includes('quality'));
+  assert.ok(jobs.required!.needs?.includes('quality'));
 });
 
 test('the release token verifies the published immutable object without administration access', () => {
@@ -78,4 +84,21 @@ test('the frozen lockfile admits only registry packages with SHA-512 integrity',
     assert.equal(entry[1], '', name);
     assert.match(String(entry[entry.length - 1]), /^sha512-[A-Za-z0-9+/]{86}==$/, name);
   }
+});
+
+test('every check reaches a single fail-closed gate, and browser jobs use the built file', () => {
+  const { jobs } = workflow();
+  const checks = ['quality', 'pr', 'lint', 'types', 'workflows', 'secrets', 'security', 'codeql',
+    'build', 'unit', 'integration', 'e2e', 'visual', 'coverage', 'diff'];
+  assert.deepEqual([...jobs.required!.needs!].sort(), checks.sort());
+  assert.equal(jobs.required!.name, 'ci / required');
+  assert.match(jobs.required!.if!, /always/);
+  assert.ok(jobs.required!.steps.some(step => step.uses?.startsWith('re-actors/alls-green@')));
+  for (const key of ['e2e', 'visual', 'package']) {
+    assert.ok(jobs[key]!.needs?.includes('build'));
+    assert.ok(jobs[key]!.steps.some(step => step.uses?.startsWith('actions/download-artifact@')));
+  }
+  assert.ok(jobs.package!.needs!.includes('required'));
+  assert.equal(new Set(Object.values(jobs).map(job => job.name)).size, Object.keys(jobs).length);
+  for (const job of Object.values(jobs)) assert.match(job.name, /^[a-z]+ \/ [a-z0-9-]+$/);
 });
