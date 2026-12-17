@@ -18,7 +18,6 @@ try {
   for (const [url, expected] of [
     [site + 'poster-ratings.js', stable],
     [site + 'preview/poster-ratings.js', preview],
-    [site + 'beta/poster-ratings.js', preview],
     ['https://cdn.jsdelivr.net/gh/Wh1teStr1pe/lampa-poster-ratings@' + tag + '/poster-ratings.js', stable],
   ] as const) {
     const response = await page.request.get(url, { timeout: 20000 });

@@ -479,7 +479,6 @@ jobs:
             return 1
           }
           check preview/poster-ratings.js "$PREVIEW"
-          check beta/poster-ratings.js "$PREVIEW"
           if [[ -n "$STABLE" ]]; then check poster-ratings.js "$STABLE"; fi
 
   patch:

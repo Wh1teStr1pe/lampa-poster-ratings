@@ -30,6 +30,5 @@ if (stable && changes) {
   writeFileSync(join(output, 'CHANGELOG.md'), changes);
 } else mkdirSync(output);
 publish(join(output, 'preview'), preview);
-publish(join(output, 'beta'), preview);
 writeFileSync(join(output, 'index.html'), page);
 copyFileSync('site/preview.png', join(output, 'preview.png'));

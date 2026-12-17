@@ -18,7 +18,7 @@ Check a movie or series poster. A badge at the top shows the available scores, f
 <details>
 <summary>Preview and backup URLs</summary>
 
-Install only one URL. Existing `/beta/` installations continue to receive Preview. **Preview** tracks the latest tested build on `main`.
+Install only one URL. **Preview** tracks the latest tested build on `main`.
 
 ```text
 https://wh1testr1pe.github.io/lampa-poster-ratings/preview/poster-ratings.js
