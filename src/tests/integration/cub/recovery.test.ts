@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RatingsSourceError } from '../../../application/ports/external/ratings_source';
 import { automaticTransport } from '../../../infrastructure/external/cub/automatic_transport';
+import { nativeTransport } from '../../../infrastructure/external/cub/cub_request';
 import { fetchTransport } from '../../../infrastructure/external/cub/fetch_transport';
 import { DirectUnavailable } from '../../../infrastructure/external/cub/cub_transport';
 import { Throttled } from '../../../infrastructure/external/cub/retry_after';
@@ -361,7 +362,7 @@ test('reentrant cancellation during timer cleanup cannot undo an admitted probe'
     await assert.rejects(run(async () => { throw new Throttled(1000); }), { kind: 'rate_limited' });
     // The host can synchronously signal its final cancellation on unsubscribe.
     const queued = run(async () => 'ready', cancel => () => cancel());
-    const outcome = queued.catch(error => error);
+    const outcome = queued.catch((error: unknown) => error);
     await clock.advance(1000);
     assert.equal(await outcome, 'ready');
   }));
@@ -382,4 +383,21 @@ test('cancelling the last queued title leaves a pending native handoff subscribe
     await clock.advance(20);
     assert.equal(await pending, 'native');
     assert.equal(detached, 1);
+  }));
+
+test('native timeouts settle once whether cleanup is absent, throws or rejects', () =>
+  timeline(async clock => {
+    const attempts: string[] = [];
+    const cleanups = [
+      {},
+      { clear() { attempts.push('throw'); throw Error('detached'); } },
+      { async clear() { attempts.push('reject'); throw Error('offline'); } },
+    ];
+    for (const cleanup of cleanups) {
+      const request = nativeTransport(() => ({ native() {}, ...cleanup }));
+      const timedOut = assert.rejects(request('title', undefined, 80), { kind: 'timeout' });
+      await clock.advance(80);
+      await timedOut;
+    }
+    assert.deepEqual(attempts, ['throw', 'reject']);
   }));

@@ -6,7 +6,7 @@ import { deadlineMs, type CubTransport } from './cub_transport';
 export interface CubRequest {
   native(url: string, success: (data: unknown) => void, failure: (response?: unknown) => void, body: null, options: {dataType: 'json'}): void;
   timeout?(ms: number): void;
-  clear?(): void;
+  clear?(): void | Promise<void>;
 }
 
 const hostTimeoutMs = 5000;

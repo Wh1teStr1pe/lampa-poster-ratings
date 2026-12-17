@@ -107,7 +107,7 @@ test('the native 429 reader invokes the first header method with its original re
 test('native 429 replies tolerate an absent, inaccessible or non-callable header reader', async () => {
   let reads = 0;
   const absent = new Proxy({ status: 429 }, {
-    get(target, field, receiver) {
+    get(target, field, receiver): unknown {
       if (field === 'getResponseHeader') { reads++; return () => '42'; }
       return Reflect.get(target, field, receiver);
     },
