@@ -16,6 +16,9 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     open-pull-requests-limit: 3
+    cooldown:
+      semver-patch-days: 3
+      semver-minor-days: 7
     ignore:
       # Align Node types with the active runtime until a deliberate toolchain upgrade.
       - dependency-name: "@types/node"

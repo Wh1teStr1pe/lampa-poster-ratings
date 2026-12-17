@@ -10,12 +10,12 @@ const pr = { user: { id: 49699333, login: 'dependabot[bot]' }, state: 'open', dr
   head: { ref: 'dependabot/bun/tool-1.0.3', repo: {full_name: repo} }, base: { ref: 'main' } };
 function eligible(changes: object) {
   const input = JSON.stringify({ pr, base, head, files: ['bun.lock', 'package.json'], ...changes });
-  const result = spawnSync('jq', ['-e', '-f', '.github/ci/patch.jq'], { input, encoding: 'utf8' });
+  const result = spawnSync('jq', ['-e', '-f', '.github/ci/dependency-update.jq'], { input, encoding: 'utf8' });
   assert.ok(result.status === 0 || result.status === 1, result.stderr);
   return result.status === 0;
 }
 
-test('only an ungrouped Dependabot patch to a direct development dependency is eligible', () => {
+test('unlisted development tools only accept single direct Dependabot patches', () => {
   assert.ok(eligible({}));
   for (const version of ['1.1.0', '2.0.0', '1.0.1', '1.0.2', '^1.0.3', '1.0.3-beta', 'git+https://example.invalid']) {
     assert.equal(eligible({ head: { ...head, devDependencies: { ...head.devDependencies, tool: version } } }), false);
@@ -32,9 +32,35 @@ test('only an ungrouped Dependabot patch to a direct development dependency is e
 
 test('automated merging is bound to the successful head and never executes a PR checkout', () => {
   const workflow = readFileSync('.github/workflows/delivery.yml', 'utf8');
-  const text = workflow.slice(workflow.indexOf('  patch:'));
+  const text = workflow.slice(workflow.indexOf('  dependency-update:'));
   assert.doesNotMatch(text, /workflow_run/);
   assert.match(text, /needs: \[required\][\s\S]*?dependabot\[bot\]/);
   assert.match(text, /--match-head-commit/);
   assert.doesNotMatch(text, /pull_request_target|actions\/checkout|bun install|--admin/);
+});
+
+test('minor automation is limited to five tools and stable direct releases', () => {
+  const change = (name: string, from: string, to: string) => eligible({
+    base: { ...base, devDependencies: { [name]: from } },
+    head: { ...base, devDependencies: { [name]: to } },
+  });
+  for (const name of ['knip', 'oxlint', 'fake-indexeddb', 'fast-check', 'happy-dom']) {
+    assert.ok(change(name, '6.53.0', '6.56.0'), name);
+    for (const [from, to] of [
+      ['0.1.1', '0.1.2'], ['0.1.1', '0.2.0'], ['2.0.0', '3.0.0'], ['2.2.8', '2.1.9'],
+      ['2.0.0', '2.1.0-rc.1'], ['2.0.0', '^2.1.0'], ['2.0.0', '2.1.0\n'],
+    ] as const) assert.equal(change(name, from, to), false, name + ' ' + to);
+  }
+  for (const tool of ['typescript', '@types/node']) assert.equal(change(tool, '6.0.3', '6.0.4'), false);
+  for (const name of ['@playwright/test', 'dependency-cruiser', 'oxlint-tsgolint', '@stryker-mutator/core', 'istanbul-lib-report', 'knip-extra']) {
+    assert.ok(change(name, '1.0.2', '1.0.3'));
+    assert.equal(change(name, '1.0.2', '1.1.0'), false);
+  }
+});
+
+test('a stale base or changed PR cannot authorize a bot merge', () => {
+  const workflow = readFileSync('.github/workflows/delivery.yml', 'utf8');
+  assert.match(workflow, /BASE_SHA: \$\{\{ github.event.pull_request.base.sha \}\}/);
+  assert.match(workflow, /--arg base "\$BASE_SHA".*\.base.sha == \$base/);
+  assert.match(workflow, /\[\[ "\$base" == "\$latest" \]\] \|\|.*exit 0/);
 });
