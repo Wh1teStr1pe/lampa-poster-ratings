@@ -10,6 +10,7 @@ export function bindCancellation(register: RegisterCancellation | undefined, can
     released = true;
     const stop = detach;
     detach = undefined;
+    // Stryker disable next-line OptionalChaining: The cleanup guard also catches a missing detach callback.
     try { stop?.(); } catch { /* Already detached by the owner. */ }
   }
   return {

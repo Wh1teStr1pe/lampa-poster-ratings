@@ -90,3 +90,15 @@ gh attestation verify "$dir/poster-ratings.js" --repo "$repo"
 - If the release exists and Pages failed, rerun the failed jobs or dispatch without the release flag. Inspect drafts before retrying interrupted uploads.
 - [Immutable releases](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases) protect published files and tags. For a regression, revert the change with a release-worthy commit, run checks and publish a new patch. Never move a published tag.
 - Test both URLs on the target device. Verify actual ratings, one request per title and a warm reload. Browser fixtures cannot establish reachability from the TV.
+
+### Reviewing CUB mutations
+
+Weekly CUB and monthly infrastructure jobs include `review.json` next to the original Stryker HTML and JSON. Start with `pending`. Keep the original result for comparison. To repeat the review from the repository root after a CUB run, use the following command.
+
+```sh
+jq -e -f .github/ci/cub-mutations.jq reports/mutation/mutation.json
+```
+
+- `ignored` records three Stryker exclusions with inline reasons. The cleanup handlers already tolerate missing callbacks, and ending the browser capability check with an empty catch also returns undefined.
+- `equivalent` lists two reviewed conditional replacements that survived. Stryker still executes both sides of each condition. A line directive would also suppress the opposite replacements, which tests detect. The review matches the file, exact unique statement, source span, operator and replacement. Changed or ambiguous cases stay pending.
+- `pending` lists all other survivors. Review the observation that should change, reproduce it with a failing test and rerun the affected shard. Revisit exclusions when a cleanup or fallback contract changes. The review never rewrites Stryker results or changes its score.

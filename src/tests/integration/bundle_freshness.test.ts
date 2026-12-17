@@ -34,3 +34,13 @@ test('the standalone script includes the runtime dependency notices', () => {
   assert.match(script, /Redistribution and use in source and binary forms/);
   assert.match(script, /Permission is hereby granted/);
 });
+
+test('the installed script carries the project MIT license before the dependency notices', () => {
+  const script = readFileSync(join(root, 'poster-ratings.js'), 'utf8');
+  assert.ok(script.startsWith('/*!\nMIT License\n\nCopyright (c) 2026 Ivan Zorin\n'), 'missing project license');
+  const license = readFileSync(join(root, 'LICENSE'), 'utf8');
+  const notices = readFileSync(join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8');
+  assert.ok(script.startsWith('/*!\n' + license + '\n' + notices + '*/'));
+  const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { license?: string };
+  assert.equal(manifest.license, 'MIT');
+});

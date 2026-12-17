@@ -41,6 +41,7 @@ function requestJson(request: CubRequest, url: string, budgetMs = deadlineMs): P
     const fail = (error: RatingsSourceError) => { clearTimeout(timer); reject(error); };
     const timer = setTimeout(async () => {
       fail(new RatingsSourceError('timeout'));
+      // Stryker disable next-line OptionalChaining: Missing clear is absorbed after the timeout has settled.
       try { await request.clear?.(); }
       catch { /* The lookup has already failed. Host cleanup is best effort. */ }
     }, budgetMs);

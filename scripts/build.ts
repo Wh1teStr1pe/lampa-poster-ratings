@@ -15,7 +15,7 @@ function bundle(entry: string, format: string): string {
 const flag = process.argv.indexOf('--outfile');
 const path = process.argv[flag + 1];
 if (flag < 0 || !path) throw new Error('Expected --outfile and a path');
-const notices = readFileSync('THIRD_PARTY_NOTICES.md', 'utf8');
+const notices = ['LICENSE', 'THIRD_PARTY_NOTICES.md'].map(file => readFileSync(file, 'utf8')).join('\n');
 if (notices.includes('*/')) throw new Error('Invalid notice');
 const require = createRequire(import.meta.url);
 const entry = require.resolve('abort-controller/dist/abort-controller.mjs');
