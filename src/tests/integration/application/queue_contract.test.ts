@@ -208,3 +208,37 @@ test('a queued job rejected before dispatch returns a typed cancellation to its 
   await settle();
   assert.deepEqual(failures, ['cancelled']);
 });
+
+test('a provider that loses its coalesced entry cannot start a second owner or release the active slot', async () => {
+  const refusals: string[] = [];
+  const starts: number[] = [];
+  const gate = createRefreshQueue<number>(createCacheEpoch(), { report() {} }, {
+    async run(_attempt, work) {
+      try { return await work(() => {}); }
+      catch (error) {
+        if (error instanceof Error) refusals.push(error.message);
+        throw error;
+      }
+    },
+    cancel() {}, clear() {}, pending: () => 0,
+  }, flows(machine).createJob, dispatch);
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve => { release = resolve; });
+  const start = (id: number) => gate.subscribe(key('movie', id), () => {}, async () => {
+    starts.push(id);
+    await waiting;
+    return id;
+  });
+  start(1);
+  start(2);
+  assert.ok(gate.joinRunning!(movie, () => {}));
+  start(1);
+  await settle();
+  start(3);
+  await settle();
+  assert.deepEqual(refusals, ['failed', 'failed']);
+  assert.deepEqual(starts, [1, 2]);
+  release();
+  await settle();
+  assert.deepEqual(starts, [1, 2, 3]);
+});

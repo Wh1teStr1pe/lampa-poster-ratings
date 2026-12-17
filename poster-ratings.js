@@ -3423,6 +3423,8 @@ SOFTWARE.
       if (!O.running)
         Promise.resolve().then(() => G.preferDetail(O, J.has));
       let D = () => U.valid() && G.current(Q) === O, F = () => D() && (O.listeners.size > 0 || J.has(Q)), I = Z.run(O.attempt, async (g) => {
+        if (!V || O.claimed)
+          throw new p("failed");
         O.claimed = !0;
         let S = () => V(F, (y) => {
           if (!F()) {
@@ -3462,7 +3464,7 @@ SOFTWARE.
           Gz(B, g, X);
       }, () => {
         if (D()) {
-          if (!O.claimed)
+          if (V && !O.claimed)
             G.discard(O), G.finish(O);
           X.report({ code: "ratings_lookup.failed" });
         }
@@ -3483,9 +3485,7 @@ SOFTWARE.
       joinRunning(H, B, V) {
         if (!G.current(j(H))?.running)
           return;
-        return W(H, B, async () => {
-          throw new p("failed");
-        }, V);
+        return W(H, B, void 0, V);
       },
       clear() {
         J.clear(), G.clear(), Z.clear();
