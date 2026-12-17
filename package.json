@@ -1,6 +1,7 @@
 {
   "name": "lampa-poster-ratings",
   "private": true,
+  "license": "MIT",
   "packageManager": "bun@1.3.10",
   "engines": {
     "bun": "1.3.10"

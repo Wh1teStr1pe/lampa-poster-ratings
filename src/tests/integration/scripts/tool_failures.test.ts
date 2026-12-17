@@ -28,11 +28,13 @@ test('commands fail closed when inputs or required tools are missing', () => {
     assert.equal(invoke('checks/layers/check_documented_layers').status, 0);
     writeFileSync(join(dir, '.dependency-cruiser.cjs'), 'module.exports = { forbidden: [{name:"boundary-x",from:{path:"^src/x/"}}]}');
     assert.equal(invoke('checks/layers/check_documented_layers').status, 1);
-    writeFileSync(join(dir, 'THIRD_PARTY_NOTICES.md'), '*/');
-    const invalid = spawnSync(process.execPath, [resolve('scripts/build.ts'), '--outfile', join(dir, 'bad.js')], {
-      cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: process.env.PATH },
-    });
-    assert.match(invalid.stderr, /Invalid notice/);
+    for (const invalid of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+      for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+        writeFileSync(join(dir, file), file === invalid ? '*/' : 'safe');
+      }
+      const result = invoke('build', ['--outfile', join(dir, 'bad.js')]);
+      assert.match(result.stderr, /error: Invalid notice/i);
+    }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

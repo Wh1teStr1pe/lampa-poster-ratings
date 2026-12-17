@@ -11,7 +11,7 @@ process.on('exit', () => rmSync(work, { recursive: true, force: true }));
 const raw = join(work, 'raw');
 const out = resolve('reports/coverage');
 mkdirSync(raw);
-for (const path of ['src/tests', 'site', '.dependency-cruiser.cjs', 'docs', '.github', 'stryker.config.json', 'cliff.toml', 'package.json', 'bun.lock', 'THIRD_PARTY_NOTICES.md',
+for (const path of ['src/tests', 'site', '.dependency-cruiser.cjs', 'docs', '.github', 'stryker.config.json', 'cliff.toml', 'package.json', 'bun.lock', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
   '.pre-commit-config.yaml', 'mise.toml', 'tsconfig.json', 'tsconfig.core.json', 'tsconfig.tests.json', 'tsconfig.scripts.json']) {
   cpSync(path, join(work, path), { recursive: true });
 }

@@ -116,4 +116,7 @@ window.lampaPosterRatingsMetrics()
 - [Contribution rules](AGENTS.md) and [Git hooks](docs/architecture/guides/tooling.md)
 - [Architecture](ARCHITECTURE.md) and [cache and request lifecycle](docs/architecture/guides/threading.md)
 - [Testing on a TV](docs/architecture/guides/testing.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+## License
+
+Lampa Poster Ratings is licensed under the [MIT License](LICENSE). The distributed script includes the license and [third-party notices](THIRD_PARTY_NOTICES.md).
