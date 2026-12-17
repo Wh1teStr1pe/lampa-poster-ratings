@@ -56,10 +56,10 @@ The [maintenance workflow](../.github/workflows/maintenance.yml) runs only on ma
 | When | Suite | Checks |
 | --- | --- | --- |
 | Daily at 09:17 | daily | Dependency advisories, online zizmor, workflow syntax, Stable, Preview and release mirror downloads and browser startup |
-| Tuesdays at 09:37 | weekly | CodeQL, history scan, OpenSSF Scorecard without public publication, 25,000 model sequences, incremental Stryker, current and previous Chromium, release provenance and rebuild |
+| Tuesdays at 09:37 | weekly | CodeQL, history scan, OpenSSF Scorecard without public publication, 25,000 model sequences, incremental Stryker in five parallel jobs, current and previous Chromium, release provenance and rebuild |
 | First of each month at 10:17 | monthly | Fresh mutation analysis by layer and a simulated 100,000-row Chromium endurance run |
 
-Use the printed `RATINGS_SEED` with `RATINGS_EXTENDED=1` to reproduce model failures. Mutation runs have a 30-minute cap per job. A timeout is an incomplete run. Inspect survivors for observable behavior and add regression tests or document equivalence. The command runner uses targeted suites per layer. Its scores depend on those suites. The endurance run uses fake network and storage and samples retained resources every 500 rows. It never contacts CUB.
+Use the printed `RATINGS_SEED` with `RATINGS_EXTENDED=1` to reproduce model failures. The weekly jobs run the same tests against separate sets of files for the domain, two parts of the session layer, use cases and CUB. Each has its own incremental cache and report. The workflow tests verify that every weekly target belongs to exactly one job. Mutation runs have a 30-minute cap per job. A timeout is an incomplete run. Inspect survivors for observable behavior and add regression tests or document equivalence. The command runner uses targeted suites per layer. Its scores depend on those suites. The endurance run uses fake network and storage and samples retained resources every 500 rows. It never contacts CUB.
 
 Enable Dependabot alerts and security updates separately from its weekly version checks. Review the [GitHub schedule limits](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) if a schedule stops.
 

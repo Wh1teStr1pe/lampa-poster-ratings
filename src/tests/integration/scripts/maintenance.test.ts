@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 type Job = { name: string; if: string; permissions?: Record<string, string>; steps: {uses?: string; run?: string}[] };
@@ -20,7 +20,7 @@ test('maintenance has independent bounded schedules and no release permissions',
     for (const key of expected) assert.ok(config.jobs[key]!.if.includes(cron), key);
   }
   for (const job of Object.values(config.jobs)) {
-    assert.match(job.name, /^[a-z]+ \/ [a-z0-9-]+$/);
+    assert.match(job.name.replace('${{ matrix.shard }}', 'domain'), /^[a-z]+ \/ [a-z0-9-]+$/);
     for (const [key, value] of Object.entries(job.permissions ?? {})) {
       if (value === 'write') assert.equal(key, 'security-events');
     }
@@ -51,4 +51,30 @@ test('monthly mutation analysis covers every production layer and forces a fresh
   }
   assert.match(text, /fail-fast: false/);
   assert.match(text, /timeout-minutes: 30/);
+});
+
+test('a cold weekly run splits the complete mutation scope without overlapping work or reports', () => {
+  const { jobs } = yaml.parse(readFileSync('.github/workflows/maintenance.yml', 'utf8')) as Schedule;
+  const job = jobs.mutation as Job & {
+    strategy?: { matrix: { include: { shard: string; sources: string }[] } };
+  };
+  const config = JSON.parse(readFileSync('stryker.config.json', 'utf8')) as { mutate: string[] };
+  const expected = config.mutate.flatMap(pattern => globSync(pattern)).sort();
+  const parts = job.strategy?.matrix.include ?? [];
+  assert.ok(parts.length > 1, 'one runner timed out on the full weekly workload');
+  const files = parts.flatMap(part => {
+    const matches = globSync(part.sources);
+    assert.ok(matches.length && matches.length < expected.length / 2, part.shard);
+    return matches;
+  });
+  assert.deepEqual(files.sort(), expected);
+  assert.equal(new Set(parts.map(part => part.shard)).size, parts.length);
+  const steps = job.steps as { run?: string; env?: Record<string, string>; with?: Record<string, string> }[];
+  const command = steps.find(step => step.run?.includes('bun run mutation'));
+  assert.equal(command?.env?.SOURCES, '${{ matrix.sources }}');
+  assert.match(command?.run ?? '', /--mutate "\$SOURCES"/);
+  for (const key of ['key', 'restore-keys', 'name']) {
+    const value = steps.find(step => step.with?.[key])?.with?.[key];
+    assert.ok(value?.includes('${{ matrix.shard }}'), key);
+  }
 });
