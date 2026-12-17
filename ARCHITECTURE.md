@@ -1,6 +1,6 @@
 # Lampa Poster Ratings architecture
 
-The plugin shows IMDb, Kinopoisk and TMDB ratings on Lampa posters, feed entries and detail pages. The shared cache holds IMDb and Kinopoisk scores. The TMDB average comes from the current card. It follows Clean Architecture with tactical DDD: dependencies point inward, the domain models what the plugin knows about a title, and technologies sit behind application-owned ports. The distributed artifact is one browser script built from `src/bootstrap.ts`.
+The plugin shows IMDb, Kinopoisk and TMDB ratings on Lampa posters, feed entries, detail pages and torrent sidebars. The shared cache holds IMDb and Kinopoisk scores. The TMDB average comes from the current card. It follows Clean Architecture with tactical DDD: dependencies point inward, the domain models what the plugin knows about a title, and technologies sit behind application-owned ports. The distributed artifact is one browser script built from `src/bootstrap.ts`.
 
 | Question | Reference |
 |---|---|

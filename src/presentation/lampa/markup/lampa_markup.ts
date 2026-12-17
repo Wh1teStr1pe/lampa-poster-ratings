@@ -11,6 +11,8 @@ export const lampaMarkup = Object.freeze({
   feedInfo: '.feed-item__info',
   feedPoster: '.feed-item__poster-img',
   feedMini: '.feed-item__minicard',
+  torrentHeader: '.explorer-card__head',
+  torrentVote: '.explorer-card__head-rate',
   detailHeader: '.full-start-new',
   posterRatings: '.card__view',
   posterIcons: '.card__icons',

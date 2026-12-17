@@ -1,10 +1,12 @@
 import type { FeedCard } from '../host/feed_cards';
-import { activeRatingsView, isFeedItem, readPosterCard, type Card } from '../host/lampa_views';
+import type { LampaHost } from '../host/lampa_host';
+import { activeRatingsView, isFeedItem, isTorrentHeader, readTorrentCard, readPosterCard, type Card } from '../host/lampa_views';
 import { readCard } from '../host/read_card';
 import { presentDetailRatings } from '../presenters/detail_ratings_presenter';
 import { presentPosterBadge } from '../presenters/poster_badge_presenter';
 import { drawBadge } from '../views/badge_view';
 import { drawDetailRatings } from '../views/detail_ratings_view';
+import { drawTorrentRatings } from '../views/torrent_ratings_view';
 import { drawFeedRatings } from '../views/feed_ratings_view';
 import type { RatingTarget } from './rating_bindings';
 
@@ -13,6 +15,7 @@ export function createRatingTargets(
   details: Pick<WeakMap<Card, unknown>, 'has' | 'get'>,
   readFeed: (item: HTMLElement) => FeedCard,
   inViewport: (card: Card) => boolean,
+  host: Pick<LampaHost, 'Activity'> = {},
 ) {
   return (card: Card): RatingTarget | null => {
     const detail = details.has(card);
@@ -21,6 +24,10 @@ export function createRatingTargets(
     if (detail) return {
       element, input: readCard(details.get(card)), priority: () => 'detail',
       show: (ratings, tmdb) => drawDetailRatings(element, presentDetailRatings(ratings, tmdb)),
+    };
+    if (isTorrentHeader(card)) return {
+      element, input: readTorrentCard(card, host), priority: () => 'detail',
+      show: (ratings, tmdb) => drawTorrentRatings(element, presentDetailRatings(ratings, tmdb)),
     };
     if (isFeedItem(card)) {
       const { input, metadata, info } = readFeed(card);

@@ -18,7 +18,7 @@ export function present(host: LampaHost, service: PosterRatingsService, document
   installStyles(document);
   const feed = followFeedCards(host, document, refresh);
   const currentRow = followCatalogRows(host, () => preload.sync());
-  const readTarget = createRatingTargets(detailMovies, feed.read, card => inViewport(card));
+  const readTarget = createRatingTargets(detailMovies, feed.read, card => inViewport(card), host);
   const readPreferences = registerSettings(host, () => {
     preload.stop();
     refresh();

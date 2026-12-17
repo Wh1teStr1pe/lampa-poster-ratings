@@ -124,3 +124,33 @@ test('an empty poster redraw performs no native class writes', async () => {
     assert.deepEqual(writes, []);
   } finally { await page.happyDOM.close(); }
 });
+
+import { createRatingTargets } from '../../../presentation/lampa/controllers/rating_targets';
+
+test('a torrent target gets detail priority and never borrows a title from a different activity', async () => {
+  const page = new Window(), document = page.document as unknown as Document;
+  const g = globalThis as Record<string, unknown>, saved = g.HTMLElement;
+  g.HTMLElement = page.HTMLElement;
+  try {
+    document.body.innerHTML = '<div class="activity__body"><div class="explorer-card__head"><div class="explorer-card__head-rate">7</div></div></div>';
+    const header = document.querySelector<HTMLElement>('.explorer-card__head')!;
+    const activity = { body: header.parentElement };
+    const movie = { id: 1, vote_average: 7 };
+    let current: unknown = { component: 'torrents', activity, movie };
+    const target = createRatingTargets(new WeakMap(), () => assert.fail('unexpected feed'), () => false,
+      { Activity: { active: () => current } });
+    assert.equal(target(header)?.priority?.(), 'detail');
+    assert.equal(target(header)?.input?.catalogId, 1);
+    target(header)!.show({ imdb: '9.0', kp: '8.0' }, '7.0');
+    assert.deepEqual([...header.querySelectorAll('.full-start__rate')].map(e => e.textContent), ['9.0IMDB', '8.0KP', '7.0TMDB']);
+    for (const bad of [null, 1, {}, { component: 'other', activity, movie }, { component: 'torrents', activity: { body: document.body }, movie },
+      ...[null, 1, {}, { body: null }].map(activity => ({ component: 'torrents', activity, movie })),
+      { component: 'torrents', activity, card: 'invalid' }]) {
+      current = bad;
+      assert.equal(target(header)?.input, null);
+    }
+    target(header)!.show({ imdb: null, kp: null }, null);
+    assert.equal(header.querySelector('.lpr-torrent-row'), null);
+    assert.equal(header.textContent, '7');
+  } finally { g.HTMLElement = saved; await page.happyDOM.close(); }
+});

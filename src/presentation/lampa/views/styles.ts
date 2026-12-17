@@ -86,6 +86,17 @@ const feedStyle = `
   }
 `;
 
+// Use the full sidebar width below the poster. Shrink the row only on narrow screens.
+const torrentStyle = `
+  .${m.torrentActive} { flex-wrap:wrap;margin-bottom:1.35em }
+  .${m.torrentActive} ${lampaMarkup.torrentVote} { display:none!important }
+  .${m.torrentRow} { display:flex;align-items:center;width:100%;margin-top:1em;flex-wrap:wrap;row-gap:.45em }
+  @supports (font-size:1cqi) {
+    .${m.torrentActive} { container-type:inline-size }
+    .${m.torrentRow} { font-size:min(1em,5.1cqi) }
+  }
+`;
+
 // Match multiline settings text. Offset the extra half-leading above and below
 // so a single-line title keeps the native row height and gap to its value.
 const settingsStyle = `
@@ -97,6 +108,6 @@ const settingsStyle = `
 
 export function installStyles(document: Document) {
   const style = document.createElement('style');
-  style.textContent = badgeStyle + detailStyle + cardifyStyle + feedStyle + settingsStyle;
+  style.textContent = badgeStyle + detailStyle + cardifyStyle + feedStyle + torrentStyle + settingsStyle;
   document.head.appendChild(style);
 }

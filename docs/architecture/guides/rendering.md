@@ -10,10 +10,11 @@ The controller wires host events and settings. A rating target pairs the current
 |---|---|---|
 | Poster | Show enabled IMDb and Kinopoisk scores followed by the card's TMDB average. Hide the duplicate native vote and keep reaction counts. | Remove the plugin badge and restore the native vote. |
 | Feed | Place scores between the timeline icon and the original category label. Remove duplicate scores from the visible metadata. | Leave the native metadata visible. |
+| Torrent sidebar | Render a row of detail scores below the poster. Hide the native star only while replacements are visible. | Leave the original star and its host visibility intact. |
 | Default details | Render separate scores using Lampa's native markup before certification or status. Hide the original fields while replacements are visible. | Remove the hiding class; Lampa controls which native fields are visible. |
 | Cardify details | Place the same separate scores after the fire reaction and before certification or status in the right panel. | Remove plugin scores and leave the host row visible. |
 
-Detail scores use the host's `full-start__rate` class. Posters, feed entries and detail pages share IMDb, KP and TMDB order, skipping missing scores. In detail and feed blocks the value precedes the source name. The plugin reuses its own nodes by source, including when a score arrives late. Posters keep the combined badge.
+Detail scores use the host's `full-start__rate` class. Posters, feed entries, detail pages and torrent sidebars share IMDb, KP and TMDB order, skipping missing scores. In detail and feed blocks the value precedes the source name. The plugin reuses its own nodes by source, including when a score arrives late. Posters keep the combined badge.
 
 Both detail themes space adjacent scores by 0.45em of the score font. The gap before the age label matches the native gap after it. In Cardify the collapsed reaction count takes up its actual width, with the same gap before the first score. The right panel moves below the actions when the two cannot fit side by side. Expanded reactions can wrap separately on narrower screens. These Cardify rules use CSS `:has()` to apply only while the plugin displays scores.
 
@@ -32,6 +33,12 @@ When adapting to a new theme, capture its relevant structure, exercise both sing
 Validate host event payloads before reading them. Lampa may rebuild the children of a view while retaining its identity. Reapply the last displayed scores on an update or removal of a plugin badge from a visible view, keeping its existing subscription and refresh timer. On reinsertion of a known detail header, resume observation and apply current preferences even when the host sends no new full event.
 
 Each bound view holds its title in memory and receives updates for the same media key, including updates from other rows or feed preload. A redraw uses the latest shared scores filtered by the view’s selection. A new binding starts with its own input. Disposing a binding releases its subscription and memory hold.
+
+## Torrent sidebar and late startup
+
+The host adapter reads the active title when the plugin starts after a completed detail event. Normal full events continue to supply newer observations. For torrents, accept only the current torrent activity whose body owns the explorer header. Reuse the same service, detail priority, source order and score blocks. The current card supplies TMDB. The plugin never reads search results or starts playback.
+
+Draw the in-memory preview on mount before the intersection observer runs. Only the normal visible binding owns further work. Preserve the native vote, year and certification. On narrow screens the row scales to the sidebar width and can wrap on older browsers without container units.
 
 ## Feed
 

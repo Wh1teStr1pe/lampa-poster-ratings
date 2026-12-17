@@ -2,10 +2,10 @@ import { createCatalogWindow } from './catalog_window';
 import { lampaMarkup as lampa } from '../markup/lampa_markup';
 import type { Card } from './lampa_views';
 
-const cards = lampa.poster + ', ' + lampa.feedItem;
+const cards = [lampa.poster, lampa.feedItem, lampa.torrentHeader].join(', ');
 const owners = cards + ', ' + lampa.detailHeader;
 const addedElements = [owners, lampa.posterRatings, lampa.posterNativeVote, lampa.feedHeader, lampa.feedLabel, lampa.feedInfo, lampa.feedPoster, lampa.detailRatings, lampa.detailLabels].join(', ');
-const ratingViews = [lampa.posterRatings, lampa.detailRatings, lampa.feedItem + ' *'].join(', ');
+const ratingViews = [lampa.posterRatings, lampa.detailRatings, lampa.feedItem + ' *', lampa.torrentHeader, lampa.torrentHeader + ' > div'].join(', ');
 const nativeValues = lampa.posterNativeVote + ', ' + lampa.feedInfo;
 
 // `ownedSelector` matches the elements the plugin draws, so their removal triggers a redraw.
@@ -57,7 +57,7 @@ export function observeCards(document: Document, update: (card: Card) => void, d
         reconcile(card);
         scheduleListChange();
       }
-    } else if (nearby.add(card)) preview(card);
+    } else if (card.matches(lampa.torrentHeader) || isKnownDetail(card) || nearby.add(card)) preview(card);
   }
   function added(element: Card) {
     if (element.matches(cards) || isKnownDetail(element)) {
