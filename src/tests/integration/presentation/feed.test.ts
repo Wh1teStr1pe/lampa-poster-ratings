@@ -53,6 +53,7 @@ test('feed snapshots advance on redraw, image or text change and preserve owners
     const item = document.createElement('div');
     item.className = 'feed-item';
     body.appendChild(item);
+    assert.equal(feed.read(item).input, null, 'the first item may mount before the feed response');
     receive(response([entry(9)]));
     item.innerHTML = '<img class="feed-item__poster-img" src="/a.jpg">';
     assert.equal(feed.read(item).input?.catalogId, 9);

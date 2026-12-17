@@ -11,7 +11,7 @@ This Lampa 3.x plugin shows IMDb, Kinopoisk (KP) and TMDB scores on posters, in 
 https://wh1testr1pe.github.io/lampa-poster-ratings/poster-ratings.js
 ```
 
-Keep the Stable URL installed. After a new stable release is published, restart Lampa to load the update. The ratings cache can stay in place.
+Keep the Stable URL installed. After a new stable release is published, restart Lampa to load the update. The ratings cache can stay in place. The default Stable name in Extensions follows the interface language on startup. A custom name stays as entered.
 
 Check a movie or series poster. A badge at the top shows the available scores, for example **IMDb 7.5 · KP 7.8 · TMDB 8.2**.
 

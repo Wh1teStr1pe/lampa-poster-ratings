@@ -70,5 +70,245 @@
     "expression": "card?.[source]",
     "replacement": "card[source]",
     "reason": "RatedTitle records every live revision with its card. A title with no card cannot have a revised source."
+  },
+  {
+    "file": "src/application/mappers/poster_query_mapper.ts",
+    "mutatorName": "OptionalChaining",
+    "context": "  return pick(ratingsFrom(source => parseScore(input.inline?.[source])), query.selection);",
+    "expression": "input.inline?.[source]",
+    "replacement": "input.inline[source]",
+    "reason": "The preceding inline guard returns on absence. The card contract supplies a readonly snapshot during the synchronous projection."
+  },
+  {
+    "file": "src/bootstrap.ts",
+    "mutatorName": "OptionalChaining",
+    "context": "    rateLimited: () => diagnostics.measure?.('rateLimited'),",
+    "expression": "diagnostics.measure?.('rateLimited')",
+    "replacement": "diagnostics.measure('rateLimited')",
+    "reason": "Bootstrap always uses sessionDiagnostics, which returns a measure function even when the host prevents installing the snapshot reader."
+  },
+  {
+    "file": "src/bootstrap.ts",
+    "mutatorName": "OptionalChaining",
+    "context": "    probe: kind => diagnostics.measure?.(kind === 'source' ? 'sourceProbes' : 'routeProbes'),",
+    "expression": "diagnostics.measure?.(kind === 'source' ? 'sourceProbes' : 'routeProbes')",
+    "replacement": "diagnostics.measure(kind === 'source' ? 'sourceProbes' : 'routeProbes')",
+    "reason": "Bootstrap always uses sessionDiagnostics, which returns a measure function even when the host prevents installing the snapshot reader."
+  },
+  {
+    "file": "src/bootstrap.ts",
+    "mutatorName": "OptionalChaining",
+    "context": "    attempt: route => diagnostics.measure?.(route === 'direct' ? 'directAttempts' : 'nativeAttempts'),",
+    "expression": "diagnostics.measure?.(route === 'direct' ? 'directAttempts' : 'nativeAttempts')",
+    "replacement": "diagnostics.measure(route === 'direct' ? 'directAttempts' : 'nativeAttempts')",
+    "reason": "Bootstrap always uses sessionDiagnostics, which returns a measure function even when the host prevents installing the snapshot reader."
+  },
+  {
+    "file": "src/presentation/lampa/host/feed_cards.ts",
+    "mutatorName": "OptionalChaining",
+    "context": "    else if (score[1]?.toUpperCase() === 'IMDB') imdb = score[2]!;",
+    "expression": "score[1]?.toUpperCase",
+    "replacement": "score[1].toUpperCase",
+    "reason": "A successful anchored match always captures IMDB or KP in the first mandatory group."
+  },
+  {
+    "file": "src/presentation/lampa/host/feed_index.ts",
+    "mutatorName": "OptionalChaining",
+    "context": "  return typeof path === 'string' ? path.split(/[?#]/)[0]?.split('/').pop() : undefined;",
+    "expression": "path.split(/[?#]/)[0]?.split",
+    "replacement": "path.split(/[?#]/)[0].split",
+    "reason": "Splitting a string on the nonempty delimiter class always yields a first string, even for an empty path."
+  },
+  {
+    "file": "src/presentation/lampa/host/feed_index.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "    if (!scalarId(entry.card_id) || (data.tmdb_id != null && !scalarId(data.tmdb_id))) continue;",
+    "expression": "!scalarId(entry.card_id) || (data.tmdb_id != null && !scalarId(data.tmdb_id))",
+    "replacement": "false",
+    "reason": "For JSON feed data readCard rejects a malformed explicit ID paired with a scalar catalog ID. A malformed catalog ID itself becomes null and fails the subsequent catalogId check."
+  },
+  {
+    "file": "src/presentation/lampa/host/feed_index.ts",
+    "mutatorName": "LogicalOperator",
+    "context": "    if (!scalarId(entry.card_id) || (data.tmdb_id != null && !scalarId(data.tmdb_id))) continue;",
+    "expression": "!scalarId(entry.card_id) || (data.tmdb_id != null && !scalarId(data.tmdb_id))",
+    "replacement": "!scalarId(entry.card_id) && data.tmdb_id != null && !scalarId(data.tmdb_id)",
+    "reason": "For JSON feed data readCard rejects a malformed explicit ID paired with a scalar catalog ID. A malformed catalog ID itself becomes null and fails the subsequent catalogId check."
+  },
+  {
+    "file": "src/presentation/lampa/host/feed_index.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "    if (!scalarId(entry.card_id) || (data.tmdb_id != null && !scalarId(data.tmdb_id))) continue;",
+    "expression": "data.tmdb_id != null && !scalarId(data.tmdb_id)",
+    "replacement": "false",
+    "reason": "For JSON feed data readCard rejects a malformed explicit ID paired with a scalar catalog ID. A malformed catalog ID itself becomes null and fails the subsequent catalogId check."
+  },
+  {
+    "file": "src/presentation/lampa/host/feed_index.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "    if (!input || input.catalogId === null) continue;",
+    "expression": "input.catalogId === null",
+    "replacement": "false",
+    "reason": "The preceding scalarId check guarantees a string or number for card_id. That value overrides data.id and survives the readCard scalar conversion."
+  },
+  {
+    "file": "src/presentation/lampa/host/feed_snapshots.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "    if (body) pending.get(body)?.previous.delete(target);",
+    "expression": "body",
+    "replacement": "true",
+    "reason": "WeakMap.get(null) returns undefined. The optional lookup then performs no update or returns the same null result for a detached item."
+  },
+  {
+    "file": "src/presentation/lampa/host/feed_snapshots.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "      if (!body) return null;",
+    "expression": "!body",
+    "replacement": "false",
+    "reason": "WeakMap.get(null) returns undefined. The optional lookup then performs no update or returns the same null result for a detached item."
+  },
+  {
+    "file": "src/presentation/lampa/host/host_event.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "  return typeof value === 'object' && value !== null && 'type' in value && typeof value.type === 'string';",
+    "expression": "typeof value.type === 'string'",
+    "replacement": "true",
+    "reason": "Every caller compares type strictly to a string literal, so admitting a non-string value to the next comparison cannot emit an event."
+  },
+  {
+    "file": "src/presentation/lampa/controllers/list_preload.ts",
+    "mutatorName": "OptionalChaining",
+    "context": "    if (batch === next.cards && selection?.imdb === flags.imdb && selection.kp === flags.kp && selection.enrich === flags.enrich) return;",
+    "expression": "selection?.imdb",
+    "replacement": "selection.imdb",
+    "reason": "The batch and selection are assigned together before preload and reset together on stop. Matching the non-null cards array implies a selection."
+  },
+  {
+    "file": "src/presentation/lampa/views/badge_view.ts",
+    "mutatorName": "OptionalChaining",
+    "context": "  const native = view.querySelector(':scope > ' + lampaMarkup.posterNativeVote)?.textContent?.trim();",
+    "expression": "view.querySelector(':scope > ' + lampaMarkup.posterNativeVote)?.textContent?.trim",
+    "replacement": "view.querySelector(':scope > ' + lampaMarkup.posterNativeVote)?.textContent.trim",
+    "reason": "A matched HTMLElement has string textContent, including an empty string. The mutation preserves the guard for an absent element."
+  },
+  {
+    "file": "src/infrastructure/repositories/indexeddb/indexeddb_connection.ts",
+    "mutatorName": "MethodExpression",
+    "context": "        for (const step of upgrades.slice(event.oldVersion)) step(request.result);",
+    "expression": "upgrades.slice(event.oldVersion)",
+    "replacement": "upgrades",
+    "reason": "The only possible upgrade to schema v1 starts at version zero. Slicing from zero runs the same steps. Revisit before a second schema step."
+  },
+  {
+    "file": "src/infrastructure/repositories/indexeddb/schema/ratings_v1.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "  const freshness = raw && typeof raw === 'object' && 'expires' in raw && typeof raw.expires === 'number' ? freshUntil(raw.expires) : null;",
+    "expression": "typeof raw.expires === 'number'",
+    "replacement": "true",
+    "reason": "freshUntil uses Number.isFinite without coercion. Any non-number expiry already produces null."
+  },
+  {
+    "file": "src/infrastructure/repositories/indexeddb/schema/ratings_v1.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "  if (!raw || typeof raw !== 'object' || !freshness) return null;",
+    "expression": "!raw || typeof raw !== 'object'",
+    "replacement": "false",
+    "reason": "The preceding freshness conversion returns null for every non-object and null payload. The remaining freshness check rejects them before decoding."
+  },
+  {
+    "file": "src/infrastructure/repositories/indexeddb/schema/ratings_v1.ts",
+    "mutatorName": "LogicalOperator",
+    "context": "  if (!raw || typeof raw !== 'object' || !freshness) return null;",
+    "expression": "!raw || typeof raw !== 'object'",
+    "replacement": "!raw && typeof raw !== 'object'",
+    "reason": "The preceding freshness conversion returns null for every non-object and null payload. The remaining freshness check rejects them before decoding."
+  },
+  {
+    "file": "src/infrastructure/repositories/indexeddb/schema/ratings_v1.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "  if (!raw || typeof raw !== 'object' || !freshness) return null;",
+    "expression": "typeof raw !== 'object'",
+    "replacement": "false",
+    "reason": "The preceding freshness conversion returns null for every non-object and null payload. The remaining freshness check rejects them before decoding."
+  },
+  {
+    "file": "src/infrastructure/repositories/indexeddb/schema/ratings_v1.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "    retry: 'retryAfter' in raw && typeof raw.retryAfter === 'number' ? retryNotBefore(raw.retryAfter) : null,",
+    "expression": "'retryAfter' in raw && typeof raw.retryAfter === 'number'",
+    "replacement": "true",
+    "reason": "For IndexedDB data an absent retryAfter reads as undefined. retryNotBefore uses Number.isFinite and rejects undefined and all other non-numbers."
+  },
+  {
+    "file": "src/infrastructure/repositories/indexeddb/schema/ratings_v1.ts",
+    "mutatorName": "LogicalOperator",
+    "context": "    retry: 'retryAfter' in raw && typeof raw.retryAfter === 'number' ? retryNotBefore(raw.retryAfter) : null,",
+    "expression": "'retryAfter' in raw && typeof raw.retryAfter === 'number'",
+    "replacement": "'retryAfter' in raw || typeof raw.retryAfter === 'number'",
+    "reason": "For IndexedDB data an absent retryAfter reads as undefined. retryNotBefore uses Number.isFinite and rejects undefined and all other non-numbers."
+  },
+  {
+    "file": "src/infrastructure/repositories/indexeddb/schema/ratings_v1.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "    retry: 'retryAfter' in raw && typeof raw.retryAfter === 'number' ? retryNotBefore(raw.retryAfter) : null,",
+    "expression": "typeof raw.retryAfter === 'number'",
+    "replacement": "true",
+    "reason": "For IndexedDB data an absent retryAfter reads as undefined. retryNotBefore uses Number.isFinite and rejects undefined and all other non-numbers."
+  },
+  {
+    "file": "src/infrastructure/system/query_engine.ts",
+    "mutatorName": "StringLiteral",
+    "context": "        networkMode: 'always',",
+    "expression": "'always'",
+    "replacement": "\"\"",
+    "reason": "Query Core 5.108.7 checks for online mode before first dispatch. Both values allow immediate dispatch. The adapter disables retries and uses no persister or background refetch."
+  },
+  {
+    "file": "src/infrastructure/system/query_engine.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "          if (current && cache.get(hashKey(key)) === current) cache.remove(current);",
+    "expression": "cache.get(hashKey(key)) === current",
+    "replacement": "true",
+    "reason": "Query Core 5.108.7 QueryCache.remove checks object identity before destroying a query. This mutation retains the guard against an absent current query."
+  },
+  {
+    "file": "src/infrastructure/system/signal_channel.ts",
+    "mutatorName": "ArithmeticOperator",
+    "context": "      revision.value = revision.peek() + 1;",
+    "expression": "revision.peek() + 1",
+    "replacement": "revision.peek() - 1",
+    "reason": "Only signal changes trigger delivery. The counter never leaves the channel and advancing either direction changes it on the same sends."
+  },
+  {
+    "file": "src/presentation/lampa/settings/extension_name.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "    if (!registry) return;",
+    "expression": "!registry",
+    "replacement": "false",
+    "reason": "If the optional registry is absent the surrounding catch returns before any host call or change."
+  },
+  {
+    "file": "src/presentation/lampa/settings/extension_name.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "    if (!entry || typeof entry !== 'object' || !('name' in entry) || ('status' in entry && entry.status !== 1)) return;",
+    "expression": "!entry || typeof entry !== 'object'",
+    "replacement": "false",
+    "reason": "The find predicate accepts only an object. A missing result still exits via the guard or its surrounding catch before any settings read or write."
+  },
+  {
+    "file": "src/presentation/lampa/settings/extension_name.ts",
+    "mutatorName": "LogicalOperator",
+    "context": "    if (!entry || typeof entry !== 'object' || !('name' in entry) || ('status' in entry && entry.status !== 1)) return;",
+    "expression": "!entry || typeof entry !== 'object'",
+    "replacement": "!entry && typeof entry !== 'object'",
+    "reason": "The find predicate accepts only an object. A missing result still exits via the guard or its surrounding catch before any settings read or write."
+  },
+  {
+    "file": "src/presentation/lampa/settings/extension_name.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "    if (!entry || typeof entry !== 'object' || !('name' in entry) || ('status' in entry && entry.status !== 1)) return;",
+    "expression": "typeof entry !== 'object'",
+    "replacement": "false",
+    "reason": "The find predicate accepts only an object. A missing result still exits via the guard or its surrounding catch before any settings read or write."
   }
 ]
