@@ -70,6 +70,9 @@ async function exercise(sequence: Command[]) {
 }
 
 test('two observers, a concurrent card and reset follow the title model at every step', async () => {
-  const sequence = fc.array(fc.constantFrom(...commands), { minLength: 1, maxLength: 16 });
-  await fc.assert(fc.asyncProperty(sequence, exercise), { seed: 421712, numRuns: 2500 });
+  const extended = process.env.RATINGS_EXTENDED === '1';
+  const seed = Number(process.env.RATINGS_SEED ?? (extended ? Date.now() % 2147483647 : 421712));
+  if (extended) console.log('Replay with RATINGS_EXTENDED=1 RATINGS_SEED=' + seed);
+  const sequence = fc.array(fc.constantFrom(...commands), { minLength: 1, maxLength: extended ? 64 : 16 });
+  await fc.assert(fc.asyncProperty(sequence, exercise), { seed, numRuns: extended ? 25000 : 2500 });
 });

@@ -26,7 +26,7 @@ function checkBranch(pr: Proposal, issueExists: (id: string) => boolean) {
 
 // Check the prospective squash message as well as the separate commits checked by prek.
 export function checkProposal(input: Proposal, issueExists: (id: string) => boolean) {
-  const pr = { ...input, body: input.body.replace(/<!--[\s\S]*?(?:-->|$)/g, '').replace(/\r\n/g, '\n') };
+  const pr = { ...input, body: input.body.replace(/<!--[\s\S]*?(?:-->|$)/g, ' ').replace(/\r\n/g, '\n') };
   checkBranch(pr, issueExists);
   const message = pr.title + '\n\n' + pr.body;
   const problems = commitMessageProblems(message, false);

@@ -19,7 +19,7 @@ test('untrusted changes cannot publish releases, attestations or Pages', () => {
   const { jobs, permissions, on } = workflow();
   assert.deepEqual(Object.keys(on).sort(), ['pull_request', 'push', 'workflow_dispatch']);
   assert.deepEqual(permissions, { contents: 'read' });
-  assert.deepEqual(Object.keys(jobs).filter(name => jobs[name]!.permissions).sort(), ['codeql', 'deploy', 'release']);
+  assert.deepEqual(Object.keys(jobs).filter(name => jobs[name]!.permissions).sort(), ['codeql', 'deploy', 'patch', 'preview', 'release']);
   assert.deepEqual(jobs.deploy!.permissions, { pages: 'write', 'id-token': 'write' });
   assert.deepEqual(jobs.release!.permissions, { contents: 'write', attestations: 'write', 'id-token': 'write' });
   for (const job of [jobs.release!, jobs.site!]) {
@@ -30,7 +30,7 @@ test('untrusted changes cannot publish releases, attestations or Pages', () => {
   assert.match(jobs.release!.if!, /github.event_name == 'workflow_dispatch' && inputs.release/);
   assert.deepEqual(jobs.deploy!.needs, ['site']);
   assert.deepEqual(jobs.smoke!.needs, ['site', 'deploy']);
-  for (const job of Object.values(jobs)) for (const step of job.steps) {
+  for (const job of Object.values(jobs)) for (const step of job.steps ?? []) {
     if (step.uses && !step.uses.startsWith('./')) assert.match(step.uses, /@[a-f0-9]{40}$/);
     if (step.uses?.startsWith('actions/checkout@')) assert.equal(step.with?.['persist-credentials'], false);
   }

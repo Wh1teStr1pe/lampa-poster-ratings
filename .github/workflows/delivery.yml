@@ -481,3 +481,60 @@ jobs:
           check preview/poster-ratings.js "$PREVIEW"
           check beta/poster-ratings.js "$PREVIEW"
           if [[ -n "$STABLE" ]]; then check poster-ratings.js "$STABLE"; fi
+
+  patch:
+    name: dependencies / merge-patch
+    needs: [required]
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.user.id == 49699333 && github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'dependabot/bun/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # Read manifests and merge only the verified commit.
+      pull-requests: write # Squash an eligible bot PR, respecting repository rules.
+    outputs:
+      merged: ${{ steps.patch.outputs.merged }}
+    steps:
+      - name: Validate GitHub metadata and compare manifests without executing PR code
+        id: patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$NUMBER" =~ ^[0-9]+$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          api="repos/$GH_REPO"
+          gh api "$api/pulls/$NUMBER" > pr.json
+          base=$(jq -r '.base.sha' pr.json)
+          jq -e --arg sha "$HEAD_SHA" '.head.sha == $sha and .commits == 1 and .changed_files == 2' pr.json || exit 0
+          test "$base" = "$(gh api "$api/commits/main" --jq .sha)"
+          gh api "$api/commits/$HEAD_SHA" --jq '.author.id == 49699333 and .commit.verification.verified' | grep -qx true
+          gh api "$api/pulls/$NUMBER/files" --jq 'map(.filename)' > files.json
+          fetch() { gh api -H 'Accept: application/vnd.github.raw+json' "$api/contents/$1?ref=$2"; }
+          fetch .github/ci/patch.jq "$base" > policy.jq
+          fetch package.json "$base" > base.json
+          fetch package.json "$HEAD_SHA" > head.json
+          jq -n --slurpfile pr pr.json --slurpfile base base.json --slurpfile head head.json --slurpfile files files.json \
+            '{pr:$pr[0],base:$base[0],head:$head[0],files:$files[0]}' > input.json
+          decision=$(jq -f policy.jq input.json)
+          if [[ "$decision" != true ]]; then echo "Manual review required"; exit 0; fi
+          gh pr merge "$NUMBER" --squash --match-head-commit "$HEAD_SHA"
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+
+  preview:
+    name: dependencies / refresh-preview
+    needs: patch
+    if: needs.patch.outputs.merged == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: write # Merges by GITHUB_TOKEN do not generate a push workflow run.
+    steps:
+      - name: Recheck main without releasing Stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run delivery.yml --repo "$GITHUB_REPOSITORY" --ref main -f release=false

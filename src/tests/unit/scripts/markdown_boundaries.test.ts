@@ -20,3 +20,8 @@ test('missing configuration values and incomplete revert text produce useful dia
   assert.match(bunPinMismatches({ packageManager: 'bun@1.2.3' }, '')[0]!, /none/);
   assert.equal(commitMessageProblems('Revert "fix"\n\nThis reverts commit abcdef1, reversing').length, 1);
 });
+
+test('hidden comments never synthesize an anchor name by concatenating tokens', () => {
+  assert.deepEqual([...htmlAnchors('<a na<!--gap-->me="forged"></a>')], []);
+  assert.ok(headingAnchors('# <<i>em>Title</em>').has('title'));
+});

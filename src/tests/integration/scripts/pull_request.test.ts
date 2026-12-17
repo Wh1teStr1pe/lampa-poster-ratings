@@ -68,3 +68,8 @@ test('instructions in the template and hidden issue links are not evidence', () 
   assert.match(check({ body: evidence + '\n<!--\nRefs #42\n-->' }), /Link/);
   assert.equal(check({ body: evidence.replace('\n', '\r\n') + '\r\nRefs #42' }), 'ok');
 });
+
+test('a comment cannot assemble a fake issue link or evidence prefix', () => {
+  assert.match(check({ body: evidence + '\nCl<!-- -->oses #42' }), /Link/);
+  assert.match(check({ body: 'Red be<!-- -->fore: failed\nGreen after: fixed\nRefs #42' }), /Red before/);
+});

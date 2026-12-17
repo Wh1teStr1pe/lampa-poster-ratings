@@ -18,7 +18,7 @@ export function documentedPaths(guide: string): Set<string> {
     const span = match[1]!;
     const braces = /\{([^}]+)\}/.exec(span);
     const variants = braces ? (braces[1]!).split(',').map(part => span.replace(braces[0], part)) : [span];
-    for (const variant of variants) paths.add(variant.replace(/\/?<[^>]+>/g, '').replace(/\/$/, ''));
+    for (const variant of variants) paths.add(variant.split('/').filter(segment => !/^<[^>]+>$/.test(segment)).join('/').replace(/\/$/, ''));
   }
   return paths;
 }

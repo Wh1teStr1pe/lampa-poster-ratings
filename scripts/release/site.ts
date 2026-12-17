@@ -22,7 +22,7 @@ const preview = readChannel(candidate);
 const stable = released && readChannel(released);
 const changes = released && readFileSync(join(released, 'CHANGELOG.md'));
 const page = readFileSync('site/index.html', 'utf8')
-  .replace(/<!-- stable -->([\s\S]*?)<!-- end stable -->/, tag ? '$1' : '')
+  .replace(/<!-- stable -->([\s\S]*?)<!-- end stable -->/, tag ? '$1' : ' ')
   .replaceAll('{{version}}', tag ?? '');
 
 if (stable && changes) {

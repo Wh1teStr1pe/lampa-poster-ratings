@@ -16,3 +16,7 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     open-pull-requests-limit: 3
+    ignore:
+      # Align Node types with the active runtime until a deliberate toolchain upgrade.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]

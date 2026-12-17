@@ -15,7 +15,8 @@ function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
 export async function launchBrowser(attempts = 3, deadlineMs = 8_000): Promise<Browser> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    const launching = chromium.launch();
+    const override = process.env.RATINGS_BROWSER;
+    const launching = chromium.launch(override ? { executablePath: override } : {});
     try {
       const browser = await withDeadline(launching, deadlineMs);
       if (process.env.RATINGS_COUNTERS) instrumentPages(browser);

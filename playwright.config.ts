@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './visual',
-  snapshotPathTemplate: '{testDir}/baseline/{arg}{ext}',
+  snapshotPathTemplate: '{testDir}/baseline/{platform}/{arg}{ext}',
   outputDir: './reports/visual/results',
   forbidOnly: true,
   workers: 1,
