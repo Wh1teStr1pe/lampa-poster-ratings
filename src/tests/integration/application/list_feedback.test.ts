@@ -93,3 +93,30 @@ test('a queued inline observation preserves each score updated during the wait',
     stop();
   }
 });
+
+test('closing a list settles the waiting worker even when the transport never calls back', async () => {
+  const diagnostics = { report() {} };
+  const scope = preloadScope(createCacheEpoch(), diagnostics, clock);
+  const open = scope.open.bind(scope);
+  let workerExited = false, started = 0, stopped = 0;
+  scope.open = keys => {
+    const batch = open(keys);
+    return { ...batch, active() {
+      const active = batch.active();
+      if (!active) workerExited = true;
+      return active;
+    } };
+  };
+  const preload = createPreloadRatings({ peek: () => undefined, needsRecovery: () => false },
+    async () => scores(), () => {
+      started++;
+      return () => { stopped++; };
+    }, scope, clock, policy, diagnostics);
+  const close = preload([query]);
+  await settle();
+  assert.equal(started, 1);
+  close();
+  await settle();
+  assert.equal(stopped, 1);
+  assert.equal(workerExited, true, 'the worker must observe list cancellation and exit');
+});

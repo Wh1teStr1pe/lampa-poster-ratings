@@ -80,3 +80,13 @@ test('both schedules review every shard and the monthly matrix partitions all ru
     assert.ok(parts.filter(part => part.sources.startsWith('src/' + layer + '/')).length > 1, layer);
   }
 });
+
+test('the revised-card equivalence applies only to the guarded live transition', () => {
+  const name = 'src/domain/value_objects/rating_changes.ts';
+  const line = '    return (live[source]?.revised ? card?.[source] : null) ?? merged[source];';
+  const sample = guard(line, 'card?.[source]');
+  sample.mutants[0]!.mutatorName = 'OptionalChaining';
+  sample.mutants[0]!.replacement = 'card[source]';
+  assert.equal(review({ [name]: sample }).equivalent.length, 1);
+  assert.equal(review({ [name]: { ...sample, source: line.replace('revised', 'unknown') } }).equivalent.length, 0);
+});

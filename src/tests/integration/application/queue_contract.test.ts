@@ -255,3 +255,28 @@ test('closing a completed subscriber does not review a new owner created in its 
   resolve(2);
   await settle();
 });
+
+test('an outstanding grace callback cannot inspect an owner retired by reset', async () => {
+  const epoch = createCacheEpoch();
+  let stopped = false, staleReads = 0, finish!: (n: number) => void;
+  const gate = createRefreshQueue<number>(epoch, { report() {} }, engine.requests(), () => {
+    const job = flows(machine).createJob();
+    return {
+      state() { if (stopped) staleReads++; return job.state(); },
+      send(event) { job.send(event); },
+      stop() { stopped = true; job.stop(); },
+    };
+  }, dispatch);
+  const leave = gate.subscribe(movie, () => {}, (_, register) => new Promise(resolve => {
+    register!(() => {});
+    finish = resolve;
+  }));
+  leave();
+  epoch.advance();
+  gate.clear();
+  assert.ok(stopped);
+  await settle();
+  assert.equal(staleReads, 0);
+  finish(1);
+  await settle();
+});

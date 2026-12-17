@@ -62,5 +62,13 @@
     "expression": "observed\n            ?.then",
     "replacement": "observed.then",
     "reason": "Observation is assigned synchronously before scheduling the timer and is never reset to undefined."
+  },
+  {
+    "file": "src/domain/value_objects/rating_changes.ts",
+    "mutatorName": "OptionalChaining",
+    "context": "    return (live[source]?.revised ? card?.[source] : null) ?? merged[source];",
+    "expression": "card?.[source]",
+    "replacement": "card[source]",
+    "reason": "RatedTitle records every live revision with its card. A title with no card cannot have a revised source."
   }
 ]
