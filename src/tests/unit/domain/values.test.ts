@@ -81,3 +81,16 @@ test('a numeric-looking container is rejected before any external coercion', () 
   assert.equal(parseScore([8]), null);
   assert.equal(parseScore({ toString() { throw Error('host code must never run'); } }), null);
 });
+
+test('malformed catalog labels never authorize fallback', () => {
+  for (const catalog of [false, 0, NaN, {}, ['cub']]) {
+    assert.equal(resolveMediaKey({ type: 'tv', catalog, catalogId: 99, tmdbId: undefined }, tmdbCatalogs), null);
+  }
+});
+
+test('the first explicit identity wins even when the host changes it during access', () => {
+  let reads = 0;
+  const input = { type: 'tv' as const, catalog: 'cub', catalogId: 99, get tmdbId() { return ++reads === 1 ? 12 : 42; } };
+  assert.deepEqual(resolveMediaKey(input, tmdbCatalogs), key('tv', 12));
+  assert.equal(reads, 1);
+});

@@ -33,7 +33,9 @@ export interface CatalogIdentity {
 // An explicit TMDB ID always identifies the title. A catalog's own ID does so only when
 // the catalog is unlabelled or known to use TMDB IDs.
 export function mediaKeyFromCatalog(identity: CatalogIdentity, tmdbCatalogs: readonly string[]): MediaKey | null {
-  const usesTmdbIds = !identity.catalog || (typeof identity.catalog === 'string' && tmdbCatalogs.includes(identity.catalog));
-  const explicit = identity.tmdbId === null || identity.tmdbId === undefined ? null : identity.tmdbId;
-  return parseMediaKey(identity.type, explicit ?? (usesTmdbIds ? identity.catalogId : null));
+  const explicit = identity.tmdbId;
+  if (explicit != null) return parseMediaKey(identity.type, explicit);
+  const catalog = identity.catalog;
+  if (catalog != null && catalog !== '' && !tmdbCatalogs.some(name => name === catalog)) return null;
+  return parseMediaKey(identity.type, identity.catalogId);
 }
