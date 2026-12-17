@@ -43,5 +43,24 @@ test('debug snapshots count physical work and hits without URLs, titles, payload
     assert.equal(second?.directAttempts, 1);
     assert.equal(second?.nativeAttempts, 1);
     assert.equal(second?.fallbacks, 1);
+    await next.clock.runFor(31_000);
+    await cards(next, [43]);
+    assert.equal((await snapshot(next)).stats?.routeProbes, 1);
+    await next.close();
+
+    const limited = await browser.newPage();
+    await setup(limited, 'normal');
+    await limited.evaluate(() => {
+      let count = 0;
+      window.fetch = async () => ++count === 1
+        ? new Response(null, { status: 429, headers: { 'Retry-After': '2' } })
+        : Response.json({ id: 8, imdb_rating: 9 });
+    });
+    await cards(limited, [8]);
+    await limited.clock.runFor(2500);
+    const recovered = (await snapshot(limited)).stats;
+    assert.equal(recovered?.rateLimited, 1);
+    assert.equal(recovered?.sourceProbes, 1);
+    assert.deepEqual(await limited.locator('.lampa-poster-ratings').allTextContents(), ['IMDb 9.0']);
   } finally { await closeBrowser(browser); }
 });

@@ -250,3 +250,71 @@ test('a late timeout callback cannot remove a connection that has since opened',
     assert.equal(record.opens, 1);
   } finally { globalThis.setTimeout = original; }
 });
+
+async function withStorageTimers(run: (timers: Set<() => void>, tick: () => Promise<void>) => Promise<void>) {
+  const timers = new Set<() => void>();
+  const original = { setTimeout, clearTimeout };
+  Object.assign(globalThis, {
+    setTimeout(callback: () => void) { timers.add(callback); return callback; },
+    clearTimeout(callback: () => void) { timers.delete(callback); },
+  });
+  try { await run(timers, () => new Promise(resolve => original.setTimeout(resolve, 0))); }
+  finally { Object.assign(globalThis, original); }
+}
+
+test('each terminal open event releases its timer and a late error preserves the current connection', async () => {
+  await withStorageTimers(async timers => {
+    for (const event of ['onblocked', 'onerror'] as const) {
+      const request: OpenAttempt = {};
+      const repo = indexedDbTitleRepository({ open: () => request } as unknown as IDBFactory);
+      const pending = failure(repo.clear());
+      request[event]!();
+      await pending;
+      assert.equal(timers.size, 0, event);
+    }
+    const late: OpenAttempt = {};
+    let opens = 0;
+    const healthy = scriptedFactory(completes);
+    const repo = indexedDbTitleRepository({ open() { return ++opens === 1 ? late : healthy.factory.open('test'); } } as unknown as IDBFactory);
+    const first = failure(repo.clear());
+    const expire = [...timers][0]!;
+    timers.delete(expire);
+    expire();
+    await first;
+    await repo.clear();
+    assert.equal(timers.size, 0);
+    late.onerror!();
+    await repo.clear();
+    assert.equal(opens, 2);
+    assert.equal(timers.size, 0);
+  });
+});
+
+test('only InvalidStateError gets a grace period for a delayed completion', async () => {
+  for (const problem of [new DOMException('unavailable', 'AbortError'), Object.assign(Error(), { name: 'InvalidStateError' })]) {
+    const { factory } = scriptedFactory(tx => { setTimeout(() => tx.oncomplete?.(), 620); }, { abort() { throw problem; } });
+    await assert.rejects(indexedDbTitleRepository(factory).clear(), { kind: 'timeout' });
+  }
+});
+
+test('all storage deadline paths settle even when the host never delivers a final event', async () => {
+  await withStorageTimers(async (timers, tick) => {
+    const silent = { open: () => ({}) } as unknown as IDBFactory;
+    const hanging = scriptedFactory(() => {}).factory;
+    const finished = scriptedFactory(() => {}, { abort() { throw new DOMException('finished', 'InvalidStateError'); } }).factory;
+    for (const factory of [silent, hanging, finished]) {
+      const outcome: string[] = [];
+      void failure(indexedDbTitleRepository(factory).clear()).then(reason => outcome.push(String(reason.kind)));
+      // Drain the open and transaction microtasks before advancing each deadline.
+      for (let step = 0; step < 3; step++) {
+        await tick();
+        for (const expire of [...timers]) {
+          timers.delete(expire);
+          expire();
+        }
+      }
+      assert.deepEqual(outcome, ['timeout']);
+      assert.equal(timers.size, 0);
+    }
+  });
+});

@@ -27,3 +27,14 @@ test('without the Lampa manifest or TMDB settings the domain and key are missing
   assert.equal(lampaCubConnection(host({ cub_domain: 'CUB.Example' }, () => 'Key')).domain(), 'CUB.Example');
   assert.ok(lampaCubConnection(bare).createRequest() instanceof UnusedRequest);
 });
+
+test('only an active custom proxy or malformed endpoint forces the host transport', () => {
+  for (const [endpoint, enabled, expected] of [
+    [null, true, false], [undefined, true, false], ['  ', true, false], [{}, false, true],
+    ['proxy', true, true], ['proxy', false, false], ['proxy', 'false', false], ['proxy', undefined, true],
+  ] as const) {
+    const fields: Record<string, unknown> = { tmdb_proxy_api: endpoint, proxy_tmdb: enabled };
+    const storage = { field: (name: string) => fields[name] };
+    assert.equal(lampaCubConnection({ Storage: storage, Reguest: UnusedRequest }).useHost(), expected);
+  }
+});

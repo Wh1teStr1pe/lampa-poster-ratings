@@ -372,3 +372,31 @@ test('eviction takes the earliest indexed titles, then as many first keys as are
   assert.deepEqual(await new Promise(resolve => { keys.onsuccess = () => resolve(keys.result); }), ['u3', 'u4', 'w']);
   db.close();
 });
+
+import { decodeTitle } from '../../infrastructure/repositories/indexeddb/schema/ratings_v1';
+
+test('malformed legacy metadata never becomes a retry, partial observation or card', () => {
+  const film = key('movie:1');
+  for (const raw of [null, 1, 'text', { expires: '4' }]) assert.equal(decodeTitle(raw, film), null);
+  for (const partialCard of [false, 1, 'true']) {
+    const title = decodeTitle({ expires: 5, partialCard, retryAfter: '2', lastCard: 'invalid' }, film)!;
+    assert.deepEqual([title.retry, title.partialCard, title.lastCard], [null, false, null]);
+  }
+});
+
+test('eviction stops reading keys once the exact excess is removed', () => {
+  for (const count of [2, 3]) {
+    const total = { result: count, onsuccess() {} };
+    const oldest = { result: ['movie:1'], onsuccess() {} };
+    const deleted: string[] = [];
+    let indexed = 0;
+    evictExcess({
+      count: () => total, index() { indexed++; return { getAllKeys: () => oldest }; },
+      delete: (id: string) => deleted.push(id), getAllKeys: () => assert.fail('unnecessary full store scan'),
+    } as unknown as IDBObjectStore, 'movie:2', 2);
+    total.onsuccess();
+    oldest.onsuccess();
+    assert.equal(indexed, count - 2);
+    assert.deepEqual(deleted, count === 3 ? ['movie:1'] : []);
+  }
+});

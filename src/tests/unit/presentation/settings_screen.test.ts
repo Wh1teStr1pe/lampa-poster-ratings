@@ -200,3 +200,14 @@ test('a running Preview leaves a disabled Stable registration alone', () => {
   registerSettings({ ...host, Plugins: { get: () => [plugin], save() { saved = true; } } }, () => {}, async () => {});
   assert.equal(saved, false);
 });
+
+test('invalid registries are rejected before looking up the user language or calling foreign methods', () => {
+  const reads: string[] = [];
+  for (const registry of [[], [null], [{ url: 'https://wh1testr1pe.github.io/lampa-poster-ratings/poster-ratings.js' }],
+    { find: () => reads.push('find') }]) {
+    const { host } = settingsHost({});
+    registerSettings({ ...host, Storage: { field: name => reads.push(name) },
+      Plugins: { get: () => registry, save: () => reads.push('save') } }, () => {}, async () => {});
+    assert.deepEqual(reads, []);
+  }
+});

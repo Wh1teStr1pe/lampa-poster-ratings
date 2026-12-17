@@ -139,3 +139,40 @@ test('late cancellation subscribers are notified immediately and missing records
   stop(() => { notified++; });
   assert.equal(notified, 1);
 });
+
+test('a reset during work registration rejects with a typed cancellation', async () => {
+  const q = backend.requests<typeof movie, number>();
+  const result = q.run(movie, async () => {
+    q.clear();
+    return 1;
+  });
+  await assert.rejects(result, error => error instanceof RequestError && error.kind === 'cancelled');
+  assert.equal(q.pending(), 0);
+});
+
+test('transport cancellation releases the native listener after the first notification', async () => {
+  const q = backend.requests<typeof movie, number>();
+  const proto = AbortSignal.prototype;
+  const previous = Object.getOwnPropertyDescriptor(proto, 'addEventListener');
+  const original = Reflect.get(proto, 'addEventListener');
+  const calls: AbortSignal[] = [];
+  let stopped = 0;
+  try {
+    AbortSignal.prototype.addEventListener = function (this: AbortSignal, ...args: Parameters<typeof original>) {
+      if (args[0] === 'abort') calls.push(this);
+      original.apply(this, args);
+    };
+    const pending = q.run(movie, stop => {
+      stop(() => stopped++);
+      return new Promise<number>(() => {});
+    });
+    q.cancel(movie);
+    await assert.rejects(pending, { kind: 'cancelled' });
+    assert.ok(calls.length);
+    for (const signal of calls) signal.dispatchEvent(new Event('abort'));
+    assert.equal(stopped, 1);
+  } finally {
+    if (previous) Object.defineProperty(proto, 'addEventListener', previous);
+    else Reflect.deleteProperty(proto, 'addEventListener');
+  }
+});
