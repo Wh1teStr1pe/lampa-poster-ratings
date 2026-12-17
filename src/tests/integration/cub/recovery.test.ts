@@ -293,3 +293,45 @@ test('a token is required even on the exact cooldown boundary', () =>
     await clock.advance(20);
     assert.equal(await next, 'ready');
   }));
+
+test('an old success cannot admit another title while the source probe is running', () =>
+  timeline(async clock => {
+    const starts: string[] = [];
+    const run = sourcePause(() => {}, () => starts.push('probe'));
+    let finishOld!: () => void, finishProbe!: () => void;
+    const old = run(() => new Promise<void>(resolve => { finishOld = resolve; }));
+    await assert.rejects(run(async () => { throw new Throttled(1000); }), { kind: 'rate_limited' });
+    await clock.advance(1000);
+    const probe = run(() => new Promise<void>(resolve => { finishProbe = resolve; }));
+    finishOld();
+    await old;
+    const queued = run(async () => starts.push('queued'));
+    assert.deepEqual(starts, ['probe']);
+    finishProbe();
+    await Promise.all([probe, queued]);
+    assert.deepEqual(starts, ['probe', 'queued']);
+  }));
+
+test('a late direct response after a clock jump cannot release another route probe', () =>
+  timeline(async clock => {
+    let finishOld!: () => void, finishProbe!: () => void;
+    const request = automaticTransport({
+      direct: async url => {
+        if (url === 'offline') throw new DirectUnavailable();
+        if (url === 'old') await new Promise<void>(resolve => { finishOld = resolve; });
+        if (url === 'probe') await new Promise<void>(resolve => { finishProbe = resolve; });
+        return 'direct';
+      },
+      native: async () => 'host', useHost: () => false, fallback() {},
+    });
+    const old = request('old');
+    assert.equal(await request('offline'), 'host');
+    await clock.advance(30000);
+    const probe = request('probe');
+    finishOld();
+    await old;
+    assert.equal(await request('sibling'), 'host');
+    finishProbe();
+    assert.equal(await probe, 'direct');
+    assert.equal(await request('online'), 'direct');
+  }));
