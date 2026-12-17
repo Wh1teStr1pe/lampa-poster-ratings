@@ -11,8 +11,9 @@ function requiresCompletion(media: MediaKey, track: TrackDependencies['refresh']
   track(media, consume, undefined);
   // @ts-expect-error Without a refusal path a preload worker would wait forever.
   preload(media, consume, () => 'background');
-  const wrongRoles: Record<Extract<'hold', keyof typeof preload> | Extract<'joinRunning', keyof typeof track>, never> = {};
-  return wrongRoles;
+  const noHold: Record<Extract<'hold', keyof typeof preload>, never> = {};
+  const noJoin: Record<Extract<'joinRunning', keyof typeof track>, never> = {};
+  return { noHold, noJoin };
 }
 
 test('the type checker restricts waiting consumers to their own roles and requires refusal handling', () => {

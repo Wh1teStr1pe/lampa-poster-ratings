@@ -38,3 +38,11 @@ test('Bun waits three days for patch versions and seven for minor versions', () 
   assert.equal(root?.cooldown?.['semver-patch-days'], 3);
   assert.equal(root?.cooldown?.['semver-minor-days'], 7);
 });
+
+test('typed lint rejects new warnings on local and PR runs', () => {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: { lint: string } };
+  assert.match(pkg.scripts.lint, /--type-aware\b/);
+  assert.match(pkg.scripts.lint, /--deny-warnings\b/);
+  const workflow = yaml.parse(readFileSync('.github/workflows/delivery.yml', 'utf8')) as Workflow;
+  assert.ok(workflow.jobs.lint!.steps.some(step => step.run === 'bun run lint'));
+});

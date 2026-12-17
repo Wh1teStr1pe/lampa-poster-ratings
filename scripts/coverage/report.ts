@@ -8,7 +8,7 @@ const [, , directory, output] = process.argv;
 if (!directory || !output) throw Error('Expected raw and report directories');
 type Measurement = FileCoverageData & { hash: string };
 const read = (file: string): Record<string, Measurement> =>
-  JSON.parse(readFileSync(join(directory, file), 'utf8'));
+  JSON.parse(readFileSync(join(directory, file), 'utf8')) as Record<string, Measurement>;
 const baseline = read('empty.json');
 if (!Object.keys(baseline).length) throw Error('Empty coverage baseline');
 const scopes = { plugin: createCoverageMap(), tools: createCoverageMap() };
