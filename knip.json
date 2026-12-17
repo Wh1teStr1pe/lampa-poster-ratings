@@ -3,6 +3,7 @@
   "entry": [
     "src/bootstrap.ts",
     "scripts/release/{prepare,site}.ts",
+    "scripts/ci/pull_request.ts",
     "scripts/checks/**/check_*.ts",
     "src/tests/**/*.test.ts"
   ],
