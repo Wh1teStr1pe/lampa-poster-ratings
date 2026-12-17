@@ -62,16 +62,25 @@ export function createPreloadRatings(titles: TitleReadiness, observe: ObserveCar
       if (!batch.active() || !enrich || titles.peek(media)?.satisfies(card, selection, clock.now(), policy)) return;
 
       await new Promise<void>(resolve => {
-        const completed = () => { forget(); resolve(); };
+        // A provider can settle before it returns the cancellation handle.
+        let finished = false;
+        let forget: Cancel | undefined;
+        const completed = () => {
+          if (finished) return false;
+          finished = true;
+          forget?.();
+          resolve();
+          return true;
+        };
         const stop = refresh(media, after => {
-          completed();
+          if (!completed()) return;
           if (batch.active() && titles.peek(media)?.lookupVerdict(clock.now(), policy) === 'fresh') {
             const useful = !sameRatings(selectSources(before, selection), selectSources(after, selection));
             warming.feedback(useful);
             if (useful) batch.warmed(media);
           }
         }, () => 'background', completed);
-        const forget = batch.add(() => { stop(); resolve(); });
+        if (!finished) forget = batch.add(() => { completed(); stop(); });
       });
     }, batch.active, batch.fastNavigation);
     return batch.close;
