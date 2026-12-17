@@ -9,7 +9,7 @@ import { flatten, titleFrom, type FlatEntry, key } from '../support/builders';
 import { entryRepository, memoryRepository } from '../support/entry_repository';
 
 // Every repository implementation must pass the same contract.
-const implementations: Record<string, { working(): RatedTitleRepository; failing(): RatedTitleRepository }> = {
+const implementations: Record<string, { working: () => RatedTitleRepository; failing: () => RatedTitleRepository }> = {
   IndexedDB: {
     working: () => indexedDbTitleRepository(new IDBFactory()),
     failing: () => indexedDbTitleRepository(undefined),

@@ -29,8 +29,8 @@ test('observeCards finds, watches and listens on the document it is given, not t
 // of the updates and detaches observeCards asks for.
 async function observed(run: (page: {
   readonly document: Document; readonly log: string[]; readonly observing: Set<Element>; readonly visible: ReadonlySet<Element>;
-  intersect(id: string, isIntersecting: boolean): void; report(target: Element, isIntersecting: boolean): void;
-  settle(): Promise<void>; byId(id: string): HTMLElement;
+  intersect: (id: string, isIntersecting: boolean) => void; report: (target: Element, isIntersecting: boolean) => void;
+  settle: () => Promise<void>; byId: (id: string) => HTMLElement;
 }) => Promise<void>) {
   const window = new Window();
   const document = window.document as unknown as Document;

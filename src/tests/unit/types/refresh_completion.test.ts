@@ -11,10 +11,8 @@ function requiresCompletion(media: MediaKey, track: TrackDependencies['refresh']
   track(media, consume, undefined);
   // @ts-expect-error Without a refusal path a preload worker would wait forever.
   preload(media, consume, () => 'background');
-  // @ts-expect-error Only a mounted view can hold a key through the visibility delay.
-  preload.hold?.(media);
-  // @ts-expect-error Joining a running lookup ahead of a read belongs to list replacement.
-  track.joinRunning?.(media, consume);
+  const wrongRoles: Record<Extract<'hold', keyof typeof preload> | Extract<'joinRunning', keyof typeof track>, never> = {};
+  return wrongRoles;
 }
 
 test('the type checker restricts waiting consumers to their own roles and requires refusal handling', () => {

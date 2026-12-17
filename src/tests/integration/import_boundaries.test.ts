@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { test } from 'node:test';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +38,7 @@ async function cruiseFixture(modules: Record<string, string>) {
     const result = await cruise(['src', 'scripts'].filter(directory => existsSync(directory)),
       { ...config.options, ruleSet: config, validate: true, outputType: 'err' });
     const output = typeof result.output === 'string' ? result.output : JSON.stringify(result.output);
-    return { status: result.exitCode, output: output.replace(/\u001b\[[0-9;]*m/g, '') };
+    return { status: result.exitCode, output: stripVTControlCharacters(output) };
   } finally {
     process.chdir(previous);
     rmSync(cwd, { recursive: true, force: true });
@@ -213,8 +214,8 @@ test('production modules cannot be named common, helpers or utils', async () => 
 test('every generic module name and a generic folder are rejected', async () => {
   const names = ['common', 'helpers', 'helper', 'utils', 'util', 'common/index'];
   const result = await checkImports(Object.fromEntries([
-    ...names.map(name => ['domain/value_objects/' + name, 'export const id = 1;']),
-    ...names.map((name, index) => ['domain/value_objects/probe' + index, "export { id } from './" + name + "';"]),
+    ...names.map((name): [string, string] => ['domain/value_objects/' + name, 'export const id = 1;']),
+    ...names.map((name, index): [string, string] => ['domain/value_objects/probe' + index, "export { id } from './" + name + "';"]),
   ]));
   for (const index of names.keys()) assert.match(result.output, new RegExp('no-generic-module-names: src/domain/value_objects/probe' + index + '[.]ts'), names[index]);
 });

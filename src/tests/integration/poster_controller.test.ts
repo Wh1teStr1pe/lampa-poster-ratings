@@ -33,8 +33,8 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
 // Presents one poster card in happy-dom with a hand-driven IntersectionObserver, Lampa listener and animation frame.
 async function withPoster(options: { keeps: boolean; clear?: () => Promise<void> }, body: (scene: {
-  window: Window; card: HTMLElement; started: Started[]; show(card: HTMLElement, visible: boolean): void;
-  emit(name: string, event: unknown): void; frame(): void; clearCache(): void; prefs: Record<string, unknown>;
+  window: Window; card: HTMLElement; started: Started[]; show: (card: HTMLElement, visible: boolean) => void;
+  emit: (name: string, event: unknown) => void; frame: () => void; clearCache: () => void; prefs: Record<string, unknown>;
 }) => Promise<void>) {
   const window = new Window();
   const document = window.document;

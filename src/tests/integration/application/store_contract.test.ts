@@ -26,7 +26,7 @@ test('a mailbox detaches each listener once and stale releases preserve the repl
   const updates = createTitleUpdates({ hold: () => () => { releases++; } }, { report() {} }, <T>() => {
     opened++;
     const channel = signalChannel<T>();
-    return { send: channel.send, listen(listener: (event: T) => void) {
+    return { send: channel.send.bind(channel), listen(listener: (event: T) => void) {
       const stop = channel.listen(listener);
       return () => { detached++; stop(); };
     } };

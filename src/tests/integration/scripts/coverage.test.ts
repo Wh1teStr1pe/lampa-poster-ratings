@@ -19,7 +19,7 @@ function collect(web: boolean) {
   put('empty', entry(0, 0));
   put('bun-1', entry(1, 0));
   if (web) put('web-1', entry(0, 1));
-  return { dir, put, run: () => spawnSync(process.execPath, ['scripts/coverage/report.ts', dir, join(dir, 'out')], { encoding: 'utf8' }),
+  return { dir, put, baseline: () => entry(0, 0), run: () => spawnSync(process.execPath, ['scripts/coverage/report.ts', dir, join(dir, 'out')], { encoding: 'utf8' }),
     close: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
@@ -79,7 +79,7 @@ test('a same-sized counter map from another build cannot satisfy a baseline', ()
 test('a malformed branch vector and a missing scope cannot masquerade as full coverage', () => {
   const fixture = collect(true);
   try {
-    const baseline = JSON.parse(readFileSync(join(fixture.dir, 'empty.json'), 'utf8'));
+    const baseline = fixture.baseline();
     const sample = baseline['src/sample.ts'];
     fixture.put('empty', { 'src/sample.ts': sample });
     assert.match(fixture.run().stderr, /Missing tools baseline/);
@@ -96,11 +96,12 @@ test('a malformed branch vector and a missing scope cannot masquerade as full co
 test('only complementary branch outcomes in the same source can close the branch gate', () => {
   const fixture = collect(true);
   try {
-    const baseline = JSON.parse(readFileSync(join(fixture.dir, 'empty.json'), 'utf8'));
-    const sample = baseline['src/sample.ts'];
-    const loc = sample.statementMap[0];
+    const baseline = fixture.baseline();
+    const original = baseline['src/sample.ts'];
+    const loc = original.statementMap[0];
+    const sample = { ...original, b: { 0: [0, 0] } };
     sample.branchMap = { 0: { type: 'if', loc, locations: [loc, sample.statementMap[1]], line: 1 } };
-    sample.b = { 0: [0, 0] };
+    baseline['src/sample.ts'] = sample;
     const source = (count: number[]) => ({ ...sample, b: { 0: count }, s: { 0: 1, 1: 1 } });
     fixture.put('empty', baseline);
     fixture.put('bun-1', { 'src/sample.ts': source([1, 0]), 'scripts/sample.ts': { ...baseline['scripts/sample.ts'], s: { 0: 1, 1: 1 } } });

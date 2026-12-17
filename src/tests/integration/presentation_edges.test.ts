@@ -16,7 +16,7 @@ const event = (result: unknown[]) => ({ params: { url: '/api/feed/all' }, data: 
 function events() {
   let send: (value: unknown) => void = () => {};
   const host: Pick<LampaHost, 'Listener'> = { Listener: { follow(_event, listener) { send = listener; } } };
-  return { host, emit(value: unknown) { send(value); } };
+  return { host, emit: (value: unknown) => send(value) };
 }
 
 test('invalid entries are discarded while duplicate artwork can add a missing vote', () => {

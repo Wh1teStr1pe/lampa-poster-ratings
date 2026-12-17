@@ -82,9 +82,9 @@ test('two upcoming rows inside the clipped vertical scroller are ready on the fi
       return [...document.querySelectorAll('.lampa-poster-ratings')].slice(2, 4).map(b => b.textContent);
     });
     assert.deepEqual(scores, [full, full]);
-    assert.deepEqual((await calls()).sort(), [1, 2, 3, 4]);
+    assert.deepEqual((await calls()).sort((a, b) => a - b), [1, 2, 3, 4]);
     await page.waitForTimeout(550);
-    assert.deepEqual((await calls()).sort(), [1, 2, 3, 4, 5, 6]);
+    assert.deepEqual((await calls()).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6]);
   } finally { await page.close(); }
 });
 
@@ -119,7 +119,7 @@ test('a row that is removed or leaves the active screen during the delay cannot 
       document.dispatchEvent(new CustomEvent('activity', { detail: { type: 'archive' } }));
     });
     await page.waitForTimeout(500);
-    assert.deepEqual((await calls()).sort(), [1, 2, 4]);
+    assert.deepEqual((await calls()).sort((a, b) => a - b), [1, 2, 4]);
   } finally { await page.close(); }
 });
 
@@ -198,7 +198,7 @@ test('moving right uses preloaded scores for mounted and newly appended cards up
       return { last, labels };
     });
     assert.equal(first.last, full);
-    assert.deepEqual(first.labels, [...Array(20).fill(full), null]);
+    assert.deepEqual(first.labels, [...Array<string>(20).fill(full), null]);
     await page.waitForTimeout(420);
     assert.deepEqual((await calls()).sort((a, b) => a - b), Array.from({ length: 20 }, (_, i) => i + 1));
   } finally { await page.close(); }
@@ -249,7 +249,8 @@ test('a distant first-frame preview follows changed settings and recycled cards 
     const calls = await catalog(page);
     await mount(page, [1, 2, 3, 4, 5, 6, 7], true);
     await page.evaluate(() => {
-      const field = window.Lampa!.Storage.field;
+      const storage = window.Lampa!.Storage;
+      const field = storage.field.bind(storage);
       window.Lampa!.Storage.field = key => key === 'poster_ratings_imdb' ? false : field(key);
       document.dispatchEvent(new CustomEvent('activity', { detail: { type: 'start' } }));
     });

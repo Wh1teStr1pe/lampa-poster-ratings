@@ -21,7 +21,7 @@ try {
     });
     const data = { active: 0, peak: 0, cancelled: 0, started: 0 };
     window.fetch = async (input, options) => {
-      const id = Number(new URL(String(input)).pathname.split('/').pop());
+      const id = Number(new URL((input instanceof Request ? input.url : input.toString())).pathname.split('/').pop());
       data.peak = Math.max(data.peak, ++data.active);
       data.started++;
       return new Promise<Response>((resolve, reject) => {

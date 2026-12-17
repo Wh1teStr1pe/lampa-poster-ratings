@@ -9,20 +9,42 @@ const someTitle = () => titleFrom(film, { imdb: '8.0', kp: null, expires: 5 });
 const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const failure = (promise: Promise<unknown>) => promise.then(() => assert.fail('expected a failure'), (error: unknown) => error as { kind?: string; reason?: unknown });
 
-interface Record_ { opens: number; closes: number; aborts: number; modes: string[]; dbs: Record<string, any>[] }
+interface OpenAttempt {
+  result?: { close(): void };
+  onsuccess?: () => void;
+  onblocked?: () => void;
+  onerror?: () => void;
+}
+
+interface Database {
+  close(): void;
+  transaction(store: string, mode: string): Transaction;
+  onversionchange?: () => void;
+  onclose?: () => void;
+}
+
+interface Transaction {
+  error?: DOMException;
+  objectStore(): object;
+  abort(): void;
+  onabort?: () => void;
+  oncomplete?: () => void;
+}
+
+interface Record_ { opens: number; closes: number; aborts: number; modes: string[]; dbs: Database[] }
 
 // A database whose transactions follow a script, to reach the paths fake-indexeddb cannot.
-function scriptedFactory(script: (tx: Record<string, any>) => void, options: { abort?: () => void; transaction?: () => void; count?: () => void } = {}) {
+function scriptedFactory(script: (tx: Transaction) => void, options: { abort?: () => void; transaction?: () => void; count?: () => void } = {}) {
   const record: Record_ = { opens: 0, closes: 0, aborts: 0, modes: [], dbs: [] };
   const factory = {
     open() {
       record.opens++;
-      const request: Record<string, any> = {};
-      const db: Record<string, any> = {
+      const request: OpenAttempt = {};
+      const db: Database = {
         transaction(_store: string, mode: string) {
           options.transaction?.();
           record.modes.push(mode);
-          const tx: Record<string, any> = {
+          const tx: Transaction = {
             objectStore: () => ({ get: () => ({}), put: () => ({}), count: () => { options.count?.(); return {}; }, clear: () => ({}) }),
             abort() { record.aborts++; options.abort?.(); queueMicrotask(() => tx.onabort?.()); },
           };
@@ -38,7 +60,7 @@ function scriptedFactory(script: (tx: Record<string, any>) => void, options: { a
   } as unknown as IDBFactory;
   return { factory, record };
 }
-const completes = (tx: Record<string, any>) => tx.oncomplete?.();
+const completes = (tx: Transaction) => tx.oncomplete?.();
 
 test('a failed open reports the cause and is retried by the next operation', async () => {
   const existing = new IDBFactory();
@@ -123,7 +145,7 @@ test('an open that never answers rejects as a timeout', async () => {
 });
 
 test('a blocked open rejects at once instead of waiting for the budget', async () => {
-  const request: Record<string, any> = {};
+  const request: OpenAttempt = {};
   const factory = { open: () => { queueMicrotask(() => request.onblocked?.()); return request; } } as unknown as IDBFactory;
   const started = Date.now();
   await assert.rejects(indexedDbTitleRepository(factory).save(someTitle()), { kind: 'timeout' });
@@ -134,7 +156,7 @@ test('a database another tab wants to upgrade is closed and reopened by the next
   const { factory, record } = scriptedFactory(completes);
   const repository = indexedDbTitleRepository(factory);
   await repository.clear();
-  record.dbs[0]!.onversionchange();
+  record.dbs[0]!.onversionchange!();
   await repository.clear();
   assert.deepEqual([record.closes, record.opens], [1, 2]);
 });
@@ -143,9 +165,9 @@ test('a late close of a replaced database keeps the connection that replaced it'
   const { factory, record } = scriptedFactory(completes);
   const repository = indexedDbTitleRepository(factory);
   await repository.clear();
-  record.dbs[0]!.onclose();
+  record.dbs[0]!.onclose!();
   await repository.clear();
-  record.dbs[0]!.onversionchange();
+  record.dbs[0]!.onversionchange!();
   await repository.clear();
   assert.equal(record.opens, 2);
 });
@@ -173,7 +195,7 @@ test('a synchronous eviction failure rolls back the put already issued in this t
 });
 
 test('a silent open can be retried and its late success cannot replace the recovered connection', async () => {
-  const late: Record<string, any> = {};
+  const late: OpenAttempt = {};
   const { factory: healthy, record } = scriptedFactory(completes);
   let opens = 0, closed = 0;
   const factory = { open() { return ++opens === 1 ? late : healthy.open('test'); } } as unknown as IDBFactory;
@@ -181,7 +203,7 @@ test('a silent open can be retried and its late success cannot replace the recov
   await assert.rejects(repository.clear(), { kind: 'timeout' });
   await repository.clear();
   late.result = { close() { closed++; } };
-  late.onsuccess();
+  late.onsuccess!();
   await repository.clear();
   assert.deepEqual([opens, closed, record.modes.length], [2, 1, 2]);
 });
@@ -196,14 +218,14 @@ test('a failed transaction abort with no completion event still releases the sto
 });
 
 test('two silent opens cap queued work and a late failure cannot reset the next opener', async () => {
-  const requests: Record<string, any>[] = [];
+  const requests: OpenAttempt[] = [];
   const factory = { open() { const open = {}; requests.push(open); return open; } } as unknown as IDBFactory;
   const repo = indexedDbTitleRepository(factory);
   await assert.rejects(repo.clear(), { kind: 'timeout' });
   await assert.rejects(repo.clear(), { kind: 'timeout' });
   await assert.rejects(repo.clear(), { kind: 'timeout' });
   assert.equal(requests.length, 2);
-  requests[0]!.onerror();
+  requests[0]!.onerror!();
   await assert.rejects(repo.clear(), { kind: 'timeout' });
   assert.equal(requests.length, 3);
 });

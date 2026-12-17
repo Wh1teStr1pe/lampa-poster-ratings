@@ -44,7 +44,7 @@ export async function setup(page: Page, mode: Mode) {
     });
     if (mode === 'legacy' || mode === 'stalledHost') Object.defineProperty(window, 'AbortController', { value: undefined });
     window.fetch = async (input, options) => {
-      const id = idOf(String(input));
+      const id = idOf((input instanceof Request ? input.url : input.toString()));
       calls.push('direct ' + id);
       if (mode === 'blocked') throw new TypeError('CORS');
       if (mode === 'http') return new Response(null, { status: id === 1 ? 429 : 500 });
