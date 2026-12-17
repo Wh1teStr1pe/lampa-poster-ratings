@@ -168,3 +168,18 @@ test('a mounted target without a custom priority is visible by default', () => {
   assert.equal(started[0]!.output.priority?.(), 'visible');
   bindings.detach(element);
 });
+
+test('a synchronous detach during initial drawing releases the late tracking handle', () => {
+  const { service, started } = fakeService({ keeps: false });
+  const element = {} as HTMLElement;
+  const bindings = createRatingBindings(() => ({ element, input: null, show() {} }), input => {
+    const plan = service.prepare(input, { imdb: true, kp: true, enrich: false });
+    return { ...plan, start(output) {
+      bindings.detach(element);
+      assert.equal(output.isCurrent(), false);
+      return plan.start(output);
+    } };
+  });
+  bindings.update(element);
+  assert.equal(started[0]!.disposed, true);
+});

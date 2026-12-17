@@ -51,7 +51,7 @@ export function createRatingBindings(
     detach(card);
     const binding: Binding = { signature: plan.signature, observation: plan.observation, target, tracking: null };
     bindings.set(card, binding);
-    binding.tracking = plan.start({
+    const tracking = plan.start({
       priority: () => binding.target.priority?.() ?? 'visible',
       show: ratings => binding.target.show(ratings, plan.tmdb),
       isCurrent: () => {
@@ -65,6 +65,9 @@ export function createRatingBindings(
         return false;
       },
     });
+    // The first synchronous draw can detach or rebind this card before start returns.
+    if (bindings.get(card) === binding) binding.tracking = tracking;
+    else tracking.dispose();
   }
 
   return { update, detach, preview };
