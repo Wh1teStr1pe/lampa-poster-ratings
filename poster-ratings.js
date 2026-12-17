@@ -259,63 +259,63 @@ SOFTWARE.
       this.#z.clearInterval(z);
     }
   }, Tz = new t0;
-  function WX(z) {
+  function NX(z) {
     setTimeout(z, 0);
   }
 
   // node_modules/@tanstack/query-core/build/modern/notifyManager.js
-  var e0 = WX;
+  var e0 = NX;
   function z6() {
-    let z = [], Y = 0, X = (N) => {
-      N();
-    }, Z = (N) => {
-      N();
-    }, $ = e0, G = (N) => {
+    let z = [], Y = 0, X = (H) => {
+      H();
+    }, Z = (H) => {
+      H();
+    }, $ = e0, G = (H) => {
       if (Y)
-        z.push(N);
+        z.push(H);
       else
         $(() => {
-          X(N);
+          X(H);
         });
     }, J = () => {
-      let N = z;
-      if (z = [], N.length)
+      let H = z;
+      if (z = [], H.length)
         $(() => {
           Z(() => {
-            N.forEach((W) => {
-              X(W);
+            H.forEach((N) => {
+              X(N);
             });
           });
         });
     };
     return {
-      batch: (N) => {
-        let W;
+      batch: (H) => {
+        let N;
         Y++;
         try {
-          W = N();
+          N = H();
         } finally {
           if (Y--, !Y)
             J();
         }
-        return W;
+        return N;
       },
-      batchCalls: (N) => {
-        return (...W) => {
+      batchCalls: (H) => {
+        return (...N) => {
           G(() => {
-            N(...W);
+            H(...N);
           });
         };
       },
       schedule: G,
-      setNotifyFunction: (N) => {
-        X = N;
+      setNotifyFunction: (H) => {
+        X = H;
       },
-      setBatchNotifyFunction: (N) => {
-        Z = N;
+      setBatchNotifyFunction: (H) => {
+        Z = H;
       },
-      setScheduler: (N) => {
-        $ = N;
+      setScheduler: (H) => {
+        $ = H;
       }
     };
   }
@@ -337,7 +337,7 @@ SOFTWARE.
     return typeof z === "function" ? z(Y) : z;
   }
   function cz(z, Y) {
-    let { type: X = "all", exact: Z, fetchStatus: $, predicate: G, queryKey: J, stale: N } = z;
+    let { type: X = "all", exact: Z, fetchStatus: $, predicate: G, queryKey: J, stale: H } = z;
     if (J) {
       if (Z) {
         if (Y.queryHash !== xz(J, Y.options))
@@ -346,13 +346,13 @@ SOFTWARE.
         return !1;
     }
     if (X !== "all") {
-      let W = Y.isActive();
-      if (X === "active" && !W)
+      let N = Y.isActive();
+      if (X === "active" && !N)
         return !1;
-      if (X === "inactive" && W)
+      if (X === "inactive" && N)
         return !1;
     }
-    if (typeof N === "boolean" && Y.isStale() !== N)
+    if (typeof H === "boolean" && Y.isStale() !== H)
       return !1;
     if ($ && $ !== Y.state.fetchStatus)
       return !1;
@@ -415,28 +415,28 @@ SOFTWARE.
       return z;
     if (X > 500)
       return Y;
-    let Z = HX(z) && HX(Y);
+    let Z = WX(z) && WX(Y);
     if (!Z && !(PY(z) && PY(Y)))
       return Y;
-    let $ = (Z ? z : Object.keys(z)).length, G = Z ? Y : Object.keys(Y), J = G.length, N = Z ? Array(J) : {}, W = 0;
-    for (let H = 0;H < J; H++) {
-      let B = Z ? H : G[H], V = z[B], U = Y[B];
+    let $ = (Z ? z : Object.keys(z)).length, G = Z ? Y : Object.keys(Y), J = G.length, H = Z ? Array(J) : {}, N = 0;
+    for (let W = 0;W < J; W++) {
+      let B = Z ? W : G[W], V = z[B], U = Y[B];
       if (V === U) {
-        if (N[B] = V, Z ? H < $ : Y6.call(z, B))
-          W++;
+        if (H[B] = V, Z ? W < $ : Y6.call(z, B))
+          N++;
         continue;
       }
       if (V === null || U === null || typeof V !== "object" || typeof U !== "object") {
-        N[B] = U;
+        H[B] = U;
         continue;
       }
       let E = MY(V, U, X + 1);
-      if (N[B] = E, E === V)
-        W++;
+      if (H[B] = E, E === V)
+        N++;
     }
-    return $ === J && W === $ ? z : N;
+    return $ === J && N === $ ? z : H;
   }
-  function HX(z) {
+  function WX(z) {
     return Array.isArray(z) && z.length === Object.keys(z).length;
   }
   function PY(z) {
@@ -584,12 +584,12 @@ SOFTWARE.
     return z instanceof Az;
   }
   function az(z) {
-    let Y = !1, X = 0, Z, $ = "pending", G, J, N = new Promise((O, D) => {
+    let Y = !1, X = 0, Z, $ = "pending", G, J, H = new Promise((O, D) => {
       G = O, J = D;
     });
-    N.catch(f);
-    let W = () => $ !== "pending", H = (O) => {
-      if (!W()) {
+    H.catch(f);
+    let N = () => $ !== "pending", W = (O) => {
+      if (!N()) {
         let D = new Az(O);
         A(D), z.onCancel?.(D);
       }
@@ -598,23 +598,23 @@ SOFTWARE.
     }, V = () => {
       Y = !1;
     }, U = () => uz.isFocused() && (z.networkMode === "always" || Uz.isOnline()) && z.canRun(), E = () => jY(z.networkMode) && z.canRun(), Q = (O) => {
-      if (!W())
+      if (!N())
         Z?.(), $ = "resolved", G(O);
     }, A = (O) => {
-      if (!W())
+      if (!N())
         Z?.(), $ = "rejected", J(O);
     }, _ = (O) => {
       return new Promise((D) => {
         Z = (F) => {
-          if (W() || O())
+          if (N() || O())
             D(F);
         }, z.onPause?.();
       }).then(() => {
-        if (Z = void 0, !W())
+        if (Z = void 0, !N())
           z.onContinue?.();
       });
     }, L = () => {
-      if (W())
+      if (N())
         return;
       let O, D = X === 0 ? z.initialPromise : void 0;
       try {
@@ -623,7 +623,7 @@ SOFTWARE.
         O = Promise.reject(F);
       }
       Promise.resolve(O).then(Q).catch((F) => {
-        if (W())
+        if (N())
           return;
         let P = z.retry ?? (sz() ? 0 : 3), M = z.retryDelay ?? $6, w = typeof M === "function" ? M(X, F) : M, v = P === !0 || typeof P === "number" && X < P || typeof P === "function" && P(X, F);
         if (Y || !v) {
@@ -631,7 +631,7 @@ SOFTWARE.
           return;
         }
         X++, z.onFail?.(X, F), QX(w).then(() => {
-          return W() || U() ? void 0 : _(U);
+          return N() || U() ? void 0 : _(U);
         }).then(() => {
           if (Y)
             A(F);
@@ -641,11 +641,11 @@ SOFTWARE.
       });
     };
     return {
-      promise: N,
+      promise: H,
       status: () => $,
-      cancel: H,
+      cancel: W,
       continue: () => {
-        return Z?.(), N;
+        return Z?.(), H;
       },
       cancelRetry: B,
       continueRetry: V,
@@ -655,7 +655,7 @@ SOFTWARE.
           L();
         else
           _(E).then(L);
-        return N;
+        return H;
       }
     };
   }
@@ -716,11 +716,11 @@ SOFTWARE.
             return Promise.reject(/* @__PURE__ */ Error("No mutationFn found"));
           return this.options.mutationFn(z, X);
         },
-        onFail: (J, N) => {
+        onFail: (J, H) => {
           this.#J({
             type: "failed",
             failureCount: J,
-            error: N
+            error: H
           });
         },
         onPause: () => {
@@ -742,11 +742,11 @@ SOFTWARE.
             isPaused: G
           }), this.#X.config.onMutate)
             await this.#X.config.onMutate(z, this, X);
-          let N = await this.options.onMutate?.(z, X);
-          if (N !== this.state.context)
+          let H = await this.options.onMutate?.(z, X);
+          if (H !== this.state.context)
             this.#J({
               type: "pending",
-              context: N,
+              context: H,
               variables: z,
               isPaused: G
             });
@@ -761,23 +761,23 @@ SOFTWARE.
       } catch (J) {
         try {
           await this.#X.config.onError?.(J, z, this.state.context, this, X);
-        } catch (N) {
-          Promise.reject(N);
+        } catch (H) {
+          Promise.reject(H);
         }
         try {
           await this.options.onError?.(J, z, this.state.context, X);
-        } catch (N) {
-          Promise.reject(N);
+        } catch (H) {
+          Promise.reject(H);
         }
         try {
           await this.#X.config.onSettled?.(void 0, J, this.state.variables, this.state.context, this, X);
-        } catch (N) {
-          Promise.reject(N);
+        } catch (H) {
+          Promise.reject(H);
         }
         try {
           await this.options.onSettled?.(void 0, J, z, this.state.context, X);
-        } catch (N) {
-          Promise.reject(N);
+        } catch (H) {
+          Promise.reject(H);
         }
         throw this.#J({
           type: "error",
@@ -984,10 +984,10 @@ SOFTWARE.
   // node_modules/@tanstack/query-core/build/modern/infiniteQueryBehavior.js
   function _X(z) {
     return { onFetch: (Y, X) => {
-      let Z = Y.options, $ = Y.fetchOptions?.meta?.fetchMore?.direction, G = Y.state.data?.pages || [], J = Y.state.data?.pageParams || [], N = {
+      let Z = Y.options, $ = Y.fetchOptions?.meta?.fetchMore?.direction, G = Y.state.data?.pages || [], J = Y.state.data?.pageParams || [], H = {
         pages: [],
         pageParams: []
-      }, W = 0, H = async () => {
+      }, N = 0, W = async () => {
         let B = !1, V = Y, U = (A) => {
           EX(A, () => Y.signal, () => B = !0, V[Sz]);
         }, E = oz(Y.options, Y.fetchOptions), Q = async (A, _, L) => {
@@ -1015,21 +1015,21 @@ SOFTWARE.
             pages: G,
             pageParams: J
           };
-          N = await Q(L, _(Z, L), A);
+          H = await Q(L, _(Z, L), A);
         } else {
           let A = z ?? G.length;
           do {
-            let _ = W === 0 ? J[0] === void 0 ? Z.initialPageParam : J[0] : OX(Z, N);
-            if (W > 0 && _ == null)
+            let _ = N === 0 ? J[0] === void 0 ? Z.initialPageParam : J[0] : OX(Z, H);
+            if (N > 0 && _ == null)
               break;
-            N = await Q(N, _), W++;
-          } while (W < A);
+            H = await Q(H, _), N++;
+          } while (N < A);
         }
-        return N;
+        return H;
       };
       if (Y.options.persister)
         Y.fetchFn = () => {
-          return Y.options.persister?.(H, {
+          return Y.options.persister?.(W, {
             client: Y.client,
             queryKey: Y.queryKey,
             meta: Y.options.meta,
@@ -1037,7 +1037,7 @@ SOFTWARE.
           }, X);
         };
       else
-        Y.fetchFn = H;
+        Y.fetchFn = W;
     } };
   }
   function OX(z, { pages: Y, pageParams: X }) {
@@ -1056,7 +1056,7 @@ SOFTWARE.
     #Z;
     #J;
     #$;
-    #W;
+    #N;
     #U;
     #B;
     constructor(z) {
@@ -1090,7 +1090,7 @@ SOFTWARE.
     }
     setData(z, Y) {
       let X = DX(this.state.data, z, this.options);
-      return this.#N({
+      return this.#H({
         data: X,
         type: "success",
         dataUpdatedAt: Y?.updatedAt,
@@ -1098,7 +1098,7 @@ SOFTWARE.
       }), X;
     }
     setState(z) {
-      this.#N({
+      this.#H({
         type: "setState",
         state: z
       });
@@ -1185,24 +1185,24 @@ SOFTWARE.
     }
     invalidate() {
       if (!this.state.isInvalidated)
-        this.#N({ type: "invalidate" });
+        this.#H({ type: "invalidate" });
     }
     async fetch(z, Y) {
       if (this.state.fetchStatus !== "idle" && this.#$?.status() !== "rejected") {
         if (this.state.data !== void 0 && Y?.cancelRefetch)
           this.cancel({ silent: !0 });
-        else if (this.#$ && this.#W)
-          return this.#$.continueRetry(), this.#W;
+        else if (this.#$ && this.#N)
+          return this.#$.continueRetry(), this.#N;
       }
       if (z)
         this.setOptions(z);
       if (!this.options.queryFn) {
-        let H = this.observers.find((B) => B.options.queryFn);
-        if (H)
-          this.setOptions(H.options);
+        let W = this.observers.find((B) => B.options.queryFn);
+        if (W)
+          this.setOptions(W.options);
       }
-      let X = new AbortController, Z = (H) => {
-        Object.defineProperties(H, {
+      let X = new AbortController, Z = (W) => {
+        Object.defineProperties(W, {
           [Sz]: {
             value: X.signal,
             enumerable: !0
@@ -1215,7 +1215,7 @@ SOFTWARE.
           }
         });
       }, $ = () => {
-        let H = oz(this.options, Y), V = (() => {
+        let W = oz(this.options, Y), V = (() => {
           let U = {
             client: this.#J,
             queryKey: this.queryKey,
@@ -1224,10 +1224,10 @@ SOFTWARE.
           return Z(U), U;
         })();
         if (this.#B = !1, this.options.persister)
-          return this.options.persister(H, V, this);
-        return H(V);
+          return this.options.persister(W, V, this);
+        return W(V);
       }, J = (() => {
-        let H = {
+        let W = {
           fetchOptions: Y,
           options: this.options,
           queryKey: this.queryKey,
@@ -1235,76 +1235,76 @@ SOFTWARE.
           state: this.state,
           fetchFn: $
         };
-        return Z(H), H;
+        return Z(W), W;
       })();
       if ((this.#z === "infinite" ? _X(this.options.pages) : this.options.behavior)?.onFetch(J, this), this.#X = this.state, this.state.fetchStatus === "idle" || this.state.fetchMeta !== J.fetchOptions?.meta)
-        this.#N({
+        this.#H({
           type: "fetch",
           meta: J.fetchOptions?.meta
         });
-      let N = this.#$ = az({
+      let H = this.#$ = az({
         initialPromise: Y?.initialPromise,
         fn: J.fetchFn,
-        onCancel: (H) => {
-          if (H instanceof Az && H.revert)
+        onCancel: (W) => {
+          if (W instanceof Az && W.revert)
             this.setState({
               ...this.#X,
               fetchStatus: "idle"
             });
           X.abort();
         },
-        onFail: (H, B) => {
-          this.#N({
+        onFail: (W, B) => {
+          this.#H({
             type: "failed",
-            failureCount: H,
+            failureCount: W,
             error: B
           });
         },
         onPause: () => {
-          this.#N({ type: "pause" });
+          this.#H({ type: "pause" });
         },
         onContinue: () => {
-          this.#N({ type: "continue" });
+          this.#H({ type: "continue" });
         },
         retry: J.options.retry,
         retryDelay: J.options.retryDelay,
         networkMode: J.options.networkMode,
         canRun: () => !0
-      }), W = (async () => {
+      }), N = (async () => {
         try {
-          let H = await N.promise;
-          if (H === void 0)
+          let W = await H.promise;
+          if (W === void 0)
             throw Error(`${this.queryHash} data is undefined`);
-          return this.setData(H), this.#Z.config.onSuccess?.(H, this), this.#Z.config.onSettled?.(H, this.state.error, this), H;
-        } catch (H) {
-          if (H instanceof Az) {
-            if (H.silent) {
-              if (this.#$ !== N && this.#W)
-                return this.#W;
-              throw H;
-            } else if (H.revert) {
+          return this.setData(W), this.#Z.config.onSuccess?.(W, this), this.#Z.config.onSettled?.(W, this.state.error, this), W;
+        } catch (W) {
+          if (W instanceof Az) {
+            if (W.silent) {
+              if (this.#$ !== H && this.#N)
+                return this.#N;
+              throw W;
+            } else if (W.revert) {
               if (this.state.data === void 0)
-                throw H;
+                throw W;
               return this.state.data;
             }
           }
-          throw this.#N({
+          throw this.#H({
             type: "error",
-            error: H
-          }), this.#Z.config.onError?.(H, this), this.#Z.config.onSettled?.(this.state.data, H, this), H;
+            error: W
+          }), this.#Z.config.onError?.(W, this), this.#Z.config.onSettled?.(this.state.data, W, this), W;
         } finally {
-          if (this.#$ === N)
-            this.#$ = void 0, this.#W = void 0;
+          if (this.#$ === H)
+            this.#$ = void 0, this.#N = void 0;
           this.#D();
         }
       })();
-      return this.#W = W, N.start(), W;
+      return this.#N = N, H.start(), N;
     }
     #D() {
       if (this.#Z.get(this.queryHash) === this)
         this.scheduleGc();
     }
-    #N(z) {
+    #H(z) {
       let Y = (X) => {
         switch (z.type) {
           case "failed":
@@ -1326,7 +1326,7 @@ SOFTWARE.
           case "fetch":
             return {
               ...X,
-              ...N6(X.data, this.options),
+              ...H6(X.data, this.options),
               fetchMeta: z.meta ?? null
             };
           case "success": {
@@ -1379,7 +1379,7 @@ SOFTWARE.
       });
     }
   };
-  function N6(z, Y) {
+  function H6(z, Y) {
     return {
       fetchFailureCount: 0,
       fetchFailureReason: null,
@@ -1506,7 +1506,7 @@ SOFTWARE.
     #Z;
     #J;
     #$;
-    #W;
+    #N;
     #U;
     constructor(z = {}) {
       this.#z = z.queryCache || new MX, this.#Y = z.mutationCache || new LX, this.#X = z.defaultOptions || {}, this.#Z = /* @__PURE__ */ new Map, this.#J = /* @__PURE__ */ new Map, this.#$ = 0;
@@ -1514,7 +1514,7 @@ SOFTWARE.
     mount() {
       if (this.#$++, this.#$ !== 1)
         return;
-      this.#W = uz.subscribe(async (z) => {
+      this.#N = uz.subscribe(async (z) => {
         if (z)
           await this.resumePausedMutations(), this.#z.onFocus();
       }), this.#U = Uz.subscribe(async (z) => {
@@ -1525,7 +1525,7 @@ SOFTWARE.
     unmount() {
       if (this.#$--, this.#$ !== 0)
         return;
-      this.#W?.(), this.#W = void 0, this.#U?.(), this.#U = void 0;
+      this.#N?.(), this.#N = void 0, this.#U?.(), this.#U = void 0;
     }
     isFetching(z) {
       return this.#z.findAll({
@@ -1780,15 +1780,15 @@ SOFTWARE.
       run(X, Z) {
         let $ = [X], G = z.fetchQuery({
           queryKey: $,
-          queryFn: ({ signal: N }) => Z((W) => {
-            if (N.aborted)
-              W();
+          queryFn: ({ signal: H }) => Z((N) => {
+            if (H.aborted)
+              N();
             else
-              N.addEventListener("abort", W, { once: !0 });
+              H.addEventListener("abort", N, { once: !0 });
           })
         }), J = Y.get(m($));
-        return G.catch((N) => {
-          throw new p(TY(N) ? "cancelled" : "failed", N);
+        return G.catch((H) => {
+          throw new p(TY(H) ? "cancelled" : "failed", H);
         }).finally(() => {
           if (J && Y.get(m($)) === J)
             Y.remove(J);
@@ -1858,7 +1858,7 @@ SOFTWARE.
         return;
       }
       this.#X();
-      let J = qY(this.#z, G, (N, W) => N.priority === W.priority ? 0 : W.priority - N.priority);
+      let J = qY(this.#z, G, (H, N) => H.priority === N.priority ? 0 : N.priority - H.priority);
       this.#z.splice(J, 0, G);
     }
     setPriority(z, Y) {
@@ -1924,16 +1924,16 @@ SOFTWARE.
     #Z;
     #J = !1;
     #$ = !1;
-    #W;
+    #N;
     #U = 0;
     #B;
     #D;
-    #N;
+    #H;
     #A = [];
     #Q = 0;
     #G;
     #M;
-    #H = 0;
+    #W = 0;
     #P;
     #E;
     #d = 1n;
@@ -1944,8 +1944,8 @@ SOFTWARE.
     constructor(z) {
       super();
       globalThis.process?.getBuiltinModule?.("node:events")?.setMaxListeners(1 / 0, this);
-      let { carryoverIntervalCount: Y = !1, intervalCap: X = 1 / 0, interval: Z = 0, concurrency: $ = 1 / 0, autoStart: G = !0, queueClass: J = qz, strict: N = !1, timeout: W } = z ?? {};
-      R6(Z, X, N), this.#z = Y, this.#Y = X === 1 / 0 || Z === 0, this.#Z = X, this.#W = Z, this.#N = N, this.#M = J, this.#G = new this.#M, this.concurrency = $, this.timeout = W, this.#E = !G, this.#u();
+      let { carryoverIntervalCount: Y = !1, intervalCap: X = 1 / 0, interval: Z = 0, concurrency: $ = 1 / 0, autoStart: G = !0, queueClass: J = qz, strict: H = !1, timeout: N } = z ?? {};
+      R6(Z, X, H), this.#z = Y, this.#Y = X === 1 / 0 || Z === 0, this.#Z = X, this.#N = Z, this.#H = H, this.#M = J, this.#G = new this.#M, this.concurrency = $, this.timeout = N, this.#E = !G, this.#u();
     }
     #T(z, Y) {
       let X = this.#O.get(z);
@@ -1983,12 +1983,12 @@ SOFTWARE.
       if (this.#Y || this.#G.size === 0)
         return !1;
       let z = Date.now();
-      if (this.#N)
+      if (this.#H)
         return this.#S(z), this.#C() >= this.#Z;
       return (this.#B === void 0 && this.#U <= z ? this.#x : this.#X) >= this.#Z;
     }
     get #x() {
-      return this.#z ? this.#H : 0;
+      return this.#z ? this.#W : 0;
     }
     #I() {
       let z = this.#q;
@@ -2021,7 +2021,7 @@ SOFTWARE.
     #S(z) {
       while (this.#Q < this.#A.length) {
         let X = this.#A[this.#Q];
-        if (X !== void 0 && z - X >= this.#W)
+        if (X !== void 0 && z - X >= this.#N)
           this.#Q++;
         else
           break;
@@ -2031,13 +2031,13 @@ SOFTWARE.
       this.#A = this.#A.slice(this.#Q), this.#Q = 0;
     }
     #c(z) {
-      if (this.#N)
+      if (this.#H)
         this.#A.push(z);
       else
         this.#X++;
     }
     #n() {
-      if (this.#N) {
+      if (this.#H) {
         if (this.#A.length > this.#Q)
           this.#A.pop();
         return;
@@ -2051,13 +2051,13 @@ SOFTWARE.
     get #w() {
       if (this.#Y)
         return !0;
-      return (this.#N ? this.#C() : this.#X) < this.#Z;
+      return (this.#H ? this.#C() : this.#X) < this.#Z;
     }
     get #o() {
-      return this.#H < this.#P;
+      return this.#W < this.#P;
     }
     #s() {
-      if (this.#H--, this.#H === 0)
+      if (this.#W--, this.#W === 0)
         this.#V("pendingZero");
       this.#F(), this.#V("next");
     }
@@ -2066,9 +2066,9 @@ SOFTWARE.
         this.#g();
     }
     #f(z) {
-      if (this.#N) {
+      if (this.#H) {
         if (this.#S(z), this.#C() >= this.#Z) {
-          let X = this.#A[this.#Q], Z = this.#W - (z - X);
+          let X = this.#A[this.#Q], Z = this.#N - (z - X);
           return this.#k(Z), !0;
         }
         return !1;
@@ -2100,9 +2100,9 @@ SOFTWARE.
       clearTimeout(this.#D), this.#D = void 0;
     }
     #y() {
-      if (this.#h(), this.#V("empty"), this.#H > 0 || this.#G.size > 0)
+      if (this.#h(), this.#V("empty"), this.#W > 0 || this.#G.size > 0)
         return;
-      if (this.#b(), this.#N)
+      if (this.#b(), this.#H)
         this.#S(Date.now());
       this.#V("idle");
     }
@@ -2128,8 +2128,8 @@ SOFTWARE.
           this.#c(z), this.#_();
         if (Y)
           this.#g();
-        let Z = this.#H;
-        if (X(), this.#H === Z) {
+        let Z = this.#W;
+        if (X(), this.#W === Z) {
           this.#V("next");
           return;
         }
@@ -2138,19 +2138,19 @@ SOFTWARE.
       return !1;
     }
     #g() {
-      if (this.#Y || this.#B !== void 0 || this.#N)
+      if (this.#Y || this.#B !== void 0 || this.#H)
         return;
       this.#b(), this.#B = setInterval(() => {
         this.#m();
-      }, this.#W), this.#U = Date.now() + this.#W;
+      }, this.#N), this.#U = Date.now() + this.#N;
     }
     #m() {
-      if (!this.#N) {
+      if (!this.#H) {
         if (this.#B !== void 0)
-          if (this.#X === 0 && this.#H === 0)
+          if (this.#X === 0 && this.#W === 0)
             this.#h();
           else
-            this.#U = Date.now() + this.#W;
+            this.#U = Date.now() + this.#N;
         this.#X = this.#x;
       }
       this.#F(), this.#_();
@@ -2181,37 +2181,37 @@ SOFTWARE.
             this.#l(), G(Y.signal.reason);
             return;
           }
-          this.#H++;
-          let W = {
+          this.#W++;
+          let N = {
             id: Z,
             priority: X.priority,
             startTime: Date.now(),
             timeout: Y.timeout
           };
-          this.#R.add(W);
-          let { signal: H } = Y, B, V, U;
+          this.#R.add(N);
+          let { signal: W } = Y, B, V, U;
           try {
             if (Y.timeout !== void 0) {
               let { signal: A, timeout: _ } = Y, L = new AbortController;
               if (U = setTimeout(() => {
-                L.abort(new CX(`Task timed out after ${_}ms (queue has ${this.#H} running, ${this.#G.size} waiting)`));
+                L.abort(new CX(`Task timed out after ${_}ms (queue has ${this.#W} running, ${this.#G.size} waiting)`));
               }, _), A)
                 V = this.#T(A, () => {
                   L.abort(A.reason);
                 });
-              H = L.signal;
+              W = L.signal;
             }
             let E;
-            if (H) {
-              let A = H, _ = new Promise((L, O) => {
+            if (W) {
+              let A = W, _ = new Promise((L, O) => {
                 B = this.#T(A, () => {
                   O(A.reason);
                 });
               });
-              E = Promise.race([_, (async () => z({ signal: H }))()]);
+              E = Promise.race([_, (async () => z({ signal: W }))()]);
             } else
               try {
-                E = z({ signal: H });
+                E = z({ signal: W });
               } catch (A) {
                 E = Promise.reject(A);
               }
@@ -2220,22 +2220,22 @@ SOFTWARE.
           } catch (E) {
             G(E), this.#V("error", E);
           } finally {
-            clearTimeout(U), B?.(), V?.(), this.#R.delete(W), queueMicrotask(() => {
+            clearTimeout(U), B?.(), V?.(), this.#R.delete(N), queueMicrotask(() => {
               this.#s();
             });
           }
-        }), N = this.#G.size > 0;
+        }), H = this.#G.size > 0;
         if (this.#G.enqueue(J, Y), X.reject = G, this.#K.add(X), Y.signal) {
-          let { signal: W } = Y;
-          X.stopListeningForAbort = this.#T(W, () => {
+          let { signal: N } = Y;
+          X.stopListeningForAbort = this.#T(N, () => {
             if (this.#K.delete(X), this.#G instanceof qz)
               this.#G.remove(J);
             else
               this.#G.remove(Z);
-            G(W.reason), this.#F(), this.#V("next");
+            G(N.reason), this.#F(), this.#V("next");
           });
         }
-        if (this.#V("add"), N)
+        if (this.#V("add"), H)
           this.#F();
         else
           this.#v();
@@ -2304,12 +2304,12 @@ SOFTWARE.
       await this.#L(["next", "active"], () => this.#G.size < z);
     }
     async onIdle() {
-      if (this.#H === 0 && this.#G.size === 0)
+      if (this.#W === 0 && this.#G.size === 0)
         return;
       await this.#L("idle");
     }
     async onPendingZero() {
-      if (this.#H === 0)
+      if (this.#W === 0)
         return;
       await this.#L("pendingZero");
     }
@@ -2337,7 +2337,7 @@ SOFTWARE.
       return this.#G.filter(z).length;
     }
     get pending() {
-      return this.#H;
+      return this.#W;
     }
     get isPaused() {
       return this.#E;
@@ -2346,7 +2346,7 @@ SOFTWARE.
       return this.#q;
     }
     get isSaturated() {
-      return this.#G.size > 0 && (this.#H >= this.#P || this.isRateLimited);
+      return this.#G.size > 0 && (this.#W >= this.#P || this.isRateLimited);
     }
     get runningTasks() {
       return Array.from(this.#R, (z) => ({
@@ -2459,18 +2459,18 @@ SOFTWARE.
   }
   function uX(z, Y, X, Z) {
     let { context: $ } = z;
-    for (let { to: G, guards: J, reducers: N } of Z)
+    for (let { to: G, guards: J, reducers: H } of Z)
       if (J($, X)) {
-        z.context = N.call(z, $, X);
-        let W = Y.original || Y, H = fz(W, {
+        z.context = H.call(z, $, X);
+        let N = Y.original || Y, W = fz(N, {
           current: h(G),
-          original: { value: W }
+          original: { value: N }
         });
         if (Qz._onEnter)
           Qz._onEnter(Y, G, z.context, $, X);
-        let B = H.state.value;
-        z.machine = H;
-        let V = B.enter(H, z, X, Y.current);
+        let B = W.state.value;
+        z.machine = W;
+        let V = B.enter(W, z, X, Y.current);
         return z.onChange(z), V;
       }
   }
@@ -2498,7 +2498,7 @@ SOFTWARE.
 
   // src/infrastructure/system/machine.ts
   var nX = (z, Y) => {
-    let X = Object.fromEntries(Object.entries(Y).map(([$, G]) => [$, dX(...Object.entries(G).map(([J, N]) => mX(J, N)))])), Z = lX(z, X);
+    let X = Object.fromEntries(Object.entries(Y).map(([$, G]) => [$, dX(...Object.entries(G).map(([J, H]) => mX(J, H)))])), Z = lX(z, X);
     return () => {
       let $ = cX(Z, () => {}), G = !1;
       return {
@@ -2906,23 +2906,23 @@ SOFTWARE.
     let Z, $ = 0, G = /* @__PURE__ */ new Set;
     return {
       covers(J) {
-        for (let N of G)
-          if (N.keys.has(j(J)))
+        for (let H of G)
+          if (H.keys.has(j(J)))
             return !0;
         return !1;
       },
-      displayed(J, N) {
-        let W = j(J);
-        for (let H of G) {
-          if (!H.warmed.has(W))
+      displayed(J, H) {
+        let N = j(J);
+        for (let W of G) {
+          if (!W.warmed.has(N))
             continue;
           try {
-            if (N?.() === "background")
+            if (H?.() === "background")
               return;
           } catch {
             return;
           }
-          if (H.warmed.delete(W))
+          if (W.warmed.delete(N))
             Y.measure?.("backgroundViewed");
         }
       },
@@ -2932,9 +2932,9 @@ SOFTWARE.
           J.close();
       },
       open(J) {
-        let N = z.ticket(), W = X.now(), H = Z === void 0 ? 1 / 0 : W - Z.started, B = H >= 0 && H < $, V = { started: W };
+        let H = z.ticket(), N = X.now(), W = Z === void 0 ? 1 / 0 : N - Z.started, B = W >= 0 && W < $, V = { started: N };
         Z = V;
-        let U = /* @__PURE__ */ new Set, E = () => G.has(_) && N.valid(), Q = () => {
+        let U = /* @__PURE__ */ new Set, E = () => G.has(_) && H.valid(), Q = () => {
           if (!G.delete(_))
             return;
           for (let L of U)
@@ -2948,7 +2948,7 @@ SOFTWARE.
           warmed(L) {
             if (!E())
               return;
-            let O = X.now() - W;
+            let O = X.now() - N;
             if (!A && Z === V && O > 0)
               $ = O;
             A = !0, _.warmed.add(j(L));
@@ -3041,16 +3041,16 @@ SOFTWARE.
     cardSeedMs: 7 * pY,
     failedLookupBackoffMs: 300000
   });
-  function NZ(z) {
+  function HZ(z) {
     return Object.freeze({ ...y6, completeWith: Object.freeze([...z]) });
   }
-  function WZ(z, Y) {
+  function NZ(z, Y) {
     return z.completeWith.every((X) => Y.includes(X));
   }
   function dY(z, Y) {
     return mY(Y, z.completeWith);
   }
-  function HZ(z, Y, X) {
+  function WZ(z, Y, X) {
     return bz(X + (dY(z, Y) ? z.completeLookupMs : z.incompleteLookupMs)) ?? Kz;
   }
   function BZ(z, Y) {
@@ -3137,24 +3137,24 @@ SOFTWARE.
   function KZ(z, Y, X, Z) {
     return {
       prepare($, G, J) {
-        let N = JY($, G, Z.tmdbCatalogs), W = QZ($, Z.tmdbCatalogs), H = DZ($, N), B = z(N, J ? JY(J, G, Z.tmdbCatalogs) : void 0);
+        let H = JY($, G, Z.tmdbCatalogs), N = QZ($, Z.tmdbCatalogs), W = DZ($, H), B = z(H, J ? JY(J, G, Z.tmdbCatalogs) : void 0);
         return {
-          observation: Oz(N) ? $ : J ?? null,
-          tmdb: W,
-          signature: EZ(N, W, H),
-          preview: () => lY(B.preview(), H),
+          observation: Oz(H) ? $ : J ?? null,
+          tmdb: N,
+          signature: EZ(H, N, W),
+          preview: () => lY(B.preview(), W),
           refreshes: B.refreshes,
           keeps: (V) => B.keeps(V),
           start: (V) => v6(B.start({
-            show: (U) => V.show(lY(U, H)),
+            show: (U) => V.show(lY(U, W)),
             isCurrent: () => V.isCurrent(),
             priority: () => V.priority?.() ?? "visible"
           }))
         };
       },
       preload($, G, J) {
-        let N = (W) => JY(W, G, Z.tmdbCatalogs);
-        return X($.map(N), J?.map(N));
+        let H = (N) => JY(N, G, Z.tmdbCatalogs);
+        return X($.map(H), J?.map(H));
       },
       clear: Y
     };
@@ -3184,9 +3184,9 @@ SOFTWARE.
     return {
       readable: ($) => z.get($) ?? X,
       write($, G) {
-        let J = Z(G), N = Y;
-        return z.set($, N), N.then(() => {
-          if (z.get($) === N)
+        let J = Z(G), H = Y;
+        return z.set($, H), H.then(() => {
+          if (z.get($) === H)
             z.delete($);
         }), J;
       },
@@ -3220,7 +3220,7 @@ SOFTWARE.
   }
 
   // src/application/session/lookup_priority.ts
-  function NY(z) {
+  function HY(z) {
     let Y = 0;
     for (let X of z.listeners.values()) {
       let Z = X();
@@ -3241,7 +3241,7 @@ SOFTWARE.
           if (G.running)
             continue;
           X ??= G;
-          let J = NY(G);
+          let J = HY(G);
           if (J > $)
             $ = J, Z = G;
           if ($ === 2 || z >= g6)
@@ -3291,11 +3291,11 @@ SOFTWARE.
     };
   }
   function PZ(z, Y, X) {
-    let Z = /* @__PURE__ */ new Map, $ = FZ(), G = 0, J = X(yz), N = 0;
-    function W() {
-      if (N > yz)
+    let Z = /* @__PURE__ */ new Map, $ = FZ(), G = 0, J = X(yz), H = 0;
+    function N() {
+      if (H > yz)
         return;
-      N++;
+      H++;
       let B = G;
       J.add(async () => {
         let V = $.next(Z.values());
@@ -3307,14 +3307,14 @@ SOFTWARE.
       }).catch(() => {
         let V = [...Z.values()].find((U) => !U.running && U.attempt.sequence <= B);
         if (V)
-          H(V);
+          W(V);
         z.report({ code: "ratings_lookup.failed" });
       }).finally(() => {
-        if (N--, N < yz && [...Z.values()].some((V) => !V.running))
-          W();
+        if (H--, H < yz && [...Z.values()].some((V) => !V.running))
+          N();
       });
     }
-    function H(B) {
+    function W(B) {
       if (Z.get(B.id) === B)
         Z.delete(B.id);
       B.flow.send("RESET"), B.flow.stop(), B.listeners.clear(), B.resume();
@@ -3332,23 +3332,23 @@ SOFTWARE.
             return z.report({ code: "view.failed" }), E.listeners.set(Q, () => "background"), "background";
           }
         }), !U)
-          W();
+          N();
         return { entry: Q, task: E };
       },
-      discard: H,
+      discard: W,
       preferDetail(B, V) {
-        if (B.running || NY(B) !== 2)
+        if (B.running || HY(B) !== 2)
           return;
         let U = [...Z.values()].filter((Q) => Q.running);
         if (U.length < yz || U.some((Q) => Q.flow.state() === "yielding"))
           return;
-        let E = U.find((Q) => !Q.yielded && Q.flow.state() === "interruptible" && Q.interrupt && !V(Q.id) && NY(Q) === 0);
+        let E = U.find((Q) => !Q.yielded && Q.flow.state() === "interruptible" && Q.interrupt && !V(Q.id) && HY(Q) === 0);
         if (!E?.interrupt)
           return;
         E.yielded = !0, E.flow.send("YIELD"), z.measure?.("preempted"), E.interrupt();
       },
       requeue(B) {
-        B.interrupt = void 0, B.flow.send("REQUEUE"), B.release?.(), B.release = void 0, W();
+        B.interrupt = void 0, B.flow.send("REQUEUE"), B.release?.(), B.release = void 0, N();
       },
       finish(B) {
         if (Z.get(B.id) === B)
@@ -3360,7 +3360,7 @@ SOFTWARE.
       clear() {
         $.reset();
         for (let B of Z.values())
-          H(B);
+          W(B);
       }
     };
   }
@@ -3376,23 +3376,23 @@ SOFTWARE.
 
   // src/application/session/refresh_queue.ts
   function IZ(z, Y, X, Z, $) {
-    let G = PZ(Y, Z, $), J = _Z(N);
-    function N(H) {
-      let B = G.current(H);
-      if (!B || B.listeners.size || J.has(H))
+    let G = PZ(Y, Z, $), J = _Z(H);
+    function H(W) {
+      let B = G.current(W);
+      if (!B || B.listeners.size || J.has(W))
         return;
       if (!B.running) {
         G.discard(B), X.cancel(B.attempt);
         return;
       }
       B.flow.send("LEAVE"), Promise.resolve().then(() => {
-        if (G.current(H) !== B || B.listeners.size || J.has(H) || !B.interrupt || B.flow.state() !== "grace")
+        if (G.current(W) !== B || B.listeners.size || J.has(W) || !B.interrupt || B.flow.state() !== "grace")
           return;
         G.discard(B), X.cancel(B.attempt);
       });
     }
-    function W(H, B, V, U = () => "visible", E) {
-      let Q = j(H), A = z.ticket(), _ = G.reserve(Q, U), L = _.entry, O = _.task;
+    function N(W, B, V, U = () => "visible", E) {
+      let Q = j(W), A = z.ticket(), _ = G.reserve(Q, U), L = _.entry, O = _.task;
       if (!O.running)
         Promise.resolve().then(() => G.preferDetail(O, J.has));
       let D = () => A.valid() && G.current(Q) === O, F = () => D() && (O.listeners.size > 0 || J.has(Q)), P = X.run(O.attempt, async (v) => {
@@ -3446,17 +3446,17 @@ SOFTWARE.
         if (!M)
           return;
         if (M = !1, O.listeners.delete(L), G.current(Q) === O)
-          N(Q);
+          H(Q);
       }
       return w;
     }
     return {
-      subscribe: W,
+      subscribe: N,
       hold: J.hold,
-      joinRunning(H, B, V) {
-        if (!G.current(j(H))?.running)
+      joinRunning(W, B, V) {
+        if (!G.current(j(W))?.running)
           return;
-        return W(H, B, async () => {
+        return N(W, B, async () => {
           throw new p("failed");
         }, V);
       },
@@ -3490,9 +3490,9 @@ SOFTWARE.
           if (!J)
             return;
           J = !1;
-          let N = Z.get(G) - 1;
-          if (N)
-            Z.set(G, N);
+          let H = Z.get(G) - 1;
+          if (H)
+            Z.set(G, H);
           else
             Z.delete(G);
           $();
@@ -3508,7 +3508,7 @@ SOFTWARE.
   function uY(z, Y) {
     return b.some((X) => Y[X] !== null && Y[X] !== z?.[X]);
   }
-  function WY(z, Y, X) {
+  function NY(z, Y, X) {
     return S((Z) => {
       let $ = X[Z];
       return $ !== null && $ !== Y?.[Z] ? $ : z[Z];
@@ -3531,16 +3531,16 @@ SOFTWARE.
     });
   }
   function TZ(z, Y, X) {
-    let { card: Z, lookup: $ } = X, G = Z ? WY(z, Y, Z) : z, J = c((W) => {
-      let H = X.live[W];
-      return H?.revised || Z?.[W] !== Y?.[W] ? H : null;
-    }), N = S((W) => {
-      let H = $?.[W];
-      if (H && (!J[W] || J[W] === H.atStart))
-        return H.score;
-      return (J[W]?.revised ? Z?.[W] : null) ?? G[W];
+    let { card: Z, lookup: $ } = X, G = Z ? NY(z, Y, Z) : z, J = c((N) => {
+      let W = X.live[N];
+      return W?.revised || Z?.[N] !== Y?.[N] ? W : null;
+    }), H = S((N) => {
+      let W = $?.[N];
+      if (W && (!J[N] || J[N] === W.atStart))
+        return W.score;
+      return (J[N]?.revised ? Z?.[N] : null) ?? G[N];
     });
-    return { live: J, ratings: N };
+    return { live: J, ratings: H };
   }
   function xZ(z, Y, X, Z) {
     return S(($) => {
@@ -3574,10 +3574,10 @@ SOFTWARE.
       return this.state;
     }
     withCard(z) {
-      return WY(this.state.ratings, this.state.lastCard, z);
+      return NY(this.state.ratings, this.state.lastCard, z);
     }
     isCurrent(z, Y) {
-      return gY(this.state.freshness, z) && WZ(Y, this.state.coverage);
+      return gY(this.state.freshness, z) && NZ(Y, this.state.coverage);
     }
     lookupVerdict(z, Y) {
       if (GZ(this.state.retry, z))
@@ -3608,16 +3608,16 @@ SOFTWARE.
       }, !0;
     }
     completeLookup(z, Y, X, Z) {
-      let $ = Y.partialCard && gY(Y.freshness, X), { ratings: G, lastCard: J } = this.state, N = $ ? Y.card : null, W = xZ(z, this.live, Y.live, N);
+      let $ = Y.partialCard && gY(Y.freshness, X), { ratings: G, lastCard: J } = this.state, H = $ ? Y.card : null, N = xZ(z, this.live, Y.live, H);
       this.state = {
         key: this.state.key,
-        ratings: S((H) => W[H] ?? G[H] ?? J?.[H] ?? null),
-        freshness: HZ(Z, z, X),
+        ratings: S((W) => N[W] ?? G[W] ?? J?.[W] ?? null),
+        freshness: WZ(Z, z, X),
         retry: null,
         partialCard: !1,
         lastCard: J,
         coverage: Z.completeWith
-      }, this.lookupScores = jZ(this.lookupScores, z, Y.live, N);
+      }, this.lookupScores = jZ(this.lookupScores, z, Y.live, H);
     }
     changes() {
       let { lastCard: z, freshness: Y, coverage: X, retry: Z } = this.state;
@@ -3628,15 +3628,15 @@ SOFTWARE.
     reconcile(z) {
       let Y = this.state, { card: X, lookup: Z } = z, { live: $, ratings: G } = TZ(Y.ratings, Y.lastCard, z);
       this.live = $;
-      let J = vY(Y.freshness) && $z(Y.ratings) && !!X, N = Z || J ? z.coverage : Y.coverage;
+      let J = vY(Y.freshness) && $z(Y.ratings) && !!X, H = Z || J ? z.coverage : Y.coverage;
       this.state = {
         ...Y,
         ratings: G,
-        coverage: N,
+        coverage: H,
         freshness: Z || J ? z.freshness : Y.freshness,
         retry: Z ? z.retry : z.retry ?? Y.retry,
         lastCard: X ? cY(Y.lastCard, X) : Y.lastCard,
-        partialCard: !Z && (J || Y.partialCard) && N.some((W) => G[W] === null)
+        partialCard: !Z && (J || Y.partialCard) && H.some((N) => G[N] === null)
       };
     }
     failLookup(z, Y) {
@@ -3714,12 +3714,12 @@ SOFTWARE.
     let X = z(), Z = /* @__PURE__ */ new Set, $ = [], G = !1;
     return {
       listen(J) {
-        let N = X.listen((W) => {
-          Gz(J, W, Y);
+        let H = X.listen((N) => {
+          Gz(J, N, Y);
         });
-        return Z.add(N), () => {
-          if (Z.delete(N))
-            N();
+        return Z.add(H), () => {
+          if (Z.delete(H))
+            H();
         };
       },
       get empty() {
@@ -3730,8 +3730,8 @@ SOFTWARE.
           return;
         G = !0;
         try {
-          for (let N of $)
-            X.send(N);
+          for (let H of $)
+            X.send(H);
         } finally {
           $.length = 0, G = !1;
         }
@@ -3748,14 +3748,14 @@ SOFTWARE.
     let Z = /* @__PURE__ */ new Map;
     return {
       hold($, G) {
-        let J = j($), N = z.hold(J);
+        let J = j($), H = z.hold(J);
         if (!G)
-          return N;
-        let W = Z.get(J) ?? p6(X, Y);
-        Z.set(J, W);
-        let H = W.listen(G);
+          return H;
+        let N = Z.get(J) ?? p6(X, Y);
+        Z.set(J, N);
+        let W = N.listen(G);
         return () => {
-          if (H(), N(), W.empty && Z.get(J) === W)
+          if (W(), H(), N.empty && Z.get(J) === N)
             Z.delete(J);
         };
       },
@@ -3773,19 +3773,19 @@ SOFTWARE.
   // src/application/session/title_store.ts
   var d6 = Object.freeze({ status: "unavailable" });
   function qZ(z) {
-    let { repository: Y, epoch: X, memory: Z, unreadable: $, order: G, diagnostics: J } = z, N = CZ(Z, J, z.openChannel), { reads: W } = z, H = SZ($), B = (Q) => Z.get(j(Q));
+    let { repository: Y, epoch: X, memory: Z, unreadable: $, order: G, diagnostics: J } = z, H = CZ(Z, J, z.openChannel), { reads: N } = z, W = SZ($), B = (Q) => Z.get(j(Q));
     function V(Q) {
       let A = j(Q.key);
-      if (Z.put(A, Q), H.canSave(A, Q))
-        W.cancel(A), G.write(A, () => Y.save(Q)).catch((_) => J.report(vz(_, "ratings_storage.failed")));
-      N.publish(A, Q.ratings);
+      if (Z.put(A, Q), W.canSave(A, Q))
+        N.cancel(A), G.write(A, () => Y.save(Q)).catch((_) => J.report(vz(_, "ratings_storage.failed")));
+      H.publish(A, Q.ratings);
     }
     function U(Q) {
       let A = j(Q), _ = B(Q);
-      if (_ && !H.needsRead(A, _))
+      if (_ && !W.needsRead(A, _))
         return Promise.resolve(_);
       let L = X.ticket();
-      return W.run(A, async (O) => {
+      return N.run(A, async (O) => {
         let D = !1;
         if (O(() => {
           D = !0;
@@ -3803,7 +3803,7 @@ SOFTWARE.
         if (F.status === "found")
           J.measure?.("diskHits");
         let P = F.status === "found" ? F.title : zz.unseen(Q);
-        return H.recovered(A, P, B(Q) ?? _), Z.put(A, P), P;
+        return W.recovered(A, P, B(Q) ?? _), Z.put(A, P), P;
       }).catch((O) => {
         if (!(O instanceof p && O.kind === "cancelled") && $.mark(A))
           J.report({ code: "ratings_storage.read_unavailable" });
@@ -3815,7 +3815,7 @@ SOFTWARE.
       if (L)
         return L;
       let O = zz.unseen(Q);
-      if (H.protect(O), A.valid())
+      if (W.protect(O), A.valid())
         Z.put(j(Q), O);
       return O;
     }
@@ -3825,17 +3825,17 @@ SOFTWARE.
       load: U,
       acquire: E,
       save: V,
-      needsRecovery: (Q) => H.needsRead(j(Q), B(Q)),
+      needsRecovery: (Q) => W.needsRead(j(Q), B(Q)),
       finishRecovery(Q) {
-        let A = H.finish(Q);
+        let A = W.finish(Q);
         if (A === "merged")
           V(Q);
         else if (A === "restored")
-          N.publish(j(Q.key), Q.ratings);
+          H.publish(j(Q.key), Q.ratings);
       },
-      hold: N.hold,
+      hold: H.hold,
       clear() {
-        return Z.clear(), W.clear(), N.clear(), $.clear(), G.reset(() => Y.clear());
+        return Z.clear(), N.clear(), H.clear(), $.clear(), G.reset(() => Y.clear());
       }
     };
   }
@@ -3872,38 +3872,38 @@ SOFTWARE.
 
   // src/application/use_cases/ratings/prefetch_window.ts
   function kZ(z, Y, X) {
-    let Z = 0, $ = 0, G = 0, J = 0, N = !1, W = [];
+    let Z = 0, $ = 0, G = 0, J = 0, H = !1, N = [];
     return {
       next() {
-        if ($ < 8 && J < W.length)
-          return W[J++];
+        if ($ < 8 && J < N.length)
+          return N[J++];
         while (Z < z.length) {
-          let H = z[Z++];
-          if ($ < 8 || X(H))
-            return H;
+          let W = z[Z++];
+          if ($ < 8 || X(W))
+            return W;
           if (++G === 4 || Z === z.length)
-            return G = 0, Y.measure?.("prefetchProbes"), H;
-          W.push(H), Y.measure?.("deferred");
+            return G = 0, Y.measure?.("prefetchProbes"), W;
+          N.push(W), Y.measure?.("deferred");
         }
       },
-      feedback(H) {
-        if (Y.measure?.("backgroundSamples"), H)
-          N = !0, Y.measure?.("backgroundUseful"), $ = G = 0;
+      feedback(W) {
+        if (Y.measure?.("backgroundSamples"), W)
+          H = !0, Y.measure?.("backgroundUseful"), $ = G = 0;
         else
           $++;
       },
-      start(H, B, V) {
+      start(W, B, V) {
         let U = V ? 2 : 4, E = async () => {
           while (B()) {
             let Q = this.next();
             if (!Q)
               return;
             try {
-              await H(Q);
+              await W(Q);
             } catch {
               Y.report({ code: "ratings_lookup.failed" });
             }
-            if (N && U < 4 && B()) {
+            if (H && U < 4 && B()) {
               let A = 4 - U;
               U = 4;
               for (let _ = 0;_ < A; _++)
@@ -3918,13 +3918,13 @@ SOFTWARE.
   }
 
   // src/application/dto/title_ratings.ts
-  function HY(z, Y) {
+  function WY(z, Y) {
     return b.every((X) => z[X] === Y[X]);
   }
   function d(z) {
     return c((Y) => z[Y]);
   }
-  function Nz(z, Y) {
+  function Hz(z, Y) {
     return Lz(z, Y);
   }
 
@@ -3943,10 +3943,10 @@ SOFTWARE.
     return Y;
   }
   function bZ(z, Y, X, Z, $, G, J) {
-    return (N, W) => {
-      let H = W && hZ(W), B = hZ(N), V = /* @__PURE__ */ new Set, U = Z.open(V), E = [];
+    return (H, N) => {
+      let W = N && hZ(N), B = hZ(H), V = /* @__PURE__ */ new Set, U = Z.open(V), E = [];
       for (let [A, _] of B) {
-        let { media: L, enrich: O, selection: D } = _, F = z.peek(L), P = GY(_, H?.get(A), F?.ratings).card;
+        let { media: L, enrich: O, selection: D } = _, F = z.peek(L), P = GY(_, W?.get(A), F?.ratings).card;
         if (F?.satisfies(P, D, $.now(), G) && !z.needsRecovery(L))
           continue;
         let M = O && X.joinRunning?.(L, () => {}, () => "background");
@@ -3965,7 +3965,7 @@ SOFTWARE.
             g(), w();
           }, x = X(A, (dz) => {
             if (v(), U.active() && z.peek(A)?.lookupVerdict($.now(), G) === "fresh") {
-              let Yz = !HY(Nz(M, O), Nz(dz, O));
+              let Yz = !WY(Hz(M, O), Hz(dz, O));
               if (Q.feedback(Yz), Yz)
                 U.warmed(A);
             }
@@ -3980,25 +3980,25 @@ SOFTWARE.
   // src/application/use_cases/ratings/observe_card.ts
   function yZ(z, Y, X, Z) {
     return async ($, G) => {
-      let J = Y.ticket(), N = await z.acquire($);
+      let J = Y.ticket(), H = await z.acquire($);
       if (!J.valid())
         return d(t);
-      let W = z.current($) ?? N;
-      if (W.observeCard(G, X.now(), Z))
-        z.save(W);
+      let N = z.current($) ?? H;
+      if (N.observeCard(G, X.now(), Z))
+        z.save(N);
       else
-        z.finishRecovery(W);
-      return d(W.ratings);
+        z.finishRecovery(N);
+      return d(N.ratings);
     };
   }
 
   // src/application/use_cases/ratings/refresh_title_ratings.ts
   function vZ(z) {
     let { titles: Y, source: X, epoch: Z, clock: $, policy: G, diagnostics: J } = z;
-    function N(U, E, Q) {
+    function H(U, E, Q) {
       return J.report(vz(Q, E)), U.failLookup($.now(), G), Y.save(U), d(U.ratings);
     }
-    async function W(U, E, Q) {
+    async function N(U, E, Q) {
       let A = Z.ticket(), _ = Y.current(U) ?? await Y.acquire(U);
       if (!A.valid() || _.lookupVerdict($.now(), G) !== "due" || !E())
         return d(_.ratings);
@@ -4019,22 +4019,22 @@ SOFTWARE.
           return d(P.ratings);
         if (!E())
           return J.report(vz(M, "ratings_source.failed")), d(P.ratings);
-        return N(P, "ratings_source.failed", M);
+        return H(P, "ratings_source.failed", M);
       }
       try {
         J.measure?.($z(F.scores) ? "emptyResponses" : "withScores"), P.completeLookup(F.scores, L, $.now(), G);
       } catch (M) {
-        return N(P, "ratings_lookup.failed", M);
+        return H(P, "ratings_lookup.failed", M);
       }
       return Y.save(P), d(P.ratings);
     }
-    let H = (U, E, Q, A) => {
+    let W = (U, E, Q, A) => {
       let _ = $.now();
       return z.queue.subscribe(U, E, (L, O) => {
-        return J.measure?.("queueMs", $.now() - _), J.measure?.("queueSamples"), W(U, L, O);
+        return J.measure?.("queueMs", $.now() - _), J.measure?.("queueSamples"), N(U, L, O);
       }, Q, A);
     }, { joinRunning: B, hold: V } = z.queue;
-    return Object.assign(H, { joinRunning: B, hold: V });
+    return Object.assign(W, { joinRunning: B, hold: V });
   }
 
   // src/application/use_cases/ratings/show_poster_ratings.ts
@@ -4068,11 +4068,11 @@ SOFTWARE.
   var l6 = 300;
   function pZ(z) {
     let { titles: Y, epoch: X, clock: Z, scheduler: $, diagnostics: G } = z;
-    function J(N) {
-      return Y.peek(N.media)?.satisfies(N.card, N.selection, Z.now(), z.policy) === !0;
+    function J(H) {
+      return Y.peek(H.media)?.satisfies(H.card, H.selection, Z.now(), z.policy) === !0;
     }
-    return (N, W) => {
-      let H = W && N.media ? Y.peek(N.media)?.ratings : void 0, B = GY(N, W, H), V = Oz(B) ? B : null, U = !!V && Y.needsRecovery(V.media), E = V && (U || !J(V)) ? V : null, Q = E !== null && B.enrich, A = X.ticket();
+    return (H, N) => {
+      let W = N && H.media ? Y.peek(H.media)?.ratings : void 0, B = GY(H, N, W), V = Oz(B) ? B : null, U = !!V && Y.needsRecovery(V.media), E = V && (U || !J(V)) ? V : null, Q = E !== null && B.enrich, A = X.ticket();
       return {
         preview: () => z.show(B),
         refreshes: Q,
@@ -4112,12 +4112,12 @@ SOFTWARE.
             if (!v())
               return;
             let i = P ?? q;
-            if (!P || !M || !HY(i, M))
+            if (!P || !M || !WY(i, M))
               return w(i);
           }
           let g;
           function dz(q, i = !1) {
-            g = z.observe(q.media, i ? t : q.card), g.then((i0) => A.valid() ? F(x, Nz(i0, q.selection)) : void 0);
+            g = z.observe(q.media, i ? t : q.card), g.then((i0) => A.valid() ? F(x, Hz(i0, q.selection)) : void 0);
           }
           let Yz = {
             get pending() {
@@ -4136,15 +4136,15 @@ SOFTWARE.
           };
           if (B.media && A.valid())
             D.add(Y.hold(B.media, (q) => {
-              return P = Nz(q, B.selection), x(P);
+              return P = Hz(q, B.selection), x(P);
             }));
           if (Yz.redraw(), !E || !A.valid())
             return Yz;
           let { media: FY, selection: o0 } = E;
           if (dz(E), !Q)
             return Yz;
-          let NX = (q) => {
-            return L.send("RESULT"), x(Nz(q, o0));
+          let HX = (q) => {
+            return L.send("RESULT"), x(Hz(q, o0));
           }, lz = z.refresh.hold?.(FY);
           if (lz)
             D.add(lz);
@@ -4162,9 +4162,9 @@ SOFTWARE.
                   G.report({ code: "view.failed" });
                 }
               if (J(E) || q)
-                F(NX, z.show({ ...B, card: t }));
+                F(HX, z.show({ ...B, card: t }));
               else if (L.send("JOIN"), L.state() === "subscribed")
-                D.add(z.refresh(FY, NX, _.priority, () => L.send("REFUSED")));
+                D.add(z.refresh(FY, HX, _.priority, () => L.send("REFUSED")));
             }).finally(lz);
           };
           try {
@@ -4180,21 +4180,21 @@ SOFTWARE.
 
   // src/application/composition/compose_poster_ratings.ts
   function u6(z) {
-    let { repository: Y, source: X, clock: Z, scheduler: $, diagnostics: G } = z, J = NZ(X.provides), N = LZ(), W = qZ({
+    let { repository: Y, source: X, clock: Z, scheduler: $, diagnostics: G } = z, J = HZ(X.provides), H = LZ(), N = qZ({
       repository: Y,
-      epoch: N,
+      epoch: H,
       diagnostics: G,
       openChannel: z.openChannel,
       reads: z.queries.requests(),
       memory: MZ(z.queries.records()),
       unreadable: wZ(),
       order: OZ()
-    }), { createView: H, createJob: B } = $Z(z.lifecycle), V = IZ(N, G, z.queries.requests(), B, z.dispatch), U = yZ(W, N, Z, J), E = vZ({ titles: W, queue: V, source: X, epoch: N, clock: Z, policy: J, diagnostics: G }), Q = gZ(W), A = ZZ(N, G, Z), _ = pZ({
+    }), { createView: W, createJob: B } = $Z(z.lifecycle), V = IZ(H, G, z.queries.requests(), B, z.dispatch), U = yZ(N, H, Z, J), E = vZ({ titles: N, queue: V, source: X, epoch: H, clock: Z, policy: J, diagnostics: G }), Q = gZ(N), A = ZZ(H, G, Z), _ = pZ({
       covers: A.covers,
       displayed: A.displayed,
-      createView: H,
-      titles: W,
-      epoch: N,
+      createView: W,
+      titles: N,
+      epoch: H,
       clock: Z,
       policy: J,
       scheduler: $,
@@ -4202,8 +4202,8 @@ SOFTWARE.
       show: Q,
       observe: U,
       refresh: E
-    }), L = fZ(N, V, W, A.reset), O = bZ(W, U, E, A, Z, J, G);
-    return { service: KZ(_, L, O, { tmdbCatalogs: z.tmdbCatalogs }), titles: W, observe: U, refresh: E, show: Q, clear: L };
+    }), L = fZ(H, V, N, A.reset), O = bZ(N, U, E, A, Z, J, G);
+    return { service: KZ(_, L, O, { tmdbCatalogs: z.tmdbCatalogs }), titles: N, observe: U, refresh: E, show: Q, clear: L };
   }
   function dZ(z) {
     return u6(z).service;
@@ -4250,7 +4250,7 @@ SOFTWARE.
   }
 
   // src/infrastructure/external/cub/retry_after.ts
-  class Wz extends R {
+  class Nz extends R {
     waitMs;
     constructor(z) {
       super("rate_limited");
@@ -4262,8 +4262,8 @@ SOFTWARE.
       return;
     let X = z.trim();
     if (/^\d+$/.test(X)) {
-      let N = Number(X) * 1000;
-      return Number.isSafeInteger(N + Y) ? N : void 0;
+      let H = Number(X) * 1000;
+      return Number.isSafeInteger(H + Y) ? H : void 0;
     }
     let Z = /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/, $ = /^[A-Z][a-z]+, \d{2}-[A-Z][a-z]{2}-\d{2} \d{2}:\d{2}:\d{2} GMT$/, G = /^[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d{2}:\d{2}:\d{2} \d{4}$/;
     if (!Z.test(X) && !$.test(X) && !G.test(X))
@@ -4275,9 +4275,9 @@ SOFTWARE.
     if (z !== 429)
       return new R("transport");
     try {
-      return new Wz(c6(Y(), Date.now()));
+      return new Nz(c6(Y(), Date.now()));
     } catch {
-      return new Wz(void 0);
+      return new Nz(void 0);
     }
   }
 
@@ -4298,7 +4298,7 @@ SOFTWARE.
   }
 
   // node_modules/limiter/dist/esm/clock.js
-  function Hz() {
+  function Wz() {
     return performance.now();
   }
   function VY(z) {
@@ -4339,7 +4339,7 @@ SOFTWARE.
         this.interval = X;
       if (!Number.isFinite(this.interval) || this.interval <= 0)
         throw RangeError("interval must be a finite positive number of milliseconds");
-      this.parentBucket = Z, this.content = 0, this.lastDrip = Hz();
+      this.parentBucket = Z, this.content = 0, this.lastDrip = Wz();
     }
     async removeTokens(z) {
       return o(z, "count"), this.getWaitTime(z), this.requests.run(async () => {
@@ -4395,7 +4395,7 @@ SOFTWARE.
         let G = this.content;
         return this.content = this.bucketSize, this.content > G;
       }
-      let z = Hz(), Y = Math.max(z - this.lastDrip, 0);
+      let z = Wz(), Y = Math.max(z - this.lastDrip, 0);
       this.lastDrip = z;
       let X = this.tokensPerInterval / this.interval, Z = Number.isFinite(X) ? Y * X : Y * this.tokensPerInterval / this.interval, $ = this.content;
       return this.content = Math.min(this.content + Z, this.bucketSize), Math.floor(this.content) > Math.floor($);
@@ -4427,7 +4427,7 @@ SOFTWARE.
         bucketSize: z,
         tokensPerInterval: z,
         interval: Y
-      }), this.tokenBucket.content = z, this.curIntervalStart = Hz(), this.tokensThisInterval = 0, this.fireImmediately = X ?? !1;
+      }), this.tokenBucket.content = z, this.curIntervalStart = Wz(), this.tokensThisInterval = 0, this.fireImmediately = X ?? !1;
     }
     async removeTokens(z) {
       if (o(z, "count"), z > this.tokenBucket.bucketSize)
@@ -4445,7 +4445,7 @@ SOFTWARE.
     tryRemoveTokens(z) {
       if (o(z, "count"), z > this.tokenBucket.bucketSize)
         return !1;
-      let Y = Hz();
+      let Y = Wz();
       if (Y < this.curIntervalStart || Y - this.curIntervalStart >= this.tokenBucket.interval)
         this.curIntervalStart = Y, this.tokensThisInterval = 0;
       if (z > this.tokenBucket.tokensPerInterval - this.tokensThisInterval)
@@ -4458,7 +4458,7 @@ SOFTWARE.
     getWaitTime(z) {
       if (o(z, "count"), z > this.tokenBucket.bucketSize)
         throw RangeError(`Requested tokens ${z} exceeds maximum tokens per interval ${this.tokenBucket.bucketSize}`);
-      let Y = this.tokenBucket.getWaitTime(z), X = Hz(), $ = X >= this.curIntervalStart && X - this.curIntervalStart < this.tokenBucket.interval && z > this.tokenBucket.tokensPerInterval - this.tokensThisInterval ? this.curIntervalStart + this.tokenBucket.interval - X : 0;
+      let Y = this.tokenBucket.getWaitTime(z), X = Wz(), $ = X >= this.curIntervalStart && X - this.curIntervalStart < this.tokenBucket.interval && z > this.tokenBucket.tokensPerInterval - this.tokensThisInterval ? this.curIntervalStart + this.tokenBucket.interval - X : 0;
       return Math.max(0, Math.ceil($), Y);
     }
     getTokensRemaining() {
@@ -4474,16 +4474,16 @@ SOFTWARE.
 
   // src/infrastructure/external/cub/source_pause.ts
   function nZ(z, Y) {
-    let X = cZ(), Z = 0, $ = 0, G = !1, J = 0, N = /* @__PURE__ */ new Set, W = /* @__PURE__ */ new Set;
-    function H() {
-      for (let U of [...N])
+    let X = cZ(), Z = 0, $ = 0, G = !1, J = 0, H = /* @__PURE__ */ new Set, N = /* @__PURE__ */ new Set;
+    function W() {
+      for (let U of [...H])
         U();
     }
     function B(U, E) {
       return new Promise((Q, A) => {
         let _ = gz(E, F), L = Number.isFinite(U) ? setTimeout(D, Math.min(U, 2147483647)) : void 0;
         function O() {
-          if (!N.delete(D))
+          if (!H.delete(D))
             return !1;
           return clearTimeout(L), _.release(), !0;
         }
@@ -4491,7 +4491,7 @@ SOFTWARE.
           if (O())
             Q();
         }
-        N.add(D);
+        H.add(D);
         function F() {
           if (O())
             A(new R("cancelled"));
@@ -4511,28 +4511,29 @@ SOFTWARE.
     }
     return async (U, E) => {
       let Q = Symbol();
-      W.add(Q);
+      N.add(Q);
       try {
         for (;; ) {
-          let L = W.values().next().value === Q ? V() : 1 / 0;
+          let L = N.values().next().value === Q ? V() : 1 / 0;
           if (!L)
             break;
           await B(L, E);
         }
       } finally {
-        if (W.delete(Q), W.size)
-          H();
+        if (N.delete(Q), N.size)
+          W();
       }
       let A = J, _ = Z !== 0;
       if (_)
         G = !0, Y();
       try {
-        let L = await U(async () => {
+        let L = await U(async (O) => {
+          await Promise.resolve();
           while (A === J) {
-            let O = X();
-            if (!O)
-              return;
-            await B(O, E);
+            let D = X();
+            if (!D)
+              return O();
+            await B(D, E);
           }
           throw new R("rate_limited");
         });
@@ -4540,7 +4541,7 @@ SOFTWARE.
           $ = 0, Z = 0;
         return L;
       } catch (L) {
-        if (L instanceof Wz) {
+        if (L instanceof Nz) {
           J++;
           let O = Math.min(60000, 5000 * 2 ** Math.min($++, 4)), D = L.waitMs ?? Math.floor(O * (0.8 + Math.random() * 0.2));
           Z = Math.max(Z, Date.now() + Math.max(1000, D)), z();
@@ -4549,7 +4550,7 @@ SOFTWARE.
         throw L;
       } finally {
         if (_)
-          G = !1, H();
+          G = !1, W();
       }
     };
   }
@@ -4559,27 +4560,27 @@ SOFTWARE.
     let Y = nZ(() => z.rateLimited?.(), () => z.probe?.("source")), X = 0, Z = 0, $ = !1, G = !1;
     function J() {
       try {
-        let H = z.useHost();
-        return G = !1, H;
+        let W = z.useHost();
+        return G = !1, W;
       } catch {
         if (!G)
           z.fallback();
         return G = !0, !0;
       }
     }
-    function N(H, B, V) {
-      return lZ(B), z.attempt?.("native"), z.native(H, void 0, V);
+    function H(W, B, V) {
+      return lZ(B), z.attempt?.("native"), z.native(W, void 0, V);
     }
-    let W = (H, B) => Y(async (V) => {
+    let N = (W, B) => Y(async (V) => {
       if (!z.direct || J() || $ || X > Date.now())
-        return N(H, B);
+        return H(W, B);
       let U = X !== 0;
       if (U)
         $ = !0, z.probe?.("route");
       z.attempt?.("direct");
       let E = Date.now();
       try {
-        let Q = await z.direct(H, B);
+        let Q = await z.direct(W, B);
         if (U)
           X = 0, Z = 0;
         return Q;
@@ -4588,23 +4589,24 @@ SOFTWARE.
           throw Q;
         if (!X || U)
           X = Date.now() + Math.min(300000, 30000 * 2 ** Math.min(Z++, 4)), z.fallback();
-        await V();
-        let A = _z - Math.max(0, Date.now() - E);
-        if (A <= 0)
-          throw new R("timeout");
-        return N(H, B, A);
+        return V(() => {
+          let A = _z - Math.max(0, Date.now() - E);
+          if (A <= 0)
+            throw new R("timeout");
+          return H(W, B, A);
+        });
       } finally {
         if (U)
           $ = !1;
       }
     }, B);
-    return async (H, B) => {
+    return async (W, B) => {
       try {
-        return await W(H, B);
+        return await N(W, B);
       } catch (V) {
-        if (!(V instanceof Wz) || !B)
+        if (!(V instanceof Nz) || !B)
           throw V;
-        return W(H, B);
+        return N(W, B);
       }
     };
   }
@@ -4631,27 +4633,27 @@ SOFTWARE.
   }
   function i6(z, Y, X = _z) {
     return new Promise((Z, $) => {
-      let G = (W) => {
-        clearTimeout(J), $(W);
+      let G = (N) => {
+        clearTimeout(J), $(N);
       }, J = setTimeout(async () => {
         G(new R("timeout"));
         try {
           await z.clear?.();
         } catch {}
       }, X);
-      function N(W) {
+      function H(N) {
         try {
-          if (W && (typeof W === "object" || typeof W === "function") && "then" in W)
+          if (N && (typeof N === "object" || typeof N === "function") && "then" in N)
             return G(new R("malformed"));
         } catch {
           return G(new R("malformed"));
         }
-        clearTimeout(J), Z(W);
+        clearTimeout(J), Z(N);
       }
       try {
-        z.timeout?.(Math.min(o6, X)), z.native(Y, N, (W) => G(s6(W)), null, { dataType: "json" });
-      } catch (W) {
-        G(new R("transport", W));
+        z.timeout?.(Math.min(o6, X)), z.native(Y, H, (N) => G(s6(N)), null, { dataType: "json" });
+      } catch (N) {
+        G(new R("transport", N));
       }
     });
   }
@@ -4692,30 +4694,30 @@ SOFTWARE.
         $(new Fz);
         return;
       }
-      let J = !1, N = gz(X, () => H("cancelled"));
-      function W() {
+      let J = !1, H = gz(X, () => W("cancelled"));
+      function N() {
         if (J)
           return !1;
-        return J = !0, clearTimeout(B), N.release(), !0;
+        return J = !0, clearTimeout(B), H.release(), !0;
       }
-      function H(V) {
-        if (!W())
+      function W(V) {
+        if (!N())
           return;
         $(new R(V)), iZ(G);
       }
-      let B = setTimeout(() => H("timeout"), _z);
+      let B = setTimeout(() => W("timeout"), _z);
       try {
-        N.attach();
+        H.attach();
       } catch {
-        H("cancelled");
+        W("cancelled");
       }
       if (J)
         return;
       a6(z, Y, G).then((V) => {
-        if (W())
+        if (N())
           Z(V);
       }, (V) => {
-        if (W())
+        if (N())
           $(V);
       });
     });
@@ -4738,7 +4740,7 @@ SOFTWARE.
     return /^[a-z0-9]+(?:[.-][a-z0-9]+)+$/i.test(z);
   }
   function eZ(z, Y, X, Z) {
-    let $ = [Z.split(/[-_]/)[0], "en", "null"].filter((G, J, N) => N.indexOf(G) === J);
+    let $ = [Z.split(/[-_]/)[0], "en", "null"].filter((G, J, H) => H.indexOf(G) === J);
     return "https://tmdb." + z + "/3/" + X.type + "/" + X.id + "?api_key=" + encodeURIComponent(Y) + "&append_to_response=content_ratings,release_dates,external_ids,keywords,alternative_titles,images&include_image_language=" + $.join(",") + "&language=" + Z;
   }
 
@@ -4766,23 +4768,23 @@ SOFTWARE.
         }
         if (!tZ($) || !G)
           throw new R("not_configured");
-        let N;
+        let H;
         try {
-          N = eZ($, G, X, rZ(J));
+          H = eZ($, G, X, rZ(J));
         } catch (B) {
           if (B instanceof URIError)
             throw new R("not_configured", B);
           throw B;
         }
-        let W = await Y(N, Z), H;
+        let N = await Y(H, Z), W;
         try {
-          H = X0(W, X);
+          W = X0(N, X);
         } catch {
           throw new R("malformed");
         }
-        if (typeof H === "string")
-          throw new R(H);
-        return H;
+        if (typeof W === "string")
+          throw new R(W);
+        return W;
       }
     };
   }
@@ -4798,11 +4800,11 @@ SOFTWARE.
   function t6(z) {
     z.createObjectStore(AY).createIndex(iY, "expires");
   }
-  var aY = Object.freeze([t6]), N0 = aY.length;
+  var aY = Object.freeze([t6]), H0 = aY.length;
   function rY(z) {
     return z.type + ":" + z.id;
   }
-  var sY = Object.freeze({ imdb: "imdb", kp: "kp" }), W0 = Object.freeze(["imdb", "kp"]);
+  var sY = Object.freeze({ imdb: "imdb", kp: "kp" }), N0 = Object.freeze(["imdb", "kp"]);
   function $0(z) {
     return { [sY.imdb]: z.imdb, [sY.kp]: z.kp };
   }
@@ -4812,10 +4814,10 @@ SOFTWARE.
   }
   function e6(z) {
     if (!Array.isArray(z))
-      return W0;
+      return N0;
     return b.filter((Y) => z.includes(Y));
   }
-  function H0(z) {
+  function W0(z) {
     let Y = { ...$0(z.ratings), expires: z.freshness.expiresAt };
     if (z.retry)
       Y.retryAfter = z.retry.notBefore;
@@ -4823,7 +4825,7 @@ SOFTWARE.
       Y.partialCard = !0;
     if (z.lastCard)
       Y.lastCard = $0(z.lastCard);
-    if (z.coverage.join() !== W0.join())
+    if (z.coverage.join() !== N0.join())
       Y.sources = [...z.coverage];
     return Y;
   }
@@ -4856,16 +4858,16 @@ SOFTWARE.
         return Promise.reject(new l("timeout"));
       let G;
       try {
-        G = z.open(J0, N0);
-      } catch (N) {
-        return Promise.reject(new l("unavailable", N));
+        G = z.open(J0, H0);
+      } catch (H) {
+        return Promise.reject(new l("unavailable", H));
       }
       Y++;
-      let J = new Promise((N, W) => {
+      let J = new Promise((H, N) => {
         let B = setTimeout(() => {
           if (X === J)
             X = void 0;
-          W(new l("timeout"));
+          N(new l("timeout"));
         }, tY);
         G.onupgradeneeded = (V) => {
           for (let U of aY.slice(V.oldVersion))
@@ -4873,9 +4875,9 @@ SOFTWARE.
         }, G.onerror = () => {
           if (clearTimeout(B), Y--, X === J)
             X = void 0;
-          W(new l("unavailable", G.error));
+          N(new l("unavailable", G.error));
         }, G.onblocked = () => {
-          clearTimeout(B), W(new l("timeout"));
+          clearTimeout(B), N(new l("timeout"));
         }, G.onsuccess = () => {
           clearTimeout(B), Y--;
           let V = G.result;
@@ -4891,17 +4893,17 @@ SOFTWARE.
           };
           V.onclose = E, V.onversionchange = () => {
             V.close(), E();
-          }, N(V);
+          }, H(V);
         };
       });
       return X = J, J;
     }
     async function $(G, J) {
-      let N = await Z();
-      return new Promise((W, H) => {
+      let H = await Z();
+      return new Promise((N, W) => {
         let B, V;
         try {
-          B = N.transaction(AY, G);
+          B = H.transaction(AY, G);
           try {
             V = J(B.objectStore(AY));
           } catch (E) {
@@ -4911,23 +4913,23 @@ SOFTWARE.
             throw E;
           }
         } catch (E) {
-          return H(new l("unavailable", E));
+          return W(new l("unavailable", E));
         }
         let U = setTimeout(() => {
           try {
             B.abort();
           } catch (E) {
             if (E instanceof DOMException && E.name === "InvalidStateError") {
-              U = setTimeout(() => H(new l("timeout")), tY);
+              U = setTimeout(() => W(new l("timeout")), tY);
               return;
             }
           }
-          H(new l("timeout"));
+          W(new l("timeout"));
         }, tY);
         B.oncomplete = () => {
-          clearTimeout(U), W(V.result);
+          clearTimeout(U), N(V.result);
         }, B.onabort = () => {
-          clearTimeout(U), H(new l("aborted", B.error));
+          clearTimeout(U), W(new l("aborted", B.error));
         };
       });
     }
@@ -4944,16 +4946,16 @@ SOFTWARE.
         return;
       let G = z.index(iY).getAllKeys(void 0, $ + 1);
       G.onsuccess = () => {
-        let J = G.result.filter((H) => H !== Y).slice(0, $);
-        for (let H of J)
-          z.delete(H);
-        let N = $ - J.length;
-        if (N <= 0)
+        let J = G.result.filter((W) => W !== Y).slice(0, $);
+        for (let W of J)
+          z.delete(W);
+        let H = $ - J.length;
+        if (H <= 0)
           return;
-        let W = z.getAllKeys(void 0, N + 1);
-        W.onsuccess = () => {
-          for (let H of W.result.filter((B) => B !== Y).slice(0, N))
-            z.delete(H);
+        let N = z.getAllKeys(void 0, H + 1);
+        N.onsuccess = () => {
+          for (let W of N.result.filter((B) => B !== Y).slice(0, H))
+            z.delete(W);
         };
       };
     };
@@ -4974,7 +4976,7 @@ SOFTWARE.
         return $ ? { status: "found", title: zz.restore($) } : { status: "absent" };
       },
       async save(X) {
-        let Z = rY(X.key), $ = H0(X.snapshot());
+        let Z = rY(X.key), $ = W0(X.snapshot());
         await Y("readwrite", (G) => {
           let J = G.put($, Z);
           return U0(G, Z), J;
@@ -5100,12 +5102,12 @@ SOFTWARE.
       let J = G.line;
       if (!J || typeof J !== "object" || !("html" in J) || !(J.html instanceof HTMLElement))
         return;
-      let N = J.html;
-      if (G.type === "destroy" && N === X)
+      let H = J.html;
+      if (G.type === "destroy" && H === X)
         return $();
-      if (G.type !== "toggle" || !N.matches(K.catalogRow) || !N.closest(K.activity + "." + K.activeActivity))
+      if (G.type !== "toggle" || !H.matches(K.catalogRow) || !H.closest(K.activity + "." + K.activeActivity))
         return;
-      X = N, Z = X8(G), Y();
+      X = H, Z = X8(G), Y();
     }), () => {
       if (!X?.isConnected)
         return X = null, Z = null, null;
@@ -5151,12 +5153,12 @@ SOFTWARE.
         continue;
       if ($.id != null && (!eY($.id) || String($.id) !== String(Z.card_id)))
         continue;
-      let N = n({ ...$, id: Z.card_id, media_type: J });
-      if (!N || N.catalogId === null)
+      let H = n({ ...$, id: Z.card_id, media_type: J });
+      if (!H || H.catalogId === null)
         continue;
-      if (Y.push(N), !G || G === "img_broken.svg")
+      if (Y.push(H), !G || G === "img_broken.svg")
         continue;
-      X.set(G, Z8(X.get(G), N));
+      X.set(G, Z8(X.get(G), H));
     }
     return { index: X, cards: Y };
   }
@@ -5188,45 +5190,45 @@ SOFTWARE.
   function _0(z, Y, X) {
     let Z = /* @__PURE__ */ new WeakMap, $ = /* @__PURE__ */ new WeakMap, G = () => Y.querySelector("." + K.activeActivity + " " + K.activityBody);
     return z.Listener.follow("request_secuses", (J) => {
-      let N = L0(J);
+      let H = L0(J);
+      if (!H)
+        return;
+      let N = G();
       if (!N)
         return;
-      let W = G();
-      if (!W)
-        return;
-      let H = W.querySelectorAll(K.feedItem);
-      if (H.length && Z.has(W)) {
+      let W = N.querySelectorAll(K.feedItem);
+      if (W.length && Z.has(N)) {
         let B = /* @__PURE__ */ new WeakMap;
-        H.forEach((V) => B.set(V, {
+        W.forEach((V) => B.set(V, {
           image: O0(V),
           text: V.querySelector(K.feedInfo)?.textContent ?? null
-        })), $.set(W, { lookup: N, previous: B });
+        })), $.set(N, { lookup: H, previous: B });
         return;
       }
-      if ($.delete(W), Z.set(W, N), H.length)
+      if ($.delete(N), Z.set(N, H), W.length)
         X();
     }), Y.addEventListener("update", ({ target: J }) => {
       if (!(J instanceof HTMLElement) || !J.matches(K.feedItem))
         return;
-      let N = J.closest(K.activityBody);
-      if (N)
-        $.get(N)?.previous.delete(J);
+      let H = J.closest(K.activityBody);
+      if (H)
+        $.get(H)?.previous.delete(J);
     }, !0), {
-      find(J, N) {
-        let W = J.closest(K.activityBody), H = O0(J);
-        if (!W)
+      find(J, H) {
+        let N = J.closest(K.activityBody), W = O0(J);
+        if (!N)
           return null;
-        let B = $.get(W), V = B?.previous.get(J);
-        if (B && (!V || H && (V.image !== H || V.text !== (N?.textContent ?? null))))
-          Z.set(W, B.lookup), $.delete(W), queueMicrotask(X);
-        return Z.get(W)?.find(H) ?? null;
+        let B = $.get(N), V = B?.previous.get(J);
+        if (B && (!V || W && (V.image !== W || V.text !== (H?.textContent ?? null))))
+          Z.set(N, B.lookup), $.delete(N), queueMicrotask(X);
+        return Z.get(N)?.find(W) ?? null;
       },
       current() {
         let J = G();
         if (!J?.querySelector(K.feedItem))
           return null;
-        let N = Z.get(J)?.all();
-        return N ? { owner: J, cards: N } : null;
+        let H = Z.get(J)?.all();
+        return H ? { owner: J, cards: H } : null;
       }
     };
   }
@@ -5248,15 +5250,15 @@ SOFTWARE.
   function F0(z, Y, X) {
     let Z = _0(z, Y, X), $ = /* @__PURE__ */ new WeakMap;
     function G(J) {
-      let N = J.querySelector(K.feedInfo), W = Z.find(J, N), { imdb: H, kp: B, text: V } = G8(N);
-      if (N) {
-        let E = $.get(N);
-        if (E && E.text === N.textContent && (!W || !zX(E.card, W)))
-          return { input: W, metadata: V, info: N };
-        if (W)
-          $.set(N, { text: N.textContent, card: W });
+      let H = J.querySelector(K.feedInfo), N = Z.find(J, H), { imdb: W, kp: B, text: V } = G8(H);
+      if (H) {
+        let E = $.get(H);
+        if (E && E.text === H.textContent && (!N || !zX(E.card, N)))
+          return { input: N, metadata: V, info: H };
+        if (N)
+          $.set(H, { text: H.textContent, card: N });
       }
-      return { input: W ? { ...W, inline: { imdb: H, kp: B } } : H || B ? n({ imdb_rating: H, kp_rating: B }) : null, metadata: V, info: N };
+      return { input: N ? { ...N, inline: { imdb: W, kp: B } } : W || B ? n({ imdb_rating: W, kp_rating: B }) : null, metadata: V, info: H };
     }
     return { read: G, current: Z.current };
   }
@@ -5318,11 +5320,11 @@ SOFTWARE.
   // src/presentation/lampa/host/catalog_window.ts
   function x0(z, Y) {
     let X = /* @__PURE__ */ new WeakMap, Z = /* @__PURE__ */ new WeakMap, $ = /* @__PURE__ */ new WeakSet;
-    function G(N) {
-      let W = N ?? z, H = X.get(W);
-      if (!H) {
+    function G(H) {
+      let N = H ?? z, W = X.get(N);
+      if (!W) {
         let B = z.defaultView?.innerHeight ?? 720, V = Math.ceil(B * 0.75);
-        H = new IntersectionObserver((U, E) => {
+        W = new IntersectionObserver((U, E) => {
           for (let Q of U) {
             let A = Q.target;
             if (Z.get(A) !== E)
@@ -5333,51 +5335,51 @@ SOFTWARE.
               $.delete(A);
             Y(A);
           }
-        }, { root: N, rootMargin: V + "px 100% " + 2 * V + "px 100%" }), X.set(W, H);
+        }, { root: H, rootMargin: V + "px 100% " + 2 * V + "px 100%" }), X.set(N, W);
       }
-      return H;
+      return W;
     }
-    function J(N) {
-      Z.get(N)?.unobserve(N), Z.delete(N), $.delete(N);
+    function J(H) {
+      Z.get(H)?.unobserve(H), Z.delete(H), $.delete(H);
     }
     return {
-      add(N) {
-        let W = N.closest(K.catalogRow + ", " + K.catalogGrid);
-        if (!W || !N.matches(K.poster))
-          return J(N), !1;
-        let H = G(W.closest(K.verticalScroll));
-        if (Z.get(N) !== H)
-          J(N), Z.set(N, H), H.observe(N);
+      add(H) {
+        let N = H.closest(K.catalogRow + ", " + K.catalogGrid);
+        if (!N || !H.matches(K.poster))
+          return J(H), !1;
+        let W = G(N.closest(K.verticalScroll));
+        if (Z.get(H) !== W)
+          J(H), Z.set(H, W), W.observe(H);
         return !0;
       },
-      has: (N) => $.has(N),
-      redraw(N) {
-        let W = [K.catalogRow, K.catalogGrid].map((H) => H + " " + K.poster).join(",");
-        z.querySelectorAll(W).forEach(N);
+      has: (H) => $.has(H),
+      redraw(H) {
+        let N = [K.catalogRow, K.catalogGrid].map((W) => W + " " + K.poster).join(",");
+        z.querySelectorAll(N).forEach(H);
       },
       remove: J
     };
   }
 
   // src/presentation/lampa/host/observe_cards.ts
-  var DY = K.poster + ", " + K.feedItem, EY = DY + ", " + K.detailHeader, N8 = [EY, K.posterRatings, K.posterNativeVote, K.feedHeader, K.feedLabel, K.feedInfo, K.feedPoster, K.detailRatings, K.detailLabels].join(", "), W8 = [K.posterRatings, K.detailRatings, K.feedItem + " *"].join(", "), H8 = K.posterNativeVote + ", " + K.feedInfo;
+  var DY = K.poster + ", " + K.feedItem, EY = DY + ", " + K.detailHeader, H8 = [EY, K.posterRatings, K.posterNativeVote, K.feedHeader, K.feedLabel, K.feedInfo, K.feedPoster, K.detailRatings, K.detailLabels].join(", "), N8 = [K.posterRatings, K.detailRatings, K.feedItem + " *"].join(", "), W8 = K.posterNativeVote + ", " + K.feedInfo;
   function S0(z, Y, X, Z, $, G = () => {}, J = () => {}) {
-    let N = /* @__PURE__ */ new Set, W = /* @__PURE__ */ new WeakSet, H = x0(z, B);
+    let H = /* @__PURE__ */ new Set, N = /* @__PURE__ */ new WeakSet, W = x0(z, B);
     function B(D) {
-      if (D.isConnected && (W.has(D) || H.has(D) || D.matches(K.feedItem))) {
-        if (N.has(D))
+      if (D.isConnected && (N.has(D) || W.has(D) || D.matches(K.feedItem))) {
+        if (H.has(D))
           return;
-        N.add(D), Y(D);
+        H.add(D), Y(D);
       } else
-        N.delete(D), X(D);
+        H.delete(D), X(D);
     }
     let V = new IntersectionObserver((D) => {
       for (let F of D) {
-        let P = F.target, M = F.isIntersecting && P.isConnected && !W.has(P) && N.has(P);
+        let P = F.target, M = F.isIntersecting && P.isConnected && !N.has(P) && H.has(P);
         if (F.isIntersecting && P.isConnected)
-          W.add(P);
+          N.add(P);
         else
-          W.delete(P);
+          N.delete(P);
         if (B(P), M)
           Y(P);
       }
@@ -5401,9 +5403,9 @@ SOFTWARE.
       if (!D.isConnected)
         return;
       if (V.observe(D), D.matches(K.feedItem)) {
-        if (!N.has(D))
+        if (!H.has(D))
           B(D), Q();
-      } else if (H.add(D))
+      } else if (W.add(D))
         J(D);
     }
     function _(D) {
@@ -5412,25 +5414,25 @@ SOFTWARE.
         return;
       }
       let F = D.closest(EY);
-      if (F && N.has(F))
+      if (F && H.has(F))
         Y(F);
     }
     function L(D) {
       if (D.isConnected)
         return;
-      V.unobserve(D), W.delete(D), H.remove(D), Q(), N.delete(D), X(D);
+      V.unobserve(D), N.delete(D), W.remove(D), Q(), H.delete(D), X(D);
     }
     new MutationObserver((D) => {
       let F = /* @__PURE__ */ new Set;
       for (let P of D) {
-        P.addedNodes.forEach((x) => U(x, N8, _)), P.removedNodes.forEach((x) => U(x, EY, L));
+        P.addedNodes.forEach((x) => U(x, H8, _)), P.removedNodes.forEach((x) => U(x, EY, L));
         let M = P.target;
         if (!(M instanceof HTMLElement))
           continue;
-        let w = P.type === "attributes" ? M.matches(K.feedPoster) : Array.from(P.removedNodes).some((x) => x instanceof HTMLElement && (x.matches(K.feedPoster) || x.querySelector(K.feedPoster))), v = P.removedNodes.length && M.matches(W8) && Array.from(P.removedNodes).some((x) => x instanceof HTMLElement && x.matches($));
-        if (w || v || M.matches(H8)) {
+        let w = P.type === "attributes" ? M.matches(K.feedPoster) : Array.from(P.removedNodes).some((x) => x instanceof HTMLElement && (x.matches(K.feedPoster) || x.querySelector(K.feedPoster))), v = P.removedNodes.length && M.matches(N8) && Array.from(P.removedNodes).some((x) => x instanceof HTMLElement && x.matches($));
+        if (w || v || M.matches(W8)) {
           let x = M.closest(EY);
-          if (x && N.has(x))
+          if (x && H.has(x))
             F.add(x);
         }
       }
@@ -5439,15 +5441,15 @@ SOFTWARE.
     for (let D of ["visible", "update"])
       z.addEventListener(D, ({ target: F }) => {
         if (F instanceof HTMLElement && F.matches(DY)) {
-          if (A(F), N.has(F))
+          if (A(F), H.has(F))
             queueMicrotask(() => Y(F));
         }
       }, !0);
     return {
-      visible: N,
+      visible: H,
       observe: A,
-      inViewport: (D) => W.has(D),
-      redrawPreviews: () => H.redraw(J)
+      inViewport: (D) => N.has(D),
+      redrawPreviews: () => W.redraw(J)
     };
   }
 
@@ -5566,12 +5568,12 @@ SOFTWARE.
       ...s.map((J) => [J, u[J].setting]),
       ["enrich", "Update ratings via CUB"]
     ];
-    for (let [J, N] of $)
+    for (let [J, H] of $)
       z.SettingsApi.addParam({
         component: Mz,
         param: { name: Mz + "_" + J, type: "trigger", default: !0 },
         field: { get name() {
-          return Z(N);
+          return Z(H);
         } },
         onChange: () => setTimeout(Y, 0)
       });
@@ -5592,8 +5594,8 @@ SOFTWARE.
       }
     });
     let G = (J) => {
-      let N = z.Storage.field(Mz + "_" + J);
-      return N !== !1 && N !== "false";
+      let H = z.Storage.field(Mz + "_" + J);
+      return H !== !1 && H !== "false";
     };
     return () => ({ ...Iz((J) => G(J)), enrich: G("enrich") });
   }
@@ -5677,20 +5679,20 @@ SOFTWARE.
   // src/presentation/lampa/controllers/list_preload.ts
   function h0(z, Y, X) {
     let Z = /* @__PURE__ */ new WeakMap, $ = null, G, J;
-    function N() {
+    function H() {
       J?.(), J = void 0, $ = null, G = void 0;
     }
-    function W() {
-      let H = Y();
-      if (!H)
-        return N();
+    function N() {
+      let W = Y();
+      if (!W)
+        return H();
       let B = X();
-      if ($ === H.cards && G?.imdb === B.imdb && G.kp === B.kp && G.enrich === B.enrich)
+      if ($ === W.cards && G?.imdb === B.imdb && G.kp === B.kp && G.enrich === B.enrich)
         return;
-      if (N(), $ = H.cards, G = B, J = z.preload($, B, Z.get(H.owner)), B.imdb || B.kp)
-        Z.set(H.owner, $);
+      if (H(), $ = W.cards, G = B, J = z.preload($, B, Z.get(W.owner)), B.imdb || B.kp)
+        Z.set(W.owner, $);
     }
-    return { sync: W, stop: N };
+    return { sync: N, stop: H };
   }
 
   // src/presentation/lampa/controllers/rating_bindings.ts
@@ -5702,26 +5704,26 @@ SOFTWARE.
     function $(J) {
       if (X.has(J))
         return;
-      let N = z(J);
-      if (!N)
+      let H = z(J);
+      if (!H)
         return;
-      let W = Y(N.input);
-      N.show(W.preview(), W.tmdb);
+      let N = Y(H.input);
+      H.show(N.preview(), N.tmdb);
     }
     function G(J) {
-      let N = z(J);
-      if (!N)
+      let H = z(J);
+      if (!H)
         return Z(J);
-      let W = X.get(J), H = Y(N.input, W?.observation);
-      if (W?.tracking && W.signature === H.signature && W.target.element === N.element && H.keeps(W.tracking)) {
-        W.target = N, W.tracking.redraw();
+      let N = X.get(J), W = Y(H.input, N?.observation);
+      if (N?.tracking && N.signature === W.signature && N.target.element === H.element && W.keeps(N.tracking)) {
+        N.target = H, N.tracking.redraw();
         return;
       }
       Z(J);
-      let B = { signature: H.signature, observation: H.observation, target: N, tracking: null };
-      X.set(J, B), B.tracking = H.start({
+      let B = { signature: W.signature, observation: W.observation, target: H, tracking: null };
+      X.set(J, B), B.tracking = W.start({
         priority: () => B.target.priority?.() ?? "visible",
-        show: (V) => B.target.show(V, H.tmdb),
+        show: (V) => B.target.show(V, W.tmdb),
         isCurrent: () => {
           if (X.get(J) !== B)
             return !1;
@@ -5798,16 +5800,16 @@ SOFTWARE.
   }
   function _Y(z, Y, X, Z = null) {
     let $ = z.querySelectorAll(":scope > ." + X), G = new Map(Array.from($, (J) => [J.dataset.lprSource, J]));
-    for (let [J, N] of G)
-      if (!Y.some((W) => W.source === J))
-        N.remove();
+    for (let [J, H] of G)
+      if (!Y.some((N) => N.source === J))
+        H.remove();
     for (let J of [...Y].reverse()) {
-      let N = G.get(J.source) ?? F8(z.ownerDocument, J, X), W = N.firstElementChild;
-      if (W.textContent !== J.value)
-        W.textContent = J.value;
-      if (!N.parentNode || Z && N.nextElementSibling !== Z)
-        z.insertBefore(N, Z);
-      Z = N;
+      let H = G.get(J.source) ?? F8(z.ownerDocument, J, X), N = H.firstElementChild;
+      if (N.textContent !== J.value)
+        N.textContent = J.value;
+      if (!H.parentNode || Z && H.nextElementSibling !== Z)
+        z.insertBefore(H, Z);
+      Z = H;
     }
   }
 
@@ -5858,22 +5860,22 @@ SOFTWARE.
           element: G,
           input: n(z.get(Z)),
           priority: () => "detail",
-          show: (J, N) => g0(G, JX(J, N))
+          show: (J, H) => g0(G, JX(J, H))
         };
       if (XX(Z)) {
-        let { input: J, metadata: N, info: W } = Y(Z);
+        let { input: J, metadata: H, info: N } = Y(Z);
         return {
           element: G,
           input: J,
           priority: () => X(Z) ? "visible" : "background",
-          show: (H, B) => m0(G, W, N, JX(H, B))
+          show: (W, B) => m0(G, N, H, JX(W, B))
         };
       }
       return {
         element: G,
         input: j0(Z),
         priority: () => X(Z) ? "visible" : "background",
-        show: (J, N) => v0(G, y0(J, N))
+        show: (J, H) => v0(G, y0(J, H))
       };
     };
   }
@@ -5882,10 +5884,10 @@ SOFTWARE.
   function d0(z, Y, X) {
     let Z = /* @__PURE__ */ new WeakMap;
     k0(X);
-    let $ = F0(z, X, _), G = K0(z, () => W.sync()), J = p0(Z, $.read, (L) => Q(L)), N = q0(z, () => {
-      W.stop(), _();
+    let $ = F0(z, X, _), G = K0(z, () => N.sync()), J = p0(Z, $.read, (L) => Q(L)), H = q0(z, () => {
+      N.stop(), _();
     }, async () => {
-      W.stop();
+      N.stop();
       try {
         await Y.clear();
       } finally {
@@ -5893,20 +5895,20 @@ SOFTWARE.
           B(L);
         _();
       }
-    }), W = h0(Y, () => $.current() ?? G(), N), { update: H, detach: B, preview: V } = b0(J, (L, O) => Y.prepare(L, N(), O)), { visible: U, observe: E, inViewport: Q, redrawPreviews: A } = S0(X, H, B, (L) => Z.has(L), w0, W.sync, V);
+    }), N = h0(Y, () => $.current() ?? G(), H), { update: W, detach: B, preview: V } = b0(J, (L, O) => Y.prepare(L, H(), O)), { visible: U, observe: E, inViewport: Q, redrawPreviews: A } = S0(X, W, B, (L) => Z.has(L), w0, N.sync, V);
     function _() {
       for (let L of U)
-        H(L);
-      A(), W.sync();
+        W(L);
+      A(), N.sync();
     }
     I0(z, (L, O) => {
       let D = T0(L);
       if (!D)
         return;
       if (Z.set(D, O), E(D), U.has(D))
-        H(D);
+        W(D);
     }), M0(z, _, () => {
-      let L = N();
+      let L = H();
       if (!L.enrich || !(L.imdb || L.kp))
         _();
     });

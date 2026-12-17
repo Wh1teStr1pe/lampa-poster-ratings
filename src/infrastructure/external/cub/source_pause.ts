@@ -4,6 +4,7 @@ import { RatingsSourceError, type RegisterCancellation } from '../../../applicat
 import { Throttled } from './retry_after';
 
 type Stop = () => void;
+type Handoff = (dispatch: () => Promise<unknown>) => Promise<unknown>;
 
 // A source-wide pause outlives a screen and a cache reset. Exactly one
 // waiting operation may probe the source when the pause expires.
@@ -38,7 +39,7 @@ export function sourcePause(limited: () => void, probe: () => void) {
     const wait = until - Date.now();
     return wait > 0 ? wait : take();
   }
-  return async (run: (beforeHandoff: () => Promise<void>) => Promise<unknown>, register?: RegisterCancellation) => {
+  return async (run: (handoff: Handoff) => Promise<unknown>, register?: RegisterCancellation) => {
     // A later arrival must not spend the token an earlier waiter is waking for.
     const turn = Symbol();
     turns.add(turn);
@@ -56,10 +57,13 @@ export function sourcePause(limited: () => void, probe: () => void) {
     const testing = until !== 0;
     if (testing) { probing = true; probe(); }
     try {
-      const result = await run(async () => {
+      const result = await run(async dispatch => {
+        // Let already queued cancellations and 429 responses settle before admission.
+        // No await may separate the generation check from native dispatch.
+        await Promise.resolve();
         while (ticket === generation) {
           const wait = take();
-          if (!wait) return;
+          if (!wait) return dispatch();
           await delay(wait, register);
         }
         throw new RatingsSourceError('rate_limited');

@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RatingsSourceError, type RatingsSource } from '../../application/ports/external/ratings_source';
 import { automaticTransport } from '../../infrastructure/external/cub/automatic_transport';
+import { DirectUnavailable } from '../../infrastructure/external/cub/cub_transport';
+import { Throttled } from '../../infrastructure/external/cub/retry_after';
 import { nativeTransport } from '../../infrastructure/external/cub/cub_request';
 import { fetchTransport } from '../../infrastructure/external/cub/fetch_transport';
 import { cubRatings } from '../../infrastructure/external/cub/ratings_source';
@@ -212,4 +214,19 @@ test('synchronous cancellation of a source pause releases the waiting registrati
   let released = 0;
   await assert.rejects(request('waiting', stop => { stop(); return () => { released++; }; }), { kind: 'cancelled' });
   assert.equal(released, 1);
+});
+
+test('a 429 received between handoff admission and dispatch prevents the native request', async () => {
+  const events: string[] = [];
+  const request = automaticTransport({
+    direct: async url => { throw url === 'limited' ? new Throttled(60000) : new DirectUnavailable(); },
+    native: async () => { events.push('native'); },
+    useHost: () => false,
+    fallback: () => events.push('fallback'),
+    rateLimited: () => events.push('pause'),
+  });
+  const limited = request('limited');
+  const sibling = request('sibling');
+  await Promise.all([limited, sibling].map(result => assert.rejects(result, { kind: 'rate_limited' })));
+  assert.deepEqual(events, ['fallback', 'pause']);
 });

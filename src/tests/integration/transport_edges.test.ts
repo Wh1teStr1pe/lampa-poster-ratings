@@ -69,7 +69,8 @@ test('a handoff waiting for the thirteenth token can be cancelled twice, includi
     const run = sourcePause(() => {}, () => {});
     for (let index = 0; index < 11; index++) await run(async () => 'ok');
     let cancel!: () => void;
-    const pending = run(async handoff => { await handoff(); }, stop => { cancel = stop; return () => {}; });
+    const pending = run(handoff => handoff(async () => 'unexpected'), stop => { cancel = stop; return () => {}; });
+    await settle();
     cancel(); cancel();
     await assert.rejects(pending, { kind: 'cancelled' });
     await assert.rejects(run(async () => 'unexpected', () => { throw Error('expired'); }), { kind: 'cancelled' });
