@@ -3,7 +3,7 @@
 Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the affected module in the [module map](docs/architecture/migration/module-map.md), then follow the relevant [topic guide](docs/architecture/README.md).
 
 - Write all repository text in English, including this file, documentation, code comments, UI strings, and commit messages.
-- Follow all five SOLID principles. Check import boundaries with prek and review behavioral contracts and responsibilities when changing a layer.
+- Every change must strictly follow all five SOLID principles, including changes to plugin code, tests, build scripts and repository checks. Apply the [SOLID review](docs/architecture/guides/checks.md#solid-review) before committing and after every fix. Resolve violations before proceeding.
 - Write plugin source in strict TypeScript. Treat unknown Lampa and CUB payloads as `unknown` and validate them at the adapter boundary.
 - Use `bun run typecheck` to check core, browser, test and script types, Bun for tests and browser builds, and a single IIFE file named `poster-ratings.js` for distribution.
 - Use Lampa's DOM and settings API for presentation and IndexedDB for persistent ratings.
@@ -14,6 +14,16 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the a
 - Run the [architecture check](docs/architecture/guides/checks.md) when changing imports or boundaries. Use Conventional Commits.
 - Repository checks in `scripts/checks/` follow the same rules: a pure rule and a thin command per check, typed, tested and never importing the plugin. See the [toolchain guide](docs/architecture/guides/tooling.md#repository-checks).
 - Include an [architecture audit](docs/architecture/guides/checks.md#architecture-audit) in every code review, including follow-up reviews after fixes. Report its findings alongside the behavioral test results.
+
+## Mandatory SOLID review
+
+- **Single responsibility.** Give each module one reason to change and each resource one owner.
+- **Open/closed.** Keep extension points at the boundary that owns the variation. Adding an adapter must preserve unrelated policies.
+- **Liskov substitution.** Verify that every implementation and test double preserves its contract, including failure, cancellation, ordering and cleanup.
+- **Interface segregation.** Give each consumer only the operations it needs. Make required completion and failure handling explicit in its types.
+- **Dependency inversion.** Define abstractions in the consuming layer and inject concrete implementations at composition boundaries.
+
+Check import boundaries with prek. Trace the affected behavior across layers and report any remaining limitations alongside the test results.
 
 ## Review checklist
 
