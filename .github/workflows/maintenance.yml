@@ -65,7 +65,7 @@ jobs:
       - *checkout
       - *tools
       - *install
-      - run: bunx playwright-core install --with-deps chromium
+      - run: bun run playwright install --with-deps chromium
       - name: Download the published Stable reference
         env:
           GH_TOKEN: ${{ github.token }}
@@ -163,7 +163,7 @@ jobs:
       - *checkout
       - *tools
       - *install
-      - run: bunx playwright-core install --with-deps chromium
+      - run: bun run playwright install --with-deps chromium
       - name: Verify the current browser and slow, native, missing and blocked transports
         run: bun scripts/test.ts e2e
       - name: Verify the preceding browser line
@@ -280,7 +280,7 @@ jobs:
       - *tools
       - *install
       - if: matrix.layer == 'bootstrap'
-        run: bunx playwright-core install --with-deps chromium
+        run: bun run playwright install --with-deps chromium
       - name: Run bounded full mutation analysis for this layer
         timeout-minutes: 30
         env:
@@ -304,7 +304,7 @@ jobs:
       - *checkout
       - *tools
       - *install
-      - run: bunx playwright-core install --with-deps chromium
+      - run: bun run playwright install --with-deps chromium
       - name: Measure retained resources with simulated traffic
         timeout-minutes: 30
         run: |

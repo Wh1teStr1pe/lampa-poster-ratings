@@ -8,7 +8,7 @@ Bun 1.3.10, typos 1.51.1, Gitleaks 8.30.1 and Node.js 24.12.0, which runs depend
 mise trust
 mise install
 bun install --frozen-lockfile
-bunx playwright-core install chromium
+bun run playwright install chromium
 prek install
 ```
 

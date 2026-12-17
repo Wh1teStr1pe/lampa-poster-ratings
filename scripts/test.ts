@@ -1,11 +1,14 @@
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import ts from 'typescript';
 
 function suite(file: string) {
   if (/^\.\/src\/tests\/integration\/(?:architecture_|import_boundaries\.|bundle_freshness\.)/.test(file)) return 'repository';
   if (!file.includes('/integration/')) return 'unit';
-  return /support\/browser|playwright-core/.test(readFileSync(file, 'utf8')) ? 'e2e' : 'integration';
+  const { importedFiles } = ts.preProcessFile(readFileSync(file, 'utf8'));
+  return importedFiles.some(({ fileName }) => fileName === '@playwright/test' || fileName.endsWith('/support/browser'))
+    ? 'e2e' : 'integration';
 }
 
 const selected = process.argv[2];

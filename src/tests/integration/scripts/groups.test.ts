@@ -22,8 +22,8 @@ test('suites partition test files once and retain JUnit reports on failure', () 
   try {
     assert.notEqual(p.run().status, 0);
     p.add('alpha');
-    p.add('integration/first');
-    p.add('integration/web', '// playwright-core');
+    p.add('integration/first', '/* Example only:\nimport { launchBrowser } from \'../support/browser\';\n*/');
+    p.add('integration/web', "import type { Page } from '@playwright/test';");
     p.add('integration/architecture_types');
     p.add('integration/broken', "test('failure', () => { throw Error('fixture'); });");
     for (const [suite, marker] of [['unit', 'alpha'], ['integration', 'first'], ['e2e', 'web'], ['repository', 'architecture_types']] as const) {

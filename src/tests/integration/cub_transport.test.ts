@@ -1,6 +1,6 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Browser } from 'playwright-core';
+import type { Browser } from '@playwright/test';
 import { closeBrowser, launchBrowser } from '../support/browser';
 import { cards, setup } from '../support/cub_browser';
 

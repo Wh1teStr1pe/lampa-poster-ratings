@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@fontsource/inter": "5.3.2",
-    "@playwright/test": "1.62.1",
+    "@playwright/test": "1.66.0",
     "@stryker-mutator/core": "10.1.1",
     "@types/istanbul-lib-coverage": "2.0.6",
     "@types/istanbul-lib-instrument": "1.7.8",
@@ -38,7 +38,6 @@
     "knip": "6.53.0",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.0.2009",
-    "playwright-core": "1.62.1",
     "typescript": "6"
   },
   "dependencies": {

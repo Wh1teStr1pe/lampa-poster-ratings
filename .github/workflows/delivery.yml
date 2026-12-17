@@ -245,7 +245,7 @@ jobs:
           echo "$DIGEST  verified/poster-ratings.js" | sha256sum --check
           cmp verified/poster-ratings.js poster-ratings.js
       - &browser
-        run: bunx playwright-core install --with-deps chromium
+        run: bun run playwright install --with-deps chromium
       - run: bun scripts/test.ts e2e --junit
       - uses: test-summary/action@37b508cfee6d4d080eedd00b5bb240a6a784a6a5 # v2.6
         if: always()
