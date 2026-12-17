@@ -3,17 +3,26 @@
 <style>
   /* Layout-relevant rules from the default and Cardify detail headers. */
   body { margin: 2em; font: 20px sans-serif; }
-  .cardify__right { display: flex; align-items: center; justify-content: flex-end; }
+  .cardify .full-start-new__right { display: flex; align-items: flex-end; }
+  .cardify__left { flex-grow: 1; }
+  .cardify__right { display: flex; align-items: center; flex-shrink: 0; position: relative; }
   .full-start-new__rate-line, .full-start__rate, .full-start-new__reactions, .reaction { display: flex; align-items: center; }
-  .full-start-new__rate-line > * { margin-right: 1em; white-space: nowrap; }
+  .full-start-new__rate-line > * { margin-left: 0!important; margin-right: 1em!important; white-space: nowrap; }
   .full-start__rate { font-size: 1.45em; }
-  .full-start__rate > div, .full-start__pg, .full-start__status, .reaction { padding: .25em .5em; }
-  .full-start__rate > div:first-child { width: 1.6em; white-space: normal; }
-  .full-start__rate > div:nth-child(2) { display: none; }
+  .full-start__pg, .full-start__status { padding: .25em .5em; font-size: 1.12em; }
+  .full-start__rate > div:first-child { width: 1.8em; height: 1.5em; white-space: normal; }
+  .full-start__rate > div:nth-child(2) { display: none; font-size: .7em; padding: 0 .5em; }
   .full-start-new__reactions { margin-top: 1em; }
-  .cardify .full-start-new__reactions { margin: 0; }
+  .full-start-new__reactions > div, .reaction { padding: .5em; }
+  .reaction__icon { width: 1.6em; height: 1.6em; }
+  .reaction__count { padding: 0 .5em; font-size: 1.1em; }
+  .cardify .full-start-new__reactions { margin: 0 -2.8em 0 0; }
+  .cardify .full-start-new__reactions:not(.focus) { margin: 0; }
+  .cardify .full-start-new__reactions:not(.focus) .reaction { position: relative; }
+  .cardify .full-start-new__reactions:not(.focus) .reaction__count { position: absolute; top: 28%; left: 95%; font-size: 1.2em; }
   .cardify .full-start-new__rate-line { margin-left: 3.5em; }
-  .cardify .full-start-new__reactions > div:not(:first-child), .hide { display: none; }
+  .cardify .full-start-new__rate-line > :last-child { margin-right: 0!important; }
+  .cardify .full-start-new__reactions:not(.focus) > div:not(:first-child), .hide { display: none; }
 </style>
 <template id="row">
   <div class="full-start-new__rate-line">

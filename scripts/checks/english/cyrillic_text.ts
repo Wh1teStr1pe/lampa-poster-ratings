@@ -21,11 +21,15 @@ export function cyrillicPaths(paths: readonly string[]): string[] {
 
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 
-// The English problems of a file: its bytes are not UTF-8, which cannot be read as text and so is
-// reported rather than skipped, or the first Cyrillic letter of each line that has one.
+// Only complete translation entries may contain Cyrillic. Keep line numbers for diagnostics.
+const localizedValue = /^[ \t]*(?:ru|uk|be|bg): "[^"\\\r\n]*",?[ \t]*\r?$/gm;
+
 export function englishProblems(path: string, bytes: Uint8Array): string[] {
   let text: string;
   try { text = utf8.decode(bytes); }
   catch { return [path + ': not UTF-8']; }
+  if (path === 'src/presentation/lampa/settings/settings_translations.ts' || path === 'poster-ratings.js') {
+    text = text.replace(localizedValue, '');
+  }
   return cyrillicPositions(text).map(position => path + ':' + position.line + ':' + position.column);
 }

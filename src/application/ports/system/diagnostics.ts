@@ -7,4 +7,11 @@ export interface DiagnosticEvent {
 // Background failures that the plugin recovers from on its own.
 export interface Diagnostics {
   report(event: DiagnosticEvent): void;
+  measure?(name: Metric, amount?: number): void;
 }
+
+export type Metric =
+  | 'memoryHits' | 'trackedTitles' | 'diskReads' | 'diskHits' | 'joined' | 'cancelled'
+  | 'directAttempts' | 'nativeAttempts' | 'fallbacks' | 'withScores' | 'emptyResponses'
+  | 'firstScoreMs' | 'firstScoreSamples' | 'queueMs' | 'queueSamples' | 'failures'
+  | 'rateLimited' | 'preempted' | 'deferred' | 'probes' | 'backgroundUseful' | 'backgroundSamples';

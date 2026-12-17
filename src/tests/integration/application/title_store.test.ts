@@ -1,3 +1,5 @@
+import { engine } from '../../../infrastructure/system/query_engine';
+import { signalChannel } from '../../../infrastructure/system/signal_channel';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { DiagnosticEvent } from '../../../application/ports/system/diagnostics';
@@ -16,7 +18,8 @@ const media = key('movie', 1);
 function store(hooks: EntryHooks) {
   const events: DiagnosticEvent[] = [];
   const titles = createTitleStore({
-    repository: entryRepository(hooks), epoch: createCacheEpoch(), memory: createTitleMemory(),
+    openChannel: signalChannel,
+    repository: entryRepository(hooks), epoch: createCacheEpoch(), reads: engine.requests(), memory: createTitleMemory(engine.records()),
     unreadable: createUnreadableTitles(), order: createPersistenceOrder(), diagnostics: { report: event => { events.push(event); } },
   });
   return { titles, events };
@@ -64,7 +67,8 @@ test('a title saved while its read is pending wins over the record that is read'
 
 function storeWith(hooks: EntryHooks) {
   return createTitleStore({
-    repository: entryRepository(hooks), epoch: createCacheEpoch(), memory: createTitleMemory(),
+    openChannel: signalChannel,
+    repository: entryRepository(hooks), epoch: createCacheEpoch(), reads: engine.requests(), memory: createTitleMemory(engine.records()),
     unreadable: createUnreadableTitles(), order: createPersistenceOrder(), diagnostics: { report: () => {} },
   });
 }
@@ -118,8 +122,9 @@ test('a save after a reset is written only once the reset has finished', async (
 
 test('a repository that rejects its read is unavailable, not absent', async () => {
   const titles = createTitleStore({
+    openChannel: signalChannel,
     repository: { find: () => Promise.reject(new Error('port broken')), save: async () => {}, clear: async () => {} },
-    epoch: createCacheEpoch(), memory: createTitleMemory(), unreadable: createUnreadableTitles(), order: createPersistenceOrder(), diagnostics: { report: () => {} },
+    epoch: createCacheEpoch(), reads: engine.requests(), memory: createTitleMemory(engine.records()), unreadable: createUnreadableTitles(), order: createPersistenceOrder(), diagnostics: { report: () => {} },
   });
   assert.equal(await titles.load(media), null);
 });
@@ -127,8 +132,9 @@ test('a repository that rejects its read is unavailable, not absent', async () =
 test('a write that fails without a code of its own is reported as a failed storage write', async () => {
   const events: DiagnosticEvent[] = [];
   const titles = createTitleStore({
+    openChannel: signalChannel,
     repository: { find: async () => ({ status: 'absent' }), save: () => Promise.reject(new Error('port broken')), clear: async () => {} },
-    epoch: createCacheEpoch(), memory: createTitleMemory(), unreadable: createUnreadableTitles(), order: createPersistenceOrder(),
+    epoch: createCacheEpoch(), reads: engine.requests(), memory: createTitleMemory(engine.records()), unreadable: createUnreadableTitles(), order: createPersistenceOrder(),
     diagnostics: { report: event => { events.push(event); } },
   });
   titles.save(RatedTitle.unseen(media));
@@ -141,8 +147,9 @@ test('a read that finishes after the cache epoch moved yields nothing and keeps 
   const gate = new Promise<void>(resolve => { release = resolve; });
   const epoch = createCacheEpoch();
   const titles = createTitleStore({
+    openChannel: signalChannel,
     repository: entryRepository({ read: async () => { await gate; return { imdb: '7.0', kp: null, expires: 5 }; } }), epoch,
-    memory: createTitleMemory(), unreadable: createUnreadableTitles(), order: createPersistenceOrder(), diagnostics: { report: () => {} },
+    reads: engine.requests(), memory: createTitleMemory(engine.records()), unreadable: createUnreadableTitles(), order: createPersistenceOrder(), diagnostics: { report: () => {} },
   });
   const loading = titles.load(media);
   epoch.advance();

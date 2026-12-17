@@ -7,6 +7,8 @@ import { browserScheduler } from '../../infrastructure/system/browser_scheduler'
 import { consoleDiagnostics } from '../../infrastructure/system/console_diagnostics';
 import { systemClock } from '../../infrastructure/system/system_clock';
 import { manualScheduler } from '../support/manual_scheduler';
+import type { Channel } from '../../application/ports/system/channel';
+import { signalChannel } from '../../infrastructure/system/signal_channel';
 
 const schedulers: Record<string, () => { scheduler: Scheduler; elapse(ms: number): Promise<void> }> = {
   browser: () => ({ scheduler: browserScheduler, elapse: ms => new Promise(resolve => setTimeout(resolve, ms + 5)) }),
@@ -43,4 +45,17 @@ test('the system clock reads the current time and console diagnostics write one 
   try { diagnostics.report({ code: 'ratings_storage.timeout', detail: 'tx' }); }
   finally { console.debug = original; }
   assert.deepEqual(lines, ['[poster-ratings] ratings_storage.timeout: tx']);
+});
+
+
+test('signals notify current observers only, including identical successive events', () => {
+  const channel: Channel<number> = signalChannel();
+  const values: number[] = [];
+  channel.send(1);
+  const stop = channel.listen(n => values.push(n));
+  channel.send(2);
+  channel.send(2);
+  stop(); stop();
+  channel.send(3);
+  assert.deepEqual(values, [2, 2]);
 });

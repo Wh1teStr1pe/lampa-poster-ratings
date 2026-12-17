@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { TitleRecords } from '../../../../application/session/title_store';
+import type { TitleObservations } from '../../../../application/session/title_roles';
 import { createObserveCard } from '../../../../application/use_cases/ratings/observe_card';
 import { RatedTitle } from '../../../../domain/entities/rated_title';
 import { defaultRatingsPolicy } from '../../../../domain/value_objects/ratings_policy';
@@ -9,11 +9,11 @@ import { key, scores, titleFrom } from '../../../support/builders';
 const media = key('movie', 1);
 const valid = { ticket: () => ({ valid: () => true }) };
 
-function records(stored: RatedTitle | null) {
+function records(stored: RatedTitle) {
   const saved: RatedTitle[] = [];
-  const titles: TitleRecords = {
-    peek: () => undefined, current: () => undefined,
-    load: async () => stored, save: title => { saved.push(title); },
+  const titles: TitleObservations = {
+    current: () => undefined,
+    acquire: async () => stored, finishRecovery() {}, save: title => { saved.push(title); },
   };
   return { titles, saved };
 }
@@ -43,7 +43,7 @@ test('a title that reached memory while the record was read is the one that obse
   const stored = RatedTitle.unseen(media);
   const newer = titleFrom(media, { imdb: '7.0', kp: '6.0', expires: 5000 });
   const saved: RatedTitle[] = [];
-  const titles: TitleRecords = { peek: () => newer, current: () => newer, load: async () => stored, save: title => { saved.push(title); } };
+  const titles: TitleObservations = { current: () => newer, acquire: async () => stored, finishRecovery() {}, save: title => { saved.push(title); } };
   const observe = createObserveCard(titles, valid, { now: () => 100 }, defaultRatingsPolicy);
   assert.deepEqual(await observe(media, scores(8.1)), { imdb: '8.1', kp: '6.0' });
   assert.ok(saved.length === 1 && saved[0] === newer);

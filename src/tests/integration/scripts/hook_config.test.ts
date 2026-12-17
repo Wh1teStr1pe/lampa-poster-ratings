@@ -34,10 +34,10 @@ test('a hook that takes no file names runs on every commit, so deleting or renam
 });
 
 test('checks of a change run on commit and on each pushed commit, checks of the tree on commit and push', () => {
-  for (const id of ['accepted-adrs', 'boundary-adr', 'threshold-baseline', 'fast-tests']) assert.deepEqual(stages(byId(id)), ['pre-commit'], id);
+  for (const id of ['gitleaks', 'accepted-adrs', 'boundary-adr', 'threshold-baseline', 'fast-tests']) assert.deepEqual(stages(byId(id)), ['pre-commit'], id);
   assert.deepEqual(stages(byId('commit-message')), ['commit-msg']);
-  for (const id of ['pushed-commits', 'full-suite']) assert.deepEqual(stages(byId(id)), ['pre-push'], id);
-  const tree = local.filter(hook => !['accepted-adrs', 'boundary-adr', 'threshold-baseline', 'fast-tests', 'commit-message', 'pushed-commits', 'full-suite'].includes(hook.id));
+  for (const id of ['gitleaks-history', 'pushed-commits', 'full-suite']) assert.deepEqual(stages(byId(id)), ['pre-push'], id);
+  const tree = local.filter(hook => !['gitleaks', 'gitleaks-history', 'accepted-adrs', 'boundary-adr', 'threshold-baseline', 'fast-tests', 'commit-message', 'pushed-commits', 'full-suite'].includes(hook.id));
   for (const hook of tree) assert.deepEqual(stages(hook), ['pre-commit', 'pre-push'], hook.id);
   assert.equal(byId('lockfile').always_run, true);
   assert.match(config.minimum_prek_version ?? '', /^\d+\.\d+\.\d+$/);
@@ -61,6 +61,8 @@ const expected: readonly (readonly [string, string | null, readonly string[], nu
   ['check-toml', null, both, 10],
   ['check-added-large-files', null, both, 10],
   ['detect-private-key', null, both, 10],
+  ['gitleaks', 'gitleaks git --pre-commit --staged --redact=100 --verbose --no-banner', commit, 10],
+  ['gitleaks-history', 'gitleaks git --redact=100 --verbose --no-banner --log-opts="--full-history --diff-merges=first-parent --branches --tags HEAD"', push, 10],
   ['bun-version', 'bun scripts/checks/bun/check_bun_version.ts', both, 10],
   ['node-version', 'bun scripts/checks/node/check_node_version.ts', both, 10],
   ['lockfile', 'sh -c \'test -f bun.lock || { echo "bun.lock is missing" >&2; exit 1; }; exec bun install --frozen-lockfile --dry-run\'', both, 10],

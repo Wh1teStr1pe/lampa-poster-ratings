@@ -1,12 +1,9 @@
 import type { MediaKeyId } from '../../domain/value_objects/media_key';
 import type { RatedTitle } from '../../domain/entities/rated_title';
 import type { Cancel } from '../ports/system/cancel';
+import type { Records } from '../ports/system/query_engine';
 
 export const memoryCapacity = 1000;
-
-// Recently used titles by media key ID. Beyond the capacity the least recently stored
-// title leaves first, unless a visible view holds it. The title just stored never leaves
-// at once; while views hold the older titles, memory may exceed its capacity.
 export interface TitleMemory {
   get(id: MediaKeyId): RatedTitle | undefined;
   put(id: MediaKeyId, title: RatedTitle): void;
@@ -14,36 +11,42 @@ export interface TitleMemory {
   clear(): void;
 }
 
-export function createTitleMemory(capacity = memoryCapacity): TitleMemory {
-  const titles = new Map<MediaKeyId, RatedTitle>();
-  const holds = new Map<MediaKeyId, number>();
-
-  function evict(keep?: MediaKeyId) {
-    for (const id of titles.keys()) {
-      if (titles.size <= capacity) return;
-      if (id !== keep && !holds.has(id)) titles.delete(id);
+// The index contains only eviction metadata. Records are owned exclusively by the adapter.
+export function createTitleMemory(records: Records<MediaKeyId, RatedTitle>, capacity = memoryCapacity): TitleMemory {
+  const age = new Set<MediaKeyId>(),
+    holds = new Map<MediaKeyId, number>();
+  function trim(keep?: MediaKeyId) {
+    if (age.size <= capacity) return;
+    for (const id of age) {
+      if (id === keep || holds.has(id)) continue;
+      records.remove(id);
+      age.delete(id);
+      if (age.size <= capacity) break;
     }
   }
-
   return {
-    get: id => titles.get(id),
-    put(id, title) {
-      titles.delete(id);
-      titles.set(id, title);
-      evict(id);
+    get: id => records.get(id),
+    put(id, value) {
+      records.put(id, value);
+      age.delete(id);
+      age.add(id);
+      trim(id);
     },
     hold(id) {
+      let open = true;
       holds.set(id, (holds.get(id) ?? 0) + 1);
-      let held = true;
       return () => {
-        if (!held) return;
-        held = false;
-        const count = (holds.get(id) ?? 1) - 1;
-        if (count > 0) holds.set(id, count);
+        if (!open) return;
+        open = false;
+        const n = (holds.get(id) ?? 1) - 1;
+        if (n) holds.set(id, n);
         else holds.delete(id);
-        evict();
+        trim();
       };
     },
-    clear() { titles.clear(); },
+    clear() {
+      age.clear();
+      records.clear();
+    },
   };
 }

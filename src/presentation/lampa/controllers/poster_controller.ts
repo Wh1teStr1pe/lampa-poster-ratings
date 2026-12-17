@@ -1,30 +1,29 @@
-import type { PosterRatingsService, PosterTracking } from '../../../application/contracts/poster_ratings';
+import type { PosterRatingsService } from '../../../application/contracts/poster_ratings';
+import { followCatalogRows } from '../host/catalog_rows';
+import { followFeedCards } from '../host/feed_cards';
 import { followDetailPages, followScreenChanges } from '../host/host_event';
 import type { LampaHost } from '../host/lampa_host';
-import { activeRatingsView, cardPayload, detailHeader } from '../host/lampa_views';
-import type { Card } from '../host/lampa_views';
+import { detailHeader, type Card } from '../host/lampa_views';
 import { observeCards } from '../host/observe_cards';
-import { readCard } from '../host/read_card';
-import { presentDetailRatings } from '../presenters/detail_ratings_presenter';
-import { presentPosterBadge } from '../presenters/poster_badge_presenter';
 import { registerSettings } from '../settings/settings_screen';
-import { drawBadge } from '../views/badge_view';
-import { drawDetailRatings } from '../views/detail_ratings_view';
 import { ownedSelector } from '../views/plugin_markers';
 import { installStyles } from '../views/styles';
+import { createListPreload } from './list_preload';
+import { createRatingBindings } from './rating_bindings';
+import { createRatingTargets } from './rating_targets';
 
-interface Binding {
-  readonly signature: string;
-  readonly view: HTMLElement;
-  tracking: PosterTracking | null;
-}
-
-// Binds visible posters and detail headers to the ratings service.
+// Wire Lampa events and settings to one set of bindings per page.
 export function present(host: LampaHost, service: PosterRatingsService, document: Document) {
   const detailMovies = new WeakMap<Card, unknown>();
-  const bindings = new WeakMap<Card, Binding>();
   installStyles(document);
-  const readPreferences = registerSettings(host, refresh, async () => {
+  const feed = followFeedCards(host, document, refresh);
+  const currentRow = followCatalogRows(host, () => preload.sync());
+  const readTarget = createRatingTargets(detailMovies, feed.read, card => inViewport(card));
+  const readPreferences = registerSettings(host, () => {
+    preload.stop();
+    refresh();
+  }, async () => {
+    preload.stop();
     try {
       await service.clear();
     } finally {
@@ -32,50 +31,17 @@ export function present(host: LampaHost, service: PosterRatingsService, document
       refresh();
     }
   });
-
-  function detach(card: Card) {
-    bindings.get(card)?.tracking?.dispose();
-    bindings.delete(card);
-  }
-
-  function update(card: Card) {
-    const detail = detailMovies.has(card);
-    const activeView = () => activeRatingsView(card, detail);
-    const view = activeView();
-    if (!view) {
-      detach(card);
-      return;
-    }
-    const prepare = () => {
-      return service.prepare(readCard(cardPayload(card, detailMovies.get(card), detail)), readPreferences());
-    };
-    const plan = prepare();
-    const old = bindings.get(card);
-    if (old?.tracking && old.signature === plan.signature && old.view === view && plan.keeps(old.tracking)) {
-      old.tracking.redraw();
-      return;
-    }
-    detach(card);
-    const binding: Binding = { signature: plan.signature, view, tracking: null };
-    bindings.set(card, binding);
-    binding.tracking = plan.start({
-      show: ratings => {
-        if (detail) drawDetailRatings(view, presentDetailRatings(ratings));
-        else drawBadge(view, presentPosterBadge(ratings));
-      },
-      isCurrent: () => {
-        if (bindings.get(card) !== binding) return false;
-        if (activeView() === view && prepare().signature === binding.signature) return true;
-        update(card);
-        return false;
-      },
-    });
-  }
+  const preload = createListPreload(service, () => feed.current() ?? currentRow(), readPreferences);
+  const { update, detach, preview } = createRatingBindings(readTarget, (input, previous) => service.prepare(input, readPreferences(), previous));
+  const { visible, observe, inViewport, redrawPreviews } = observeCards(document, update, detach,
+    card => detailMovies.has(card), ownedSelector, preload.sync, preview);
 
   function refresh() {
     for (const card of visible) update(card);
+    redrawPreviews();
+    preload.sync();
   }
-  const { visible, observe } = observeCards(document, update, detach, card => detailMovies.has(card), ownedSelector);
+
   followDetailPages(host, (element, movie) => {
     const header = detailHeader(element);
     if (!header) return;

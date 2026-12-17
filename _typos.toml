@@ -5,3 +5,10 @@ extend-exclude = ["poster-ratings.js"]
 [default.extend-words]
 # Lampa spells the type of its detail page event this way; the plugin must match it.
 complite = "complite"
+
+[type.settings-translations]
+extend-glob = ["settings_translations.ts"]
+
+[type.settings-translations.extend-words]
+# French preposition in the settings title.
+sur = "sur"

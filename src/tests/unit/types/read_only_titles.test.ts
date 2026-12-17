@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { TitleLookup } from '../../../application/session/title_store';
+import type { TitleLookup } from '../../../application/session/title_roles';
 import { defaultRatingsPolicy } from '../../../domain/value_objects/ratings_policy';
 import { key } from '../../support/builders';
 

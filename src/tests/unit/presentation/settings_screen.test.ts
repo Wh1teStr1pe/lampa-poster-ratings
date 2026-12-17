@@ -4,17 +4,78 @@ import type { LampaHost } from '../../../presentation/lampa/host/lampa_host';
 import { registerSettings } from '../../../presentation/lampa/settings/settings_screen';
 
 type Param = Parameters<LampaHost['SettingsApi']['addParam']>[0];
+type Component = Parameters<LampaHost['SettingsApi']['addComponent']>[0];
 
 const settingsHost = (stored: Record<string, unknown>, noty?: string[]) => {
   const params: Param[] = [];
-  const components: unknown[] = [];
+  const components: Component[] = [];
   const host = {
-    SettingsApi: { addComponent: (component: unknown) => { components.push(component); }, addParam: (param: Param) => { params.push(param); } },
+    SettingsApi: { addComponent: (component: Component) => { components.push(component); }, addParam: (param: Param) => { params.push(param); } },
     Storage: { field: (key: string) => stored[key] },
     ...(noty ? { Noty: { show: (message: string) => { noty.push(message); } } } : {}),
   };
   return { host, params, components };
 };
+
+test('settings and failure notifications follow the interface language independently of TMDB', async () => {
+  const messages: string[] = [];
+  const stored = { language: 'ru', tmdb_lang: 'en', poster_ratings_kp: false };
+  const { host, params, components } = settingsHost(stored, messages);
+  const read = registerSettings(host, () => {}, async () => { throw new Error('blocked'); });
+  const labels = () => [components[0]!.name, ...params.map(p => p.field.name)];
+  assert.deepEqual(labels().slice(0, 3), [
+    '\u0420\u0435\u0439\u0442\u0438\u043d\u0433\u0438',
+    '\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c IMDb',
+    '\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u041a\u0438\u043d\u043e\u043f\u043e\u0438\u0441\u043a',
+  ]);
+  assert.ok(labels().every(label => /[\u0400-\u04ff]/.test(label)));
+  assert.equal(labels()[3], '\u041e\u0431\u043d\u043e\u0432\u043b\u044f\u0442\u044c \u0440\u0435\u0439\u0442\u0438\u043d\u0433\u0438 \u0447\u0435\u0440\u0435\u0437 CUB');
+  stored.language = 'es-MX';
+  assert.deepEqual(labels(), ['Puntuaciones', 'Mostrar IMDb', 'Mostrar Kinopoisk',
+    'Actualizar puntuaciones con CUB', 'Borrar la caché de puntuaciones']);
+  params[3]!.onChange();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(messages, ['No se pudo borrar la caché de puntuaciones.']);
+  assert.deepEqual(read(), { imdb: true, kp: false, enrich: true });
+  assert.equal(components.length, 1);
+});
+
+test('each language uses a short section name and a matching pair of source toggles', () => {
+  const stored = { language: 'en' };
+  const { host, params, components } = settingsHost(stored);
+  registerSettings(host, () => {}, async () => {});
+  for (const language of ['en', 'ru', 'uk', 'be', 'zh', 'pt', 'bg', 'he', 'cs', 'ro', 'fr', 'pl', 'lt', 'es']) {
+    stored.language = language;
+    assert.match(components[0]!.name, /^\S+$/, language);
+    const [imdb, kp] = [params[0]!.field.name, params[1]!.field.name];
+    assert.match(imdb, /^\S+ IMDb$/, language);
+    assert.equal(kp.split(' ')[0], imdb.split(' ')[0], language);
+    assert.equal(kp.split(' ').length, 2, language);
+  }
+});
+
+test('all Lampa 3.5.3 locales have complete settings and unknown languages fall back to English', async () => {
+  const stored: Record<string, unknown> = { language: 'en' };
+  const messages: string[] = [];
+  const { host, params, components } = settingsHost(stored, messages);
+  registerSettings(host, () => {}, async () => { throw new Error('blocked'); });
+  const labels = async () => {
+    params[3]!.onChange();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    return [components[0]!.name, ...params.map(p => p.field.name), messages.pop()!];
+  };
+  const english = await labels();
+  for (const code of ['ru', 'uk', 'be', 'zh', 'pt_BR', 'bg', 'he', 'cs', 'ro', 'fr', 'pl', 'lt', 'es']) {
+    stored.language = code;
+    const translated = await labels();
+    assert.ok(translated.every((text, i) => text.trim() && text !== english[i]), code);
+    for (const [index, brand] of [[1, 'IMDb'], [3, 'CUB']] as const) assert.ok(translated[index]!.includes(brand), code);
+  }
+  for (const code of [undefined, 'unknown', '__proto__', 'constructor', {}, null]) {
+    stored.language = code;
+    assert.deepEqual(await labels(), english);
+  }
+});
 
 test('the settings are toggles named after the plugin and on by default', () => {
   const { host, params } = settingsHost({});
@@ -25,7 +86,7 @@ test('the settings are toggles named after the plugin and on by default', () => 
     { name: 'poster_ratings_enrich', type: 'trigger', default: true },
     { name: 'poster_ratings_clear', type: 'button' },
   ]);
-  assert.deepEqual(params.slice(0, 3).map(({ field }) => field.name), ['Show IMDb', 'Show Kinopoisk', 'Fetch and refresh ratings through CUB']);
+  assert.deepEqual(params.slice(0, 3).map(({ field }) => field.name), ['Show IMDb', 'Show Kinopoisk', 'Update ratings via CUB']);
 });
 
 test('a setting stored as false or "false" turns its source off, anything else leaves it on', () => {
@@ -67,7 +128,7 @@ test('the settings screen is the plugin component, with its name, icon and clear
   const { host, params, components } = settingsHost({});
   registerSettings(host, () => undefined, async () => undefined);
   assert.deepEqual(components, [{
-    component: 'poster_ratings', name: 'Poster ratings',
+    component: 'poster_ratings', name: 'Ratings',
     icon: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>',
   }]);
   assert.deepEqual(params.map(param => [param.component, param.field.name]).slice(3), [['poster_ratings', 'Clear cached ratings']]);

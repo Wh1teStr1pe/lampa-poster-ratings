@@ -38,7 +38,7 @@ Only adapters, ports, the composition, bootstrap and tests may implement a port,
 - An **entity** has an identity and a lifecycle. Its methods change its own state; it never returns a new copy of itself. `RatedTitle` is the only entity.
 - A **value object** is immutable and owns the rules about itself, such as `RatingsPolicy` computing freshness or `MediaKey` deciding which card ID is a TMDB ID.
 - A **domain service** holds a rule that belongs to no single entity or value, typically spanning several entities. There is none yet; do not move single-entity rules there.
-- A **repository** loads and saves entities. `RatedTitleRepository` returns `RatedTitle`; the title store wraps it with memory and ordering. Readers get a read-only `RatedTitleView` from `peek`; only `TitleRecords` hands out titles that can change.
+- A **repository** loads and saves entities. `RatedTitleRepository` returns `RatedTitle`; the title store wraps it with memory and ordering. Readers get a read-only `RatedTitleView` from `peek`. Tracking and preload use `TitleReadiness` to decide whether to retry a read. `TitleRecords` provides mutable titles through `acquire` and `current`. Only the card observer needs `TitleObservations.finishRecovery`.
 - **Identity** is typed: a `MediaKey` comes only from `parseMediaKey`, and session parts address titles by `MediaKeyId`, never by a plain string.
 - A **use case** orchestrates: it loads an entity, calls its methods, saves it and returns a response model (`TitleRatings`). It holds no business rule and never hands out an entity. A use case that serves a view sends its results through an output boundary (`RatingsView`).
 
@@ -62,3 +62,7 @@ Name a module after its responsibility. `common`, `helper(s)` and `util(s)` fail
 ## Dependency injection
 
 `application/composition/compose_poster_ratings.ts` builds the whole application from ports. `bootstrap.ts` only picks the concrete adapters, calls it and starts the presentation; tests call the same function with fakes. Each collaborator receives the narrowest role it needs, for example `EpochTickets` instead of the whole epoch, so only the reset use case can start a new epoch. There is no container and no service locator.
+
+## Session adapters
+
+The lifecycle graph, display priorities, list scopes and cache ownership belong to the application. Bootstrap selects Robot3, Query Core, p-queue and Signals through application-owned system ports. The CUB transport owns HTTP metadata, its monotonic token bucket and the route circuit. The presentation only receives displayed ratings and tracking handles. No package types enter the core. See [ADR 0044](../../adr/0044-browser-adapters.md).

@@ -17,19 +17,19 @@ for (const cardify of [true, false]) {
       const age = row.querySelector('.full-start__pg')!;
       const draw = (imdb: string | null, kp: string | null) => drawDetailRatings(row as unknown as HTMLElement, presentDetailRatings({ imdb, kp }));
       draw('8.1', '7.9');
-      const badges = row.querySelectorAll('[data-lpr-source]');
+      const badges = row.querySelectorAll('.full-start__rate.lpr-detail-score');
       assert.equal(badges.length, 2);
-      assert.equal(badges[0]?.textContent, 'IMDb 8.1');
-      assert.equal(badges[1]?.textContent, 'KP 7.9');
+      assert.equal(badges[0]?.textContent, '8.1IMDB');
+      assert.equal(badges[1]?.textContent, '7.9KP');
       assert.equal(badges[1]?.nextElementSibling, age);
       assert.equal(age.textContent, '16+');
       assert.ok(row.classList.contains('lpr-detail-active'));
       draw(null, '8.0');
-      assert.equal(row.querySelectorAll('[data-lpr-source]').length, 1);
-      assert.equal(row.querySelector('[data-lpr-source]'), badges[1]);
+      assert.equal(row.querySelectorAll('.lpr-detail-score').length, 1);
+      assert.equal(row.querySelector('.lpr-detail-score'), badges[1]);
       draw(null, null);
       assert.equal(row.classList.contains('lpr-detail-active'), false);
-      assert.equal(row.querySelector('[data-lpr-source]'), null);
+      assert.equal(row.querySelector('.lpr-detail-score'), null);
       if (!cardify) assert.equal(row.querySelector('.rate--tmdb')?.textContent, '6.0TMDB');
     } finally { await win.happyDOM.close(); }
   });
@@ -42,7 +42,7 @@ test('a detail score label follows a changed score', async () => {
     const row = win.document.querySelector('.full-start-new__rate-line')! as unknown as HTMLElement;
     drawDetailRatings(row, presentDetailRatings({ imdb: '8.1', kp: '7.9' }));
     drawDetailRatings(row, presentDetailRatings({ imdb: '8.1', kp: '8.0' }));
-    assert.deepEqual([...row.querySelectorAll('[data-lpr-source]')].map(node => node.textContent), ['IMDb 8.1', 'KP 8.0']);
+    assert.deepEqual([...row.querySelectorAll('.lpr-detail-score > div')].map(node => node.textContent), ['8.1', 'IMDB', '8.0', 'KP']);
   } finally { await win.happyDOM.close(); }
 });
 
@@ -68,14 +68,15 @@ test('the injected style wins over an inline display Lampa sets on a native scor
   } finally { await win.happyDOM.close(); }
 });
 
-test('the poster badge is positioned over the poster, so its place among the poster children does not matter', async () => {
+test('the poster badge stays at the top center whether the image comes before or after it', async () => {
   const win = new Window();
   try {
     installStyles(win.document as unknown as Document);
     for (const markup of ['<div class="lampa-poster-ratings">8.1</div><img>', '<img><div class="lampa-poster-ratings">8.1</div>']) {
       win.document.body.innerHTML = '<div class="card__view">' + markup + '</div>';
       const badge = win.getComputedStyle(win.document.querySelector('.lampa-poster-ratings')!);
-      assert.deepEqual([badge.position, badge.top, badge.right, badge.zIndex, badge.pointerEvents], ['absolute', '5.6px', '5.6px', '2', 'none'], markup);
+      assert.deepEqual([badge.position, badge.top, badge.left, badge.transform, badge.zIndex, badge.pointerEvents],
+        ['absolute', '5.6px', '50%', 'translateX(-50%)', '2', 'none'], markup);
     }
   } finally { await win.happyDOM.close(); }
 });

@@ -25,7 +25,7 @@ test('a reattached detail header uses current preferences without another full e
         detail: { type: 'complite', body: element, data: { movie: { id: 42, imdb_rating: 8.5 } } },
       }));
     });
-    const badge = page.locator('[data-lpr-source="imdb"]');
+    const badge = page.locator('.lpr-detail-score');
     await badge.waitFor({ timeout: 1500 });
     await header.evaluate(element => element.remove());
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
@@ -262,6 +262,8 @@ test('a poster detached and reinserted as a collection restores its native vote'
       document.querySelector('.activity')!.append(element);
     });
     const collection = page.locator('.card--collection');
+    // A count can already be visible before IntersectionObserver rebinds the recycled card.
+    await collection.locator('.lampa-poster-ratings').waitFor({ state: 'detached', timeout: 1500 });
     await collection.locator('.card__vote').waitFor({ timeout: 1500 });
     assert.equal(await collection.locator('.lampa-poster-ratings').count(), 0);
   } finally { await page.close(); }

@@ -1,7 +1,7 @@
 import { pick } from '../../../domain/value_objects/ratings';
 import type { PosterQuery } from '../../dto/poster_query';
 import { titleRatingsOf, type TitleRatings } from '../../dto/title_ratings';
-import type { TitleLookup } from '../../session/title_store';
+import type { TitleLookup } from '../../session/title_roles';
 
 // The ratings a view can draw at once, from memory only.
 export type ShowPosterRatings = (query: PosterQuery) => TitleRatings;

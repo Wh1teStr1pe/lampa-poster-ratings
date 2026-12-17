@@ -1,0 +1,37 @@
+import type { FeedCard } from '../host/feed_cards';
+import { activeRatingsView, isFeedItem, readPosterCard, type Card } from '../host/lampa_views';
+import { readCard } from '../host/read_card';
+import { presentDetailRatings } from '../presenters/detail_ratings_presenter';
+import { presentPosterBadge } from '../presenters/poster_badge_presenter';
+import { drawBadge } from '../views/badge_view';
+import { drawDetailRatings } from '../views/detail_ratings_view';
+import { drawFeedRatings } from '../views/feed_ratings_view';
+import type { RatingTarget } from './rating_bindings';
+
+// Pair each host input with its own presentation. A new layout need not change subscription handling.
+export function createRatingTargets(
+  details: Pick<WeakMap<Card, unknown>, 'has' | 'get'>,
+  readFeed: (item: HTMLElement) => FeedCard,
+  inViewport: (card: Card) => boolean,
+) {
+  return (card: Card): RatingTarget | null => {
+    const detail = details.has(card);
+    const element = activeRatingsView(card, detail);
+    if (!element) return null;
+    if (detail) return {
+      element, input: readCard(details.get(card)), priority: () => 'detail',
+      show: (ratings, tmdb) => drawDetailRatings(element, presentDetailRatings(ratings, tmdb)),
+    };
+    if (isFeedItem(card)) {
+      const { input, metadata, info } = readFeed(card);
+      return {
+        element, input, priority: () => inViewport(card) ? 'visible' : 'background',
+        show: (ratings, tmdb) => drawFeedRatings(element, info, metadata, presentDetailRatings(ratings, tmdb)),
+      };
+    }
+    return {
+      element, input: readPosterCard(card), priority: () => inViewport(card) ? 'visible' : 'background',
+      show: (ratings, tmdb) => drawBadge(element, presentPosterBadge(ratings, tmdb)),
+    };
+  };
+}

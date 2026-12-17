@@ -2,14 +2,15 @@ import type { DisplayedRatings } from '../../../application/contracts/poster_rat
 import { displayOrder, displayedSources } from '../sources/displayed_sources';
 
 export interface PosterBadgeViewModel {
-  // Null restores the native poster score.
-  readonly label: string | null;
+  // Keep each source and score together when a narrow poster needs a second line.
+  readonly labels: readonly string[];
 }
 
-export function presentPosterBadge(ratings: DisplayedRatings): PosterBadgeViewModel {
+export function presentPosterBadge(ratings: DisplayedRatings, tmdb: string | null = null): PosterBadgeViewModel {
   const parts = displayOrder.flatMap(source => {
     const value = ratings[source];
     return value ? [displayedSources[source].label + ' ' + value] : [];
   });
-  return { label: parts.length ? parts.join(' · ') : null };
+  if (tmdb) parts.push('TMDB ' + tmdb);
+  return { labels: parts };
 }

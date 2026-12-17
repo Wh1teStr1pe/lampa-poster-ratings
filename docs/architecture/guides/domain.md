@@ -11,6 +11,7 @@ The domain describes what the plugin knows about the ratings of TMDB titles. It 
 | `Score` | A rating from 1 through 10 with one decimal. Only `parseScore` creates one; invalid input becomes null |
 | `RatingSource` | `imdb` or `kp`, in display order |
 | `Ratings` | One score or null per source. Null means unknown |
+| `RatingChanges` | A provisional title's live card transitions, lookup candidates and timing. A null lookup means no successful lookup. An empty lookup still establishes freshness. These changes stay in memory and leave the v1 record format unchanged |
 | `CardObservation` | The last score a card showed per source. A differing card score is new and replaces the known one; a repeated one keeps it |
 | `MediaKey` | A media type and a positive decimal TMDB ID. Film 42 and series 42 differ. `mediaKeyFromCatalog` takes a card's explicit TMDB ID, or the catalog's own ID only for catalogs known to use TMDB IDs |
 | `SourceSelection` | The sources a viewer has enabled |
@@ -25,6 +26,7 @@ The domain describes what the plugin knows about the ratings of TMDB titles. It 
 |---|---|
 | `observeCard` | Records new card scores and reports whether anything changed. The first scores of an unseen title start a seven-day freshness; a card lacking a source the provider supplies marks a partial card. A later card never postpones a scheduled lookup |
 | `completeLookup` | Merges lookup scores: a card score observed during the lookup wins, an omitted score keeps the known one. Sets freshness by completeness and clears the retry window and the partial mark |
+| `reconcile` | Applies provisional changes to a recovered title. Per-source transition identity distinguishes a repeated card, a change back to an earlier score and restored history. A candidate from a lookup stays available until recovered history establishes which scores actually changed. Card observations alone preserve the existing refresh deadline and retry window |
 | `failLookup` | Keeps scores and freshness and opens a five-minute retry window |
 
 | Question | Answer |

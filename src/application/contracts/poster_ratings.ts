@@ -9,6 +9,10 @@ export interface CardRatingsInput {
   readonly catalogId: string | number | null;
   // The catalog that produced the card, if the card names one.
   readonly catalog: string | null;
+  // The catalog's own average is local to this card, outside the shared ratings cache.
+  readonly voteAverage?: string | number | null;
+  // Inline metadata can change independently of its poster. Display it locally.
+  readonly inline?: DisplayedRatings;
   readonly imdb: string | number | null;
   readonly kp: string | number | null;
 }
@@ -29,6 +33,8 @@ export interface PosterRatingsOutput {
   show(ratings: DisplayedRatings): unknown;
   // Whether the output still shows the prepared card. It may rebind itself when it does not.
   isCurrent(): boolean;
+  // Read only when choosing among queued titles.
+  priority?(): 'detail' | 'visible' | 'background';
 }
 
 // What a plan reads to decide whether a tracking goes on.
@@ -44,6 +50,11 @@ export interface PosterTracking extends PendingTracking {
 }
 
 export interface PosterRatingsPlan {
+  // Retain the last observed input while both rating sources are off.
+  readonly observation: CardRatingsInput | null;
+  // Immediate scores for a newly mounted poster. No storage or network work.
+  preview(): DisplayedRatings;
+  readonly tmdb: string | null;
   // Equal signatures describe the same card and preferences.
   readonly signature: string;
   readonly refreshes: boolean;
@@ -54,8 +65,11 @@ export interface PosterRatingsPlan {
 
 export interface PosterRatingsService {
   // Synchronous and without side effects, so a view can compare plans before starting work.
-  // The plan reflects the title memory and the clock at the moment of the call.
-  prepare(input: CardRatingsInput | null, preferences: DisplayPreferences): PosterRatingsPlan;
+  // Only supply previous for a rebind of the same view to avoid replaying stale scores.
+  prepare(input: CardRatingsInput | null, preferences: DisplayPreferences, previous?: CardRatingsInput | null): PosterRatingsPlan;
+  // Start warming this list and return a function that withdraws outstanding interest.
+  // Reusing an immutable snapshot must not reapply scores that another row updated.
+  preload(inputs: readonly CardRatingsInput[], preferences: DisplayPreferences, previous?: readonly CardRatingsInput[]): () => void;
   // Rejects if the persistent cache could not be cleared.
   clear(): Promise<void>;
 }

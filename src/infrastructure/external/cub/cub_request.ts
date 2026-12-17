@@ -1,28 +1,49 @@
 import { RatingsSourceError } from '../../../application/ports/external/ratings_source';
+import { httpFailure } from './retry_after';
+import { deadlineMs, type CubTransport } from './cub_transport';
 
 // Lampa's request object, which routes through the native Android bridge.
 export interface CubRequest {
-  native(url: string, success: (data: unknown) => void, failure: () => void, body: null, options: {dataType: 'json'}): void;
+  native(url: string, success: (data: unknown) => void, failure: (response?: unknown) => void, body: null, options: {dataType: 'json'}): void;
   timeout?(ms: number): void;
   clear?(): void;
 }
 
 const hostTimeoutMs = 5000;
-const deadlineMs = 6000;
+
+function nativeFailure(response: unknown) {
+  try {
+    if (response && typeof response === 'object' && 'status' in response && response.status === 429) {
+      return httpFailure(429, () => 'getResponseHeader' in response && typeof response.getResponseHeader === 'function'
+        ? response.getResponseHeader('Retry-After') : undefined);
+    }
+  } catch { /* The host may expose a throwing status getter. */ }
+  return new RatingsSourceError('transport');
+}
+
+// Native clear only removes callbacks. Keep the slot until a reply or deadline.
+export function nativeTransport(create: () => CubRequest): CubTransport {
+  return async (url, _onCancel, budgetMs) => {
+    let request: CubRequest;
+    try { request = create(); }
+    catch (error) { throw new RatingsSourceError('transport', error); }
+    return requestJson(request, url, budgetMs);
+  };
+}
 
 // Requests JSON with the host's own timeout and an independent deadline that frees the caller
 // even when the host cannot cancel the request.
-export function requestJson(request: CubRequest, url: string): Promise<unknown> {
+function requestJson(request: CubRequest, url: string, budgetMs = deadlineMs): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const fail = (error: RatingsSourceError) => { clearTimeout(timer); reject(error); };
     const timer = setTimeout(async () => {
       fail(new RatingsSourceError('timeout'));
       try { await request.clear?.(); }
       catch { /* The lookup has already failed. Host cleanup is best effort. */ }
-    }, deadlineMs);
+    }, budgetMs);
     try {
-      request.timeout?.(hostTimeoutMs);
-      request.native(url, raw => { clearTimeout(timer); resolve(raw); }, () => fail(new RatingsSourceError('transport')), null, { dataType: 'json' });
+      request.timeout?.(Math.min(hostTimeoutMs, budgetMs));
+      request.native(url, raw => { clearTimeout(timer); resolve(raw); }, response => fail(nativeFailure(response)), null, { dataType: 'json' });
     } catch (error) { fail(new RatingsSourceError('transport', error)); }
   });
 }

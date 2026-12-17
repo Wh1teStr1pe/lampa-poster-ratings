@@ -4,7 +4,7 @@ import { readCard } from '../../../presentation/lampa/host/read_card';
 
 test('a card maps its catalog, IDs and scores without deciding which ID is a TMDB ID', () => {
   assert.deepEqual(readCard({ source: 'other', id: 99, tmdb_id: 42, media_type: 'tv', imdb_rating: 8 }),
-    { type: 'tv', tmdbId: 42, catalogId: 99, catalog: 'other', imdb: 8, kp: null });
+    { type: 'tv', tmdbId: 42, catalogId: 99, catalog: 'other', imdb: 8, kp: null, voteAverage: null });
   assert.equal(readCard({ media_type: 'person', id: 42 }), null);
 });
 
@@ -33,7 +33,7 @@ test('a card with only an original series name is a series', () => {
 
 test('only an object is a card, and a missing catalog is null', () => {
   for (const raw of [null, undefined, 42, 'card', true]) assert.equal(readCard(raw), null, String(raw));
-  assert.deepEqual(readCard({ id: 7, title: 'Film' }), { type: 'movie', tmdbId: null, catalogId: 7, catalog: null, imdb: null, kp: null });
+  assert.deepEqual(readCard({ id: 7, title: 'Film' }), { type: 'movie', tmdbId: null, catalogId: 7, catalog: null, imdb: null, kp: null, voteAverage: null });
   assert.equal(readCard({ id: 7, title: 'Film', source: 5 })?.catalog, '5');
 });
 
@@ -47,7 +47,13 @@ test('a photo marks a person whatever the media type, and an empty season or epi
 test('IDs and scores keep numbers and strings and drop every other kind of value', () => {
   const cases: [unknown, string | number | null][] = [[7, 7], ['tt1', 'tt1'], [null, null], [{ id: 1 }, null], [true, null], [undefined, null]];
   for (const [value, expected] of cases) {
-    const card = readCard({ title: 'Film', id: value, tmdb_id: value, imdb_rating: value, kp_rating: value });
-    assert.deepEqual([card?.catalogId, card?.tmdbId, card?.imdb, card?.kp], [expected, expected, expected, expected], String(value));
+    const card = readCard({ title: 'Film', id: value, tmdb_id: value, imdb_rating: value, kp_rating: value, vote_average: value });
+    assert.deepEqual([card?.catalogId, card?.tmdbId, card?.imdb, card?.kp, card?.voteAverage],
+      [expected, expected, expected, expected, expected], String(value));
   }
+});
+
+test('invalid catalog provenance cannot silently turn another catalog ID into a TMDB ID', () => {
+  assert.equal(readCard({ id: 17, tmdb_id: { id: 42 } }), null);
+  assert.equal(readCard({ id: 17, source: { toString: 0 } }), null);
 });

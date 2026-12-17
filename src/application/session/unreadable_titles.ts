@@ -2,9 +2,8 @@ import type { MediaKeyId } from '../../domain/value_objects/media_key';
 // Marks beyond this many titles forget the oldest.
 export const unreadableCapacity = 1000;
 
-// Titles whose stored record could not be read. Their writes are held back so a title
-// built without that record cannot replace it. Only a successful read or a reset clears
-// a mark; the oldest marks are forgotten beyond the capacity.
+// Bound duplicate diagnostics by key. Title recovery separately protects each
+// provisional instance as long as a view or lookup can still use it.
 export interface UnreadableTitles {
   // Returns true when the title was not marked yet.
   mark(id: MediaKeyId): boolean;

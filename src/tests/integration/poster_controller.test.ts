@@ -14,7 +14,7 @@ function fakeService(options: { keeps: boolean; clear?: () => Promise<void> }) {
     prepare: (input, preferences) => {
       const signature = String(input?.catalogId) + (preferences.imdb ? '+imdb' : '');
       return {
-        signature, refreshes: false,
+        signature, observation: input, tmdb: null, refreshes: false, preview: () => ({ imdb: null, kp: null }),
         keeps: () => options.keeps,
         start(output): PosterTracking {
           const record: Started = { signature, output, disposed: false, redraws: 0 };
@@ -23,6 +23,7 @@ function fakeService(options: { keeps: boolean; clear?: () => Promise<void> }) {
         },
       };
     },
+    preload: () => () => {},
     clear: options.clear ?? (async () => {}),
   };
   return { service, started };

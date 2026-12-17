@@ -1,6 +1,7 @@
 import { RatingsSourceError, type RatingsSource } from '../../../application/ports/external/ratings_source';
 import { cubDetailUrl, isCubHost, tmdbLanguage } from './cub_detail_url';
-import { requestJson, type CubRequest } from './cub_request';
+import { nativeTransport, type CubRequest } from './cub_request';
+import type { CubTransport } from './cub_transport';
 import { cubSources, decodeCubTitle } from './cub_title_payload';
 
 export type { CubRequest } from './cub_request';
@@ -13,10 +14,10 @@ export interface CubConnection {
   createRequest(): CubRequest;
 }
 
-export function cubRatings(connection: CubConnection): RatingsSource {
+export function cubRatings(connection: CubConnection, transport: CubTransport = nativeTransport(() => connection.createRequest())): RatingsSource {
   return {
     provides: cubSources,
-    async fetch(media) {
+    async fetch(media, onCancel) {
       // Reading a setting may throw, and a key that is not valid text cannot be put into the URL;
       // either leaves the source not configured. Any other failure is a defect and stays one.
       let host: string, key: string, language: unknown;
@@ -29,10 +30,7 @@ export function cubRatings(connection: CubConnection): RatingsSource {
         if (error instanceof URIError) throw new RatingsSourceError('not_configured', error);
         throw error;
       }
-      let request: CubRequest;
-      try { request = connection.createRequest(); }
-      catch (error) { throw new RatingsSourceError('transport', error); }
-      const decoded = decodeCubTitle(await requestJson(request, url), media);
+      const decoded = decodeCubTitle(await transport(url, onCancel), media);
       if (typeof decoded === 'string') throw new RatingsSourceError(decoded);
       return decoded;
     },

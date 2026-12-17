@@ -1,25 +1,11 @@
-import type { DetailRatingsViewModel } from '../presenters/detail_ratings_presenter';
+import type { DetailScore } from '../presenters/detail_ratings_presenter';
 import { lampaMarkup } from '../markup/lampa_markup';
 import { pluginMarkers as m } from './plugin_markers';
+import { drawScoreBlocks } from './score_blocks';
 
-export function drawDetailRatings(row: HTMLElement, model: DetailRatingsViewModel) {
-  // Both full-page templates put certification and status in the same row; scores go before them.
-  let next: Element | null = row.querySelector(lampaMarkup.detailLabels.split(', ').map(label => ':scope > ' + label).join(', '));
-  // Inserting each score before the previous one, from last to first, yields the display order.
-  for (const { source, label } of [...model.scores].reverse()) {
-    let badge = row.querySelector<HTMLElement>(':scope > [' + m.detailSourceAttribute + '="' + source + '"]');
-    if (!label) {
-      badge?.remove();
-      continue;
-    }
-    if (!badge) {
-      badge = row.ownerDocument.createElement('div');
-      badge.className = m.detailScore;
-      badge.setAttribute(m.detailSourceAttribute, source);
-    }
-    if (!badge.parentNode || (next && badge.nextElementSibling !== next)) row.insertBefore(badge, next);
-    if (badge.textContent !== label) badge.textContent = label;
-    next = badge;
-  }
-  row.classList.toggle(m.detailActive, model.replacesNative);
+export function drawDetailRatings(row: HTMLElement, scores: readonly DetailScore[]) {
+  // Cardify puts the reaction before this row. Insert scores before age and status in both themes.
+  const next = row.querySelector(lampaMarkup.detailLabels.split(', ').map(label => ':scope > ' + label).join(', '));
+  drawScoreBlocks(row, scores, m.detailScore, next);
+  row.classList.toggle(m.detailActive, scores.length > 0);
 }

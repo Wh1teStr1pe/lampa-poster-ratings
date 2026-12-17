@@ -16,6 +16,19 @@ test('a path with Cyrillic in any directory or file name is reported', () => {
     ['docs/\u0440\u0443\u0441/readme.md', 'docs/\u0441\u043A\u0440\u0438\u043D.png', 'img/\u{1E030}']);
 });
 
+test('only localized string values in the settings translations and their bundle may use Cyrillic', () => {
+  const catalog = 'src/presentation/lampa/settings/settings_translations.ts';
+  const encode = (text: string) => new TextEncoder().encode(text);
+  for (const path of [catalog, 'poster-ratings.js']) {
+    assert.deepEqual(englishProblems(path, encode('  ru: "\u0410",\n  uk: "\u0406",\n  bg: "\u0411",\n  be: "\u040e"')), []);
+    for (const line of ['en: "\u0410",', '// \u0410', 'ru: "a", // \u0410', 'ru: "\u0410"; run()', 'const x = "\u0410";']) {
+      assert.equal(englishProblems(path, encode(line)).length, 1, line);
+    }
+    assert.deepEqual(englishProblems(path, new Uint8Array([0xff])), [path + ': not UTF-8']);
+  }
+  assert.equal(englishProblems('other/settings_translations.ts', encode('ru: "\u0410",')).length, 1);
+});
+
 test('a file that is not UTF-8 is reported once, and a UTF-8 file by each line with Cyrillic', () => {
   assert.deepEqual(englishProblems('a.bin', new Uint8Array([0x66, 0xff, 0x0a])), ['a.bin: not UTF-8']);
   assert.deepEqual(englishProblems('a.md', new TextEncoder().encode('fine\nx \u0434\n')), ['a.md:2:3']);

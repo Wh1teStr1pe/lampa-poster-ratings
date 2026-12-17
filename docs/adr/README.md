@@ -46,3 +46,5 @@ Read the [map](../../ARCHITECTURE.md) for the current implementation. Each accep
 | [0040 · Read types, not names, in the type-checker rules](0040-type-rules-read-types.md) | D5b, D12, D23, D25 | Accepted; amended by 0042 |
 | [0041 · Read only the lines a commit writes when an ADR explains a link or a boundary](0041-adr-rules-read-written-lines.md) | D23, D27 | Accepted |
 | [0042 · Keep the type-checker rules free of false hits and copied factories](0042-type-rules-without-false-hits.md) | D5b, D12, D23, D25 | Accepted |
+| [0043 · Select the CUB transport and order shared lookups](0043-cub-transport-and-priority.md) | D6, D7, D10, D13, D17, D25 | Accepted, amended by 0044 |
+| [0044 · Resolve browser modules at adapter boundaries](0044-browser-adapters.md) | D6, D7, D10, D13, D17, D25 | Accepted |

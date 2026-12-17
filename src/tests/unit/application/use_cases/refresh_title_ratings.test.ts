@@ -4,7 +4,7 @@ import type { TitleRatings } from '../../../../application/dto/title_ratings';
 import { RatingsSourceError, type RatingsSource } from '../../../../application/ports/external/ratings_source';
 import type { DiagnosticEvent } from '../../../../application/ports/system/diagnostics';
 import type { RefreshSubscriptions } from '../../../../application/session/refresh_queue';
-import type { TitleRecords } from '../../../../application/session/title_store';
+import type { TitleRecords } from '../../../../application/session/title_roles';
 import { createRefreshTitleRatings } from '../../../../application/use_cases/ratings/refresh_title_ratings';
 import type { RatedTitle } from '../../../../domain/entities/rated_title';
 import { defaultRatingsPolicy } from '../../../../domain/value_objects/ratings_policy';
@@ -20,7 +20,7 @@ const immediateQueue: RefreshSubscriptions<TitleRatings> = {
 function refreshWith(title: RatedTitle, source: RatingsSource, valid = true, memory: () => RatedTitle | undefined = () => title) {
   const saved: RatedTitle[] = [];
   const events: DiagnosticEvent[] = [];
-  const titles: TitleRecords = { peek: memory, current: memory, load: async () => title, save: t => { saved.push(t); } };
+  const titles: TitleRecords = { current: memory, acquire: async () => title, save: t => { saved.push(t); } };
   const refresh = createRefreshTitleRatings({
     titles, queue: immediateQueue, source, policy: defaultRatingsPolicy, clock: { now: () => 1000 },
     epoch: { ticket: () => ({ valid: () => valid }) }, diagnostics: { report: event => { events.push(event); } },
@@ -90,7 +90,7 @@ test('a source failure without a code of its own is reported as a failed source'
 test('a due lookup that no view waits for any more is not made', async () => {
   let calls = 0;
   const title = titleFrom(media, { imdb: '7.0', kp: null, expires: 0 });
-  const titles: TitleRecords = { peek: () => title, current: () => title, load: async () => title, save: () => {} };
+  const titles: TitleRecords = { current: () => title, acquire: async () => title, save: () => {} };
   const refresh = createRefreshTitleRatings({
     titles, source: { provides: ['imdb', 'kp'], fetch: async () => { calls++; return scores(8); } },
     queue: { subscribe(_media, listener, run) { void run(() => false).then(listener); return () => {}; } },

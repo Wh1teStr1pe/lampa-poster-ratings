@@ -2,20 +2,101 @@ import { displayOrder, displayedSources } from '../sources/displayed_sources';
 import { lampaMarkup } from '../markup/lampa_markup';
 import { pluginMarkers as m } from './plugin_markers';
 
-const badgeStyle = '.' + m.posterHasRatings + ' > ' + lampaMarkup.posterNativeVote + '{display:none!important}' +
-  '.' + m.posterBadge + '{position:absolute;z-index:2;top:.35em;right:.35em;padding:.25em .4em;' +
-  'background:#171717;color:white;border-radius:.25em;font-size:.85em;line-height:1.2;white-space:nowrap;pointer-events:none}';
+const poster = '.' + m.posterHasRatings;
+const icons = poster + ' > ' + lampaMarkup.posterIcons;
+// On wide cards Lampa places episode progress at the top instead of the bottom.
+const wideProgress = lampaMarkup.widePoster + ' ' + poster + ' > ' + lampaMarkup.watched;
+const belowRatings = icons + ', ' + wideProgress;
+const cardView = lampaMarkup.poster + ' ' + lampaMarkup.posterRatings;
+const typeLabel = cardView + ' > ' + lampaMarkup.posterType;
+
+// Keep the native vote's proportions with a smaller font for three labelled scores.
+// Reserve the same space on equally wide posters, even before scores arrive.
+// Each extra line takes 0.82em. The TV tag uses 0.8em, so scale its offset by 1.25.
+const badgeStyle = `
+  ${poster}:not(.${m.posterHasCount}) > ${lampaMarkup.posterNativeVote} { display:none!important }
+  .${m.posterBadge} {
+    display:inline-block;padding:.2em .5em;background:rgba(0,0,0,.5);color:white;border-radius:1em;
+    font-weight:700;line-height:1;pointer-events:none;box-sizing:border-box;white-space:normal;text-align:center;
+    position:absolute;z-index:2;top:.35em;left:50%;transform:translateX(-50%);width:max-content;
+    max-width:calc(100% - .7em);font-size:.82em
+  }
+  .${m.posterBadge} > span { white-space:nowrap }
+  .${m.posterBadge}.${m.compactBadge} { letter-spacing:-.06em }
+  ${cardView} { container:lpr-poster / inline-size }
+  ${belowRatings}, ${typeLabel} { --lpr-row:3.48 }
+  ${belowRatings} { top:calc(var(--lpr-row) * 1em)!important }
+  ${typeLabel} { top:calc(var(--lpr-row) * 1.25em)!important }
+  @container lpr-poster (min-width:9em) {
+    ${belowRatings}, ${typeLabel} { --lpr-row:2.66 }
+  }
+  @container lpr-poster (min-width:12.5em) {
+    ${belowRatings}, ${typeLabel} { --lpr-row:1.84 }
+  }
+`;
 
 // Lampa's other native scores are hidden too, since the plugin's scores replace the row's ratings.
 const nativeScores = Object.freeze([...lampaMarkup.detailNativeScores, ...displayOrder.map(source => displayedSources[source].nativeScore)]);
 
-const detailStyle = nativeScores.map(native => '.' + m.detailActive + ' > .' + native).join(',') +
-  '{display:none!important}' +
-  '.' + m.detailScore + '{display:inline-flex;align-items:center;flex:none;white-space:nowrap;' +
-  'padding:.15em .4em;border-radius:.25em;background:rgba(0,0,0,.45);color:#fff}';
+const detail = '.' + m.detailActive;
+const score = '.' + m.detailScore;
+const cardify = lampaMarkup.cardifyControls + ':has(> ' + lampaMarkup.cardifyRatings + ' > ' + detail + ')';
+const panel = cardify + ' > ' + lampaMarkup.cardifyRatings;
+const fire = panel + ' ' + lampaMarkup.reactions + ':not(.focus) ' + lampaMarkup.fire;
+
+// Lampa sets an important 1em margin on every item. Group the scores more tightly,
+// keeping the age label's own spacing between groups.
+const detailStyle = `
+  ${nativeScores.map(native => detail + ' > .' + native).join(',')} { display:none!important }
+  ${score} > div:last-child { display:block }
+  ${score} > div:first-child { width:auto;min-width:1.8em;white-space:nowrap }
+  ${detail} > ${score} { margin-right:0!important }
+  ${detail} > ${score} + ${score} { margin-left:.45em!important }
+  ${detail} > ${score} + :is(${lampaMarkup.detailLabels}) { margin-left:1em!important }
+`;
+
+// Keep the panel together until it no longer fits beside the controls. The count
+// participates in layout, with the original circular background on the fire icon.
+const cardifyStyle = `
+  ${cardify} { flex-wrap:wrap;row-gap:.5em }
+  ${cardify} > ${lampaMarkup.cardifyActions} { flex:1 0 min-content;max-width:100% }
+  ${panel} { margin-left:auto;max-width:100%;min-height:3.6em;flex-wrap:wrap;justify-content:flex-end;gap:.5em .62em }
+  ${panel} > ${lampaMarkup.reactions} { margin:0 }
+  ${fire} { padding:0;background:none }
+  ${fire} ${lampaMarkup.reactionIcon} { box-sizing:content-box;padding:.5em;border-radius:50%;background:rgba(0,0,0,.3) }
+  ${fire} ${lampaMarkup.reactionCount} { position:static;padding:0 0 0 .4em;white-space:nowrap }
+  ${panel} > ${detail} { margin-left:0;flex-wrap:wrap;justify-content:flex-end;row-gap:.5em }
+`;
+
+// Match the native feed label's line height, vertical padding and corner radius.
+const feedStyle = `
+  .${m.feedMetadata} + ${lampaMarkup.feedInfo} { display:none!important }
+  .${m.feedMetadata} { font-size:1.3em;opacity:.5;margin-top:.7em }
+  ${lampaMarkup.feedMini} .${m.feedMetadata} { font-size:1.1em }
+  ${lampaMarkup.feedHeader}:has(> .${m.feedRow}) { container:lpr-feed / inline-size }
+  .${m.feedRow} { --lpr-feed-gap:.65em;display:flex;align-items:center;gap:var(--lpr-feed-gap);margin-right:var(--lpr-feed-gap) }
+  .${m.feedRow} > .${m.feedScore} { margin:0;font-size:1.1em;line-height:1;white-space:nowrap;flex-shrink:0 }
+  .${m.feedRow} > .${m.feedScore} > div:first-child {
+    width:auto;height:auto;min-width:1.8em;padding:.3em .32em;border-radius:inherit
+  }
+  .${m.feedRow} > .${m.feedScore} > div:last-child { display:block;font-size:inherit }
+  @container lpr-feed (max-width:56em) {
+    .${m.feedRow} > .${m.feedScore} > div:first-child { min-width:1.55em;padding-inline:.15em }
+    .${m.feedRow} > .${m.feedScore} > div:last-child { padding-inline:.25em }
+  }
+`;
+
+// Match multiline settings text. Offset the extra half-leading above and below
+// so a single-line title keeps the native row height and gap to its value.
+const settingsStyle = `
+  .settings-param[data-name^="poster_ratings_"] > .settings-param__name {
+    text-wrap:balance;line-height:1.4;margin-top:-.2em;margin-bottom:.2em
+  }
+  .settings-param--button[data-name^="poster_ratings_"] > .settings-param__name { margin-bottom:-.2em }
+`;
 
 export function installStyles(document: Document) {
   const style = document.createElement('style');
-  style.textContent = badgeStyle + detailStyle;
+  style.textContent = badgeStyle + detailStyle + cardifyStyle + feedStyle + settingsStyle;
   document.head.appendChild(style);
 }

@@ -10,15 +10,25 @@ Use TDD. Reproduce a defect at the narrowest entry point that still exercises th
 | Application unit | Each session part in isolation (memory, unreadable marks, write order, epoch, queue) and use cases with fake roles | `src/tests/unit/application/` |
 | Application integration | The graph built by `composePosterRatings` with fake ports, a manual scheduler and a controlled clock: freshness, retries, reset during work, request sharing, view tracking, the visibility delay | `src/tests/integration/application/` |
 | Presentation unit | Lampa card mapping | `src/tests/unit/presentation/` |
-| Contract | The same scenarios, including typed failures, against every implementation of a port and its test fake: repositories, ratings sources, scheduler, clock and diagnostics | `title_repository_contract.test.ts`, `ratings_source_contract.test.ts`, `system_ports_contract.test.ts` |
+| Contract | The same scenarios, including typed failures, against every implementation of a port and its test fake: repositories, ratings sources, scheduler, clock and diagnostics | `title_repository_contract.test.ts`, `ratings_source_contract.test.ts`, `cub_transport_contract.test.ts`, `system_ports_contract.test.ts` |
 | Integration | Use cases with the real CUB adapter, the CUB decoder, the IndexedDB adapter against an independently created v1 database, presenters with views on a DOM | `src/tests/integration/` |
-| Browser | The shipped bundle in Chromium on offline Lampa and Cardify fixtures | `host_lifecycle.test.ts`, `detail_layout.test.ts` |
+| Browser | The shipped bundle in Chromium on offline Lampa and Cardify fixtures | `host_lifecycle.test.ts`, `detail_layout.test.ts`, `feed_ratings.test.ts`, `cache_recovery.test.ts`, `cub_transport.test.ts`, `cub_cancellation.test.ts`, `cub_scheduling.test.ts`, `catalog_rows.test.ts`, `feed_lifecycle.test.ts`, `settings_lifecycle.test.ts` |
 | Tooling | Each repository check rule in isolation, and each command against a temporary git repository | `src/tests/unit/scripts/`, `src/tests/integration/scripts/` |
 | Architecture | Import rules against real dependency-cruiser, the metrics and DDD rules of the syntax tree and of the type checker, each with planted violations, and a bundle that matches the sources | `import_boundaries.test.ts`, `architecture_metrics.test.ts`, `architecture_rules.test.ts`, `architecture_types.test.ts`, `bundle_freshness.test.ts` |
 
 Shared fakes live in `src/tests/support/`. [`core.ts`](../../../src/tests/support/core.ts) calls the same `composePosterRatings` as bootstrap, so a test exercises the real collaboration with controlled ports.
 
+The two cache recovery suites cover different failures. In Chromium, abort the first IndexedDB read transaction, update or reopen the poster, wait for the merged write to commit and reload the page. In the application graph, simulate more unreadable titles than the diagnostic limit while a poster or request still holds the first title. Verify the number of writes as well as the scores.
+
+For CUB, compare the real bundle on direct and native routes with a film and series. Use a delayed local server for cancellation checks. Measure from mounting the new poster to starting its request and independently verify the old connections close. Keep the device cache isolated. Simulate a blocked route, missing cancellation support, late replies and rapid scrolling.
+
 For full host acceptance, install the exact bundle on Lampa, visit at least two catalog sections, scroll away and back, then open the same title in details. Try both themes, both single-source preferences and a card without scores. Navigate away during the 300 ms delay and inspect request counts for repeated keys. Record the Lampa version, theme, WebView and cache state before reporting performance; browser fixtures do not establish on-device frame times.
+
+Check all four combinations of Lampa's quality and episode marks on focused film and series cards, both standard and wide. Include a watched title so the progress panel appears. Verify the badge stays fixed, native marks remain visible when enabled and the original progress position returns without scores.
+
+For catalogs, check the first visible frame while moving down themed lines, moving right to More and paging down the grid after opening More. Use a clipped scroll container, newly appended posters, a duplicated title, disabled enrichment, preference changes, and a row removed before its lookup. Distinguish missing source data from delayed rendering.
+
+In the feed, check all seven category labels at all three interface scales. Compare the native labels before and after the bundle loads. Verify that scores on later pages appear in the first frame with a warm cache, that rapid scrolling does not repeat lookups, and that leaving the screen cancels queued feed work.
 
 ## Surviving mutants
 
@@ -40,3 +50,7 @@ A mutation run changes one rule at a time and runs the whole suite. A mutant tha
 | The link check drops its test for a bare `#` and the backticks of headings | The empty-anchor check and the punctuation filter cover both |
 | A changed file reported as a copy is read as a rename | git reports copies only with `-C`, which the checks never pass |
 | dependency-cruiser's rule for check rules drops the optional `node:` prefix | dependency-cruiser reports `node:fs` as `fs` |
+
+## Generated sequences
+
+The integration suite runs 2,500 fast-check sequences with seed 421712. The independent model checks both listeners, cancellation, memory and the persisted record after each event. Reproduce failures using the seed and the minimal counterexample printed by fast-check. Keep the minimized scenario as a deterministic regression when fixing a failure.

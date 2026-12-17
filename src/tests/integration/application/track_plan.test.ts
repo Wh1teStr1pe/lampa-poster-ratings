@@ -1,10 +1,13 @@
+import type { TrackDependencies } from '../../../application/use_cases/ratings/track_dependencies';
+import { flows } from '../../../application/session/flows';
+import { engine } from '../../../infrastructure/system/machine';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { TitleRatings } from '../../../../application/dto/title_ratings';
-import { createTrackPosterRatings, visibilityDelayMs, type TrackDependencies } from '../../../../application/use_cases/ratings/track_poster_ratings';
-import { defaultRatingsPolicy } from '../../../../domain/value_objects/ratings_policy';
-import { key, scores } from '../../../support/builders';
-import { manualScheduler, settle } from '../../../support/manual_scheduler';
+import type { TitleRatings } from '../../../application/dto/title_ratings';
+import { createTrackPosterRatings, visibilityDelayMs } from '../../../application/use_cases/ratings/track_poster_ratings';
+import { defaultRatingsPolicy } from '../../../domain/value_objects/ratings_policy';
+import { key, scores } from '../../support/builders';
+import { manualScheduler, settle } from '../../support/manual_scheduler';
 
 const media = key('movie', 1);
 const both = { imdb: true, kp: true };
@@ -13,7 +16,8 @@ function track(overrides: Partial<TrackDependencies> = {}) {
   const timers = manualScheduler();
   const calls: string[] = [];
   const deps: TrackDependencies = {
-    titles: { peek: () => undefined, hold: () => () => {} },
+    createView: flows(engine).createView,
+    titles: { peek: () => undefined, needsRecovery: () => false, hold: () => () => {} },
     epoch: { ticket: () => ({ valid: () => true }) },
     clock: { now: () => 0 }, policy: defaultRatingsPolicy, scheduler: timers.scheduler, diagnostics: { report: () => {} },
     show: () => { calls.push('show'); return { imdb: '7.0', kp: null }; },
@@ -60,7 +64,8 @@ function releasing(overrides: Partial<TrackDependencies> = {}) {
   const timers = manualScheduler();
   const log: string[] = [];
   const deps: TrackDependencies = {
-    titles: { peek: () => undefined, hold: () => () => { log.push('release'); } },
+    createView: flows(engine).createView,
+    titles: { peek: () => undefined, needsRecovery: () => false, hold: () => () => { log.push('release'); } },
     epoch: { ticket: () => ({ valid: () => true }) },
     clock: { now: () => 0 }, policy: defaultRatingsPolicy, scheduler: {
       after(ms, run) { const cancel = timers.scheduler.after(ms, run); return () => { log.push('timer cancelled'); cancel(); }; },
@@ -139,4 +144,34 @@ test('a refresh that finishes after the view moved on is not drawn, and the trac
   };
   assert.deepEqual(await finished(false), [0, false]);
   assert.deepEqual(await finished(true), [1, false]);
+});
+
+test('a view invalidated during a delayed read cannot start CUB', async () => {
+  let resolve!: (value: TitleRatings) => void;
+  let current = true;
+  const { plan, timers, calls } = track({
+    observe: () => new Promise<TitleRatings>(ok => { resolve = ok; }),
+  });
+  const tracking = plan({ media, card: scores(), selection: both, enrich: true }).start({
+    show() {}, isCurrent: () => current,
+  });
+  timers.advance(visibilityDelayMs);
+  current = false;
+  resolve(scores());
+  await settle();
+  assert.equal(calls.includes('refresh'), false);
+  assert.equal(tracking.pending, false);
+});
+
+test('a detached view whose current check throws releases its remaining work', async () => {
+  const { plan, timers, log } = releasing();
+  let detached = false;
+  const tracking = plan({ media, card: scores(), selection: both, enrich: true }).start({
+    show() {}, isCurrent() { if (detached) throw Error('recycled'); return true; },
+  });
+  await settle();
+  detached = true;
+  timers.advance(visibilityDelayMs);
+  assert.equal(tracking.pending, false);
+  assert.equal(log.filter(entry => entry === 'diag view.failed').length, 1);
 });

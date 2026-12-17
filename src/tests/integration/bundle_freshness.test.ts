@@ -25,3 +25,12 @@ test('the committed bundle matches a fresh build of the sources', () => {
       'poster-ratings.js is stale: run bun run build');
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
+
+test('the standalone script includes the runtime dependency notices', () => {
+  const script = readFileSync(join(root, 'poster-ratings.js'), 'utf8');
+  for (const author of ['Matthew Phillips', 'John Hurliman', 'Tanner Linsley', 'Preact Team', 'Sindre Sorhus', 'Toru Nagashima']) {
+    assert.ok(script.includes(author), 'missing attribution for ' + author);
+  }
+  assert.match(script, /Redistribution and use in source and binary forms/);
+  assert.match(script, /Permission is hereby granted/);
+});

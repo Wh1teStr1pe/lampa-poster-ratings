@@ -77,3 +77,12 @@ test('the facade passes the pending state of a tracking to the plan', () => {
   const tracking = (pending: boolean) => ({ pending, redraw() {}, dispose() {} });
   assert.deepEqual([plan.keeps(tracking(true)), plan.keeps(tracking(false))], [true, false]);
 });
+
+test('a host transport exception containing the request URL cannot disclose its key through diagnostics', async () => {
+  const source = cubRatings(connection(() => ({
+    native(url) { throw new Error('Rejected request ' + url); },
+  })));
+  const app = createCore(entryRepository(), source, () => 1000);
+  await app.refreshed(key('movie', 42));
+  assert.deepEqual(app.diagnostics, [{ code: 'ratings_source.transport' }]);
+});

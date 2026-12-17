@@ -2,7 +2,7 @@
 
 Why: ADRs [0019](../../adr/0019-architecture-checks.md), [0023](../../adr/0023-failure-reporting-and-check-scope.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md), [0028](../../adr/0028-architecture-rules-in-hooks.md), [0029](../../adr/0029-checks-that-cannot-be-skipped.md), [0030](../../adr/0030-recorded-exceptions.md), [0031](../../adr/0031-pushed-commits-and-hook-configuration.md), [0032](../../adr/0032-roles-checked-through-the-type-checker.md), [0033](../../adr/0033-corrected-adr-records.md), [0037](../../adr/0037-domain-services-read-entities.md), [0040](../../adr/0040-type-rules-read-types.md), [0042](../../adr/0042-type-rules-without-false-hits.md).
 
-Install the Node.js, Bun and typos versions `mise.toml` pins, and prek. From the repository root run:
+Install the Node.js, Bun, typos and Gitleaks versions `mise.toml` pins, and prek. From the repository root run:
 
 ```sh
 bun install --frozen-lockfile
@@ -68,6 +68,11 @@ Each principle is checked on three tiers, as in the canon: a mechanical rule tha
 | `RatedTitle.restore` accepts a decoded state | The schema validates it first | A second storage format needs its own decoder |
 | The track use case returns a plan and a tracking handle | Tracking a view has a lifetime; the handle carries no entity | Never; ratings still reach the view as `TitleRatings` |
 | `wantsRatings` lives with `PosterQuery` | Moving it would raise the track use case above the fan-out threshold | The track use case is split |
-| `TitleRecords` includes `peek`, and two use cases get or create a title | Narrowing them changes the use case test fakes | A change that needs those tests anyway |
 
 Review the changes in responsibilities and the number of dependencies when a module grows. The import graph and TypeScript enforce structure. Contract tests enforce observable behavior. Review covers the domain meaning of operations, exception handling and ownership of state. Measure scrolling and repeat requests on a target device before making a performance claim.
+
+## Completion audit for the ratings session
+
+Review each step to convergence. Reproduce each behavioral finding with a failing test, apply the smallest fix, rerun the affected tests, then review the change again. A pass ends when it finds no new actionable defect. Record open limitations separately from passing results.
+
+After the final step, audit the whole diff, including pre-existing working changes, against Clean Architecture, the DDD model, all five SOLID principles and the contracts above. Compare each selected pattern with its actual implementation, alternatives, maintained library APIs and the failure modes it is meant to prevent. Cover data flow, identity, request sharing, stale data, state machines, mailbox ordering, cancellation, backpressure, rate and burst control, recovery, adaptive warming, diagnostics and generated tests. Check for duplicate ownership, unnecessary abstractions and remaining conceptual risks. Re-run the complete suite and verify the shipped artifact on the target device with both themes and cold and warm caches. Keep device settings and the user's data intact.

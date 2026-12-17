@@ -1,13 +1,14 @@
+import {engine} from '../../../infrastructure/system/query_engine';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTitleMemory, memoryCapacity } from '../../../../application/session/title_memory';
-import { RatedTitle } from '../../../../domain/entities/rated_title';
-import { key, titleId } from '../../../support/builders';
+import { createTitleMemory, memoryCapacity } from '../../../application/session/title_memory';
+import { RatedTitle } from '../../../domain/entities/rated_title';
+import { key, titleId } from '../../support/builders';
 
 const title = (id: string) => RatedTitle.unseen(key('movie', id));
 
 test('memory forgets the least recently stored title beyond its capacity', () => {
-  const memory = createTitleMemory(2);
+  const memory = createTitleMemory(engine.records(),2);
   memory.put(titleId('1'), title('1'));
   memory.put(titleId('2'), title('2'));
   memory.put(titleId('1'), title('1'));
@@ -16,7 +17,7 @@ test('memory forgets the least recently stored title beyond its capacity', () =>
 });
 
 test('a held title stays beyond the capacity until every hold is released', () => {
-  const memory = createTitleMemory(1);
+  const memory = createTitleMemory(engine.records(),1);
   memory.put(titleId('1'), title('1'));
   const first = memory.hold(titleId('1'));
   const second = memory.hold(titleId('1'));
@@ -31,7 +32,7 @@ test('a held title stays beyond the capacity until every hold is released', () =
 });
 
 test('a held title stays held across a cache reset', () => {
-  const memory = createTitleMemory(1);
+  const memory = createTitleMemory(engine.records(),1);
   memory.put(titleId('1'), RatedTitle.unseen(key('movie', '1')));
   memory.hold(titleId('1'));
   memory.clear();
@@ -41,7 +42,7 @@ test('a held title stays held across a cache reset', () => {
 });
 
 test('by default memory keeps a thousand titles and the next one evicts the oldest', () => {
-  const memory = createTitleMemory();
+  const memory = createTitleMemory(engine.records(),);
   for (let id = 1; id <= 1 + memoryCapacity; id++) memory.put(titleId(String(id)), title(String(id)));
   assert.deepEqual([memoryCapacity, memory.get(titleId('1')), memory.get(titleId('2')) !== undefined], [1000, undefined, true]);
 });

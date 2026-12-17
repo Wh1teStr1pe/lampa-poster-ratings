@@ -1,10 +1,11 @@
 # Lampa Poster Ratings architecture
 
-The plugin shows IMDb and Kinopoisk ratings on Lampa posters and detail pages. It follows Clean Architecture with tactical DDD: dependencies point inward, the domain models what the plugin knows about a title, and technologies sit behind application-owned ports. The distributed artifact is one browser script built from `src/bootstrap.ts`.
+The plugin shows IMDb, Kinopoisk and TMDB ratings on Lampa posters, feed entries and detail pages. The shared cache holds IMDb and Kinopoisk scores. The TMDB average comes from the current card. It follows Clean Architecture with tactical DDD: dependencies point inward, the domain models what the plugin knows about a title, and technologies sit behind application-owned ports. The distributed artifact is one browser script built from `src/bootstrap.ts`.
 
 | Question | Reference |
 |---|---|
 | Where does a new file, DTO, port or rule belong? | [Layers and placement](docs/architecture/guides/layers.md) |
+| Who owns the queue, subscriptions and traffic policy? | [Concurrency](docs/architecture/guides/threading.md), [ADR 0044](docs/adr/0044-browser-adapters.md) |
 | What is a rated title, and which rules does it enforce? | [Domain model](docs/architecture/guides/domain.md) |
 | Which imports are allowed? | [Executable rules](.dependency-cruiser.cjs) and [checks](docs/architecture/guides/checks.md) |
 | How does this map to the reference architecture? | [Canon map](docs/architecture/canon-map.md) |
@@ -17,7 +18,7 @@ The plugin shows IMDb and Kinopoisk ratings on Lampa posters and detail pages. I
 presentation   ─► application/contracts ◄─ application/facade ─► use_cases ─► session ─► ports ─► domain
 composition    ─► facade, use_cases, session, ports
 infrastructure ─► application/ports ─► domain
-domain:           entities ─► services ─► value_objects
+domain:           services ─► entities ─► value_objects
 bootstrap      ─► every production layer
 ```
 
@@ -33,15 +34,15 @@ src/
     facade/                               implements the contract on top of the use cases
     mappers/                              contract shapes to and from application models
     dto/                                  PosterQuery request and TitleRatings response models
-    use_cases/ratings/                    show, observe, refresh, clear and track
-    session/                              title memory, unreadable marks, write order, title store, refresh queue, epoch
+    use_cases/ratings/                    show, observe, refresh, clear, track and preload
+    session/                              title store, recovery, ordered writes, per-title mailboxes, admission, reset epoch, preload scopes
     ports/{external,repositories,system}/ RatingsSource, RatedTitleRepository, Clock, Scheduler, Diagnostics
     ports/errors/                         the shared base of typed port failures
     composition/                          builds the object graph from ports
   infrastructure/
     external/cub/                         CUB query shape, transport and payload decoding
     repositories/indexeddb/               connection, eviction and the versioned schema
-    system/                               clock, scheduler and diagnostics of the browser
+    system/                               browser clock, diagnostics, subscription channels, lifecycle, query and dispatch adapters
   presentation/lampa/
     sources/                              the one registry of displayed sources
     markup/                               Lampa markup shared by host and views
@@ -49,7 +50,7 @@ src/
     presenters/                           view models for posters and detail rows
     views/                                DOM drawing, styles and plugin markers
     settings/                             the plugin's settings screen
-    controllers/                          binds visible cards to the ratings service
+    controllers/                          binds catalog views and mounted feed entries to the ratings service
   tests/{unit,integration,support}/       executable specifications and shared fakes
 ```
 

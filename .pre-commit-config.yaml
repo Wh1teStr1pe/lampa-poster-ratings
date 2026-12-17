@@ -30,6 +30,24 @@ repos:
 
   - repo: local
     hooks:
+      - id: gitleaks
+        priority: 10
+        name: Scan staged changes for secrets
+        entry: gitleaks git --pre-commit --staged --redact=100 --verbose --no-banner
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
+      - id: gitleaks-history
+        priority: 10
+        name: Scan local commit history for secrets
+        entry: gitleaks git --redact=100 --verbose --no-banner --log-opts="--full-history --diff-merges=first-parent --branches --tags HEAD"
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
       - id: bun-version
         priority: 10
         name: Check that the running Bun is the pinned one

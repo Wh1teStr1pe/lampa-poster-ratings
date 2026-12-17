@@ -163,6 +163,7 @@ module.exports = {
     },
   ],
   options: {
+    enhancedResolveOptions: { exportsFields: ['exports'], conditionNames: ['import', 'browser', 'default'] },
     doNotFollow: { path: '(^|/)node_modules(/|$)' },
     tsPreCompilationDeps: true,
     ...(existsSync('tsconfig.json') && { tsConfig: { fileName: 'tsconfig.json' } }),

@@ -13,6 +13,13 @@ export function lampaCubConnection(host: CubSettingsHost) {
     domain: () => text(host.Manifest?.cub_domain),
     apiKey: () => text(host.TMDB?.key?.()),
     language: () => host.Storage.field('tmdb_lang'),
+    // The built-in automatic TMDB route can leave the custom endpoint blank.
+    useHost: () => {
+      const endpoint = host.Storage.field('tmdb_proxy_api');
+      if (endpoint != null && typeof endpoint !== 'string') return true;
+      const enabled = host.Storage.field('proxy_tmdb');
+      return !!endpoint?.trim() && enabled !== false && enabled !== 'false';
+    },
     createRequest: () => new host.Reguest(),
   };
 }

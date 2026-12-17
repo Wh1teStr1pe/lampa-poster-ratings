@@ -8,17 +8,26 @@
   "scripts": {
     "check:architecture": "depcruise --config .dependency-cruiser.cjs src scripts",
     "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.json && tsc -p tsconfig.tests.json && tsc -p tsconfig.scripts.json",
-    "test": "bun test --timeout 30000 src/tests",
-    "build": "bun build src/bootstrap.ts --target browser --format iife --outfile poster-ratings.js",
+    "test": "bun scripts/test.ts",
+    "build": "bun scripts/build.ts --outfile poster-ratings.js",
     "check:unused": "knip"
   },
   "devDependencies": {
     "@types/node": "24",
     "dependency-cruiser": "18.9.0",
     "fake-indexeddb": "6.2.8",
+    "fast-check": "5.0.0",
     "happy-dom": "21.0.4",
     "knip": "6.53.0",
     "playwright-core": "1.62.1",
     "typescript": "6"
+  },
+  "dependencies": {
+    "@preact/signals-core": "1.15.0",
+    "@tanstack/query-core": "5.108.7",
+    "abort-controller": "3.0.0",
+    "limiter": "4.1.0",
+    "p-queue": "10.0.0",
+    "robot3": "1.4.0"
   }
 }

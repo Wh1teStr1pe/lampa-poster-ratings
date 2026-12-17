@@ -4,11 +4,26 @@ Why: ADRs [0006](../../adr/0006-lampa-and-bootstrap.md), [0008](../../adr/0008-h
 
 The presenter observes existing and newly inserted poster cards across catalog rows via DOM selectors. Collections are excluded. Detail pages arrive via Lampa's `full` event with type `complite` (host spelling). Presentation maps the host input once per preparation and calls the [public contract](../../../src/application/contracts/poster_ratings.ts).
 
-| Surface | When an enabled score exists | When both are missing |
+The controller wires host events and settings. A rating target pairs the current input and element with a renderer for its layout. The binding tracks the element and query signature, replaces stale subscriptions and delivers updates to the latest target. Changing feed metadata alone can refresh the text without restarting a pending lookup. Feed entries and detail pages share the score presenter and score blocks. The poster view owns its combined label, native vote visibility and compact spacing.
+
+| Surface | When a score is available for display | When no score is displayed |
 |---|---|---|
-| Poster | Reuse one badge on the card view, label each available source and hide the direct native vote. | Remove the plugin badge and restore the native vote. |
-| Default details | Render scores before certification or status and hide the row's native rating fields. | Remove the hiding class; Lampa controls which native fields are visible. |
-| Cardify details | Render in the rating row beside certification or status in the right panel. | Remove plugin scores and leave the host row visible. |
+| Poster | Show enabled IMDb and Kinopoisk scores followed by the card's TMDB average. Hide the duplicate native vote and keep reaction counts. | Remove the plugin badge and restore the native vote. |
+| Feed | Place scores between the timeline icon and the original category label. Remove duplicate scores from the visible metadata. | Leave the native metadata visible. |
+| Default details | Render separate scores using Lampa's native markup before certification or status. Hide the original fields while replacements are visible. | Remove the hiding class; Lampa controls which native fields are visible. |
+| Cardify details | Place the same separate scores after the fire reaction and before certification or status in the right panel. | Remove plugin scores and leave the host row visible. |
+
+Detail scores use the host's `full-start__rate` class. Each value precedes its source name in TMDB, IMDB and KP order. The plugin reuses its own nodes by source, including when a score arrives late. Posters keep the combined badge.
+
+Both detail themes space adjacent scores by 0.45em of the score font. The gap before the age label matches the native gap after it. In Cardify the collapsed reaction count takes up its actual width, with the same gap before the first score. The right panel moves below the actions when the two cannot fit side by side. Expanded reactions can wrap separately on narrower screens. These Cardify rules use CSS `:has()` to apply only while the plugin displays scores.
+
+When Lampa removes the reaction group and button, the scores stay visible. A flex gap separates the reaction group from the scores only when both share a line. No width is reserved for a missing group. The panel keeps the native 3.6em minimum height so the scores stay centered beside the buttons.
+
+For CUB, TMDB and unlabelled cards, the facade normalizes `vote_average` and includes it in the plan signature. This value belongs to the current view only. It never enters the shared cache or changes which ratings the plugin requests.
+
+The rounded, translucent badge stays centered at the top and wraps between scores on narrow posters. A container query reserves space for one, two or three lines according to poster width. TV labels keep the same offset on equally wide posters even when a score is missing or still loading. Lampa's icon row moves below the ratings while the badge is present. Older WebViews reserve space for three lines. Lampa alone decides which icons and viewing statuses to show.
+
+Quality and episode marks are independent host preferences. On focused wide cards with ratings, the episode or watch progress panel starts at the same height as the icon row. Without scores, Lampa positions the panel. Standard posters retain the native bottom position for progress. The plugin leaves quality labels untouched.
 
 DOM ownership is limited to plugin badges, marker classes and the injected stylesheet. Keep reactions, status, certification and unrelated metadata intact. Existing text is updated only when a value changes. A binding tracks both its view element and its display signature because Lampa can reuse a card for a different film. Presenters turn displayed ratings into view models and views draw them: see the [controller](../../../src/presentation/lampa/controllers/poster_controller.ts), [poster badge](../../../src/presentation/lampa/views/badge_view.ts) and [detail row](../../../src/presentation/lampa/views/detail_ratings_view.ts).
 
@@ -16,4 +31,20 @@ When adapting to a new theme, capture its relevant structure, exercise both sing
 
 Validate host event payloads before reading them. Lampa may rebuild the children of a view while retaining its identity. Reapply the last displayed scores on an update or removal of a plugin badge from a visible view, keeping its existing subscription and refresh timer. On reinsertion of a known detail header, resume observation and apply current preferences even when the host sends no new full event.
 
-A bound view retains its last displayed scores when memory evicts its title. A new binding starts with its own input. A title in memory takes precedence over the retained scores.
+Each bound view holds its title in memory and receives updates for the same media key, including updates from other rows or feed preload. A redraw uses the latest shared scores filtered by the view’s selection. A new binding starts with its own input. Disposing a binding releases its subscription and memory hold.
+
+## Feed
+
+Lampa 3.5.3 renders feed entries without `card_data`. The host listens for the `request_secuses` event from `/api/feed/all`. Lampa updates that list with TMDB details before inserting the entries. Index it on first use and keep it only for the lifetime of the screen. Match artwork only when it identifies a single media type and title ID. If the response is missing or ambiguous, use the inline IMDb and Kinopoisk scores without guessing an ID. Keep the response awaiting enrichment separate from the active snapshots. Promote it on replacement, changed content or an explicit update. Removing an old image or substituting a broken-image placeholder does not establish a new identity. A new item without artwork still participates in preload. Artwork ambiguity affects visual matching only. Inline scores belong to a single view and only fill gaps in the displayed scores. They cannot update the shared cache because poster and text nodes can be recycled in different orders.
+
+The plugin never requests another copy of the feed. A mounted feed entry draws immediately even if it is below the viewport. Catalog rows and grids draw synchronous previews on insertion. Nearby cards subscribe before entering the viewport. The focused row supplies the remaining titles up to More. See [catalog preloading](threading.md#catalog-preloading).
+
+Every entry uses the same header slot, including trailers and episodes. The plugin inserts its group immediately before the category label and leaves the original label and its styles untouched. Both the score and its source use the label's 1.1em font size. The blocks match its 0.3em vertical padding. The gap between scores and the gap to the category both use 0.65em of the header font. A narrow header reduces horizontal padding inside the scores to leave the artwork clear.
+
+The feed keeps its original metadata node. When that node contains inline scores, a sibling displays just the remaining year and countries while the header shows ratings. Other metadata stays in place. If there are no scores, no group or extra gap remains.
+
+## Settings language
+
+The settings screen reads Lampa's interface language (`language`) when Lampa builds the menu and when a cache reset fails. Translation keys are the English labels. The translation table covers all 14 interface languages available in Lampa 3.5.3, including English. Region variants use their base language and unknown languages use English. The CUB query keeps using `tmdb_lang`. The plugin stores preferences under the same keys in every language.
+
+Plugin setting names balance wrapped lines at the same 1.4 line height as native multiline text. The margins compensate for the extra leading so single-line names keep the native row height and gap to the value. The rules target only the plugin's setting keys.
