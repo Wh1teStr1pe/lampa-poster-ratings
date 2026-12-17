@@ -19,3 +19,14 @@ test('one direct Playwright dependency owns Chromium for every current-browser j
     }
   }
 });
+
+test('only compiler and Node type major updates need a planned Bun toolchain migration', () => {
+  type Rule = { 'dependency-name': string; 'update-types': string[] };
+  type Update = { 'package-ecosystem': string; directory: string; ignore?: Rule[] };
+  const config = yaml.parse(readFileSync('.github/dependabot.yml', 'utf8')) as { updates: Update[] };
+  const root = config.updates.find(update => update['package-ecosystem'] === 'bun' && update.directory === '/');
+  assert.ok(root);
+  assert.deepEqual(root.ignore?.slice().sort((a, b) => a['dependency-name'].localeCompare(b['dependency-name'])), ['@types/node', 'typescript'].map(name => ({
+    'dependency-name': name, 'update-types': ['version-update:semver-major'],
+  })));
+});

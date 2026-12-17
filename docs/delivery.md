@@ -63,6 +63,8 @@ The root project uses one direct browser dependency, `@playwright/test`. Run its
 
 Use the printed `RATINGS_SEED` with `RATINGS_EXTENDED=1` to reproduce model failures. The weekly jobs run the same tests against separate sets of files for the domain, two parts of the session layer, use cases and CUB. Each has its own incremental cache and report. The workflow tests verify that every weekly target belongs to exactly one job. Mutation runs have a 30-minute cap per job. A timeout is an incomplete run. Inspect survivors for observable behavior and add regression tests or document equivalence. The command runner uses targeted suites per layer. Its scores depend on those suites. The endurance run uses fake network and storage and samples retained resources every 500 rows. It never contacts CUB.
 
+Schedule TypeScript and Node type major upgrades as dedicated migrations. Dependabot still proposes their minor and patch versions. Before moving compiler lines, verify the compiler API used by repository checks, the type-aware linter and strict type checking. Align Node declarations with the runtime in mise.toml. Other major updates stay visible for manual review. The development patch policy does not merge any major or minor upgrade.
+
 Enable Dependabot alerts and security updates separately from its weekly version checks. Review the [GitHub schedule limits](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) if a schedule stops.
 
 ## Security boundaries

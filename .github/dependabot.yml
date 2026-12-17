@@ -20,3 +20,6 @@ updates:
       # Align Node types with the active runtime until a deliberate toolchain upgrade.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # Compiler API consumers must migrate before the next major version.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
