@@ -14,9 +14,10 @@ export function layersFromRules(rules: readonly BoundaryRule[]): string[] {
 // Paths the guide names in code spans, with brace lists expanded and placeholders dropped.
 export function documentedPaths(guide: string): Set<string> {
   const paths = new Set<string>();
-  for (const [, span = ''] of guide.matchAll(/`([^`\s]+)`/g)) {
+  for (const match of guide.matchAll(/`([^`\s]+)`/g)) {
+    const span = match[1]!;
     const braces = /\{([^}]+)\}/.exec(span);
-    const variants = braces ? (braces[1] ?? '').split(',').map(part => span.replace(braces[0], part)) : [span];
+    const variants = braces ? (braces[1]!).split(',').map(part => span.replace(braces[0], part)) : [span];
     for (const variant of variants) paths.add(variant.replace(/\/?<[^>]+>/g, '').replace(/\/$/, ''));
   }
   return paths;

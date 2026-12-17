@@ -38,7 +38,7 @@ export function createTitleMemory(records: Records<MediaKeyId, RatedTitle>, capa
       return () => {
         if (!open) return;
         open = false;
-        const n = (holds.get(id) ?? 1) - 1;
+        const n = holds.get(id)! - 1;
         if (n) holds.set(id, n);
         else holds.delete(id);
         trim();

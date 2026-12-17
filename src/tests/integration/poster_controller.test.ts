@@ -149,3 +149,22 @@ test('a detail page that is not on screen yet is not tracked until it becomes vi
     assert.deepEqual(started.map(({ signature }) => signature), ['9+imdb']);
   });
 });
+
+test('a full event without a rating header cannot bind a detached view', async () => {
+  await withPoster({ keeps: true }, async ({ emit, card, started }) => {
+    emit('full', { type: 'complite', data: { movie: { id: 1 } }, body: card });
+    assert.equal(started.length, 0);
+  });
+});
+
+import { createRatingBindings } from '../../presentation/lampa/controllers/rating_bindings';
+
+test('a mounted target without a custom priority is visible by default', () => {
+  const { service, started } = fakeService({ keeps: false });
+  const element = {} as HTMLElement;
+  const bindings = createRatingBindings(() => ({ element, input: null, show() {} }),
+    input => service.prepare(input, { imdb: true, kp: true, enrich: true }));
+  bindings.update(element);
+  assert.equal(started[0]!.output.priority?.(), 'visible');
+  bindings.detach(element);
+});

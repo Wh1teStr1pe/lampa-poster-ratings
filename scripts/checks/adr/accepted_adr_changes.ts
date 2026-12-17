@@ -11,7 +11,7 @@ const decisionRecord = /^\d{4}-.+[.]md$/;
 const supersededBy = /^Status: Superseded by \[(\d{4})\]\(\1-[a-z0-9-]+[.]md\)$/;
 // What a status may gain: links to ADRs joined by the words the index uses, and nothing else.
 const amendments = /^(?:(?:, amended by |, then by |, | and )\[(\d{4})\]\(\1-[a-z0-9-]+[.]md\))+$/;
-const adrLinks = (line: string) => [...line.matchAll(/\]\((\d{4}-[^)]+[.]md)\)/g)].map(match => match[1] ?? '');
+const adrLinks = (line: string) => [...line.matchAll(/\]\((\d{4}-[^)]+[.]md)\)/g)].map(match => match[1]!);
 
 // What a change says about the ADRs a status may link.
 export interface AmendmentRecords {
@@ -64,7 +64,7 @@ export function forbiddenAdrChange(before: string | null, after: string | null, 
 export function adrStatusProblem(text: string): string | null {
   const lines = text.split('\n').filter(line => anyStatus.test(line));
   if (lines.length !== 1) return 'an ADR has exactly one status line; found ' + lines.length;
-  return validStatus.test(lines[0] ?? '') ? null
+  return validStatus.test(lines[0]!) ? null
     : 'the status reads "Status: Proposed", "Status: Accepted" or "Status: Superseded by [NNNN](NNNN-name.md)", optionally followed by ", <note>"';
 }
 

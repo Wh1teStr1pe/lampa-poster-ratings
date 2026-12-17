@@ -76,3 +76,8 @@ test('shared domain values cannot be changed, so no caller can alter them for an
   })) assert.ok(Object.isFrozen(value), name);
   assert.throws(() => { (noRatings as { imdb: unknown }).imdb = '9.9'; }, TypeError);
 });
+
+test('a numeric-looking container is rejected before any external coercion', () => {
+  assert.equal(parseScore([8]), null);
+  assert.equal(parseScore({ toString() { throw Error('host code must never run'); } }), null);
+});

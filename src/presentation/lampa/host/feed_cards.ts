@@ -20,8 +20,8 @@ function feedMetadata(info: HTMLElement | null) {
   for (const part of parts) {
     const score = /^(IMDB|KP) (\d+(?:[.,]\d+)?)$/i.exec(part);
     if (!score) metadata.push(part);
-    else if (score[1]?.toUpperCase() === 'IMDB') imdb = score[2] ?? null;
-    else kp = score[2] ?? null;
+    else if (score[1]?.toUpperCase() === 'IMDB') imdb = score[2]!;
+    else kp = score[2]!;
   }
   return { text: metadata.join(' / '), imdb, kp };
 }

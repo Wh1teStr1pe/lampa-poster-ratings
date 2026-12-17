@@ -71,10 +71,9 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
           if (!latest || !shown || !sameRatings(value, shown)) return draw(value);
         }
         let observed: Promise<TitleRatings> | undefined;
-        function observeCurrent(retry = false) {
-          if (!active) return;
-          observed = deps.observe(active.media, retry ? noRatings : active.card);
-          void observed.then(ratings => (ticket.valid() ? report(drawIfCurrent, selectSources(ratings, active.selection)) : undefined));
+        function observeCurrent(target: NonNullable<typeof active>, retry = false) {
+          observed = deps.observe(target.media, retry ? noRatings : target.card);
+          void observed.then(ratings => (ticket.valid() ? report(drawIfCurrent, selectSources(ratings, target.selection)) : undefined));
         }
         const tracking: Tracking = {
           get pending() {
@@ -82,7 +81,7 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
           },
           redraw() {
             if (!ticket.valid() || !interest.active) return;
-            if (observed && active && titles.needsRecovery(active.media)) observeCurrent(true);
+            if (observed && active && titles.needsRecovery(active.media)) observeCurrent(active, true);
             void report(draw, latest ?? deps.show(query));
           },
           dispose() {
@@ -102,7 +101,7 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
         if (!active || !ticket.valid()) return tracking;
 
         const { media, selection } = active;
-        observeCurrent();
+        observeCurrent(active);
         if (!refreshes) return tracking;
 
         const refreshed = (ratings: TitleRatings) => {

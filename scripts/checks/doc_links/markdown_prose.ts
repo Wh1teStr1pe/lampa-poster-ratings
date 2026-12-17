@@ -31,7 +31,10 @@ const entities: Readonly<Record<string, string>> = Object.freeze({ amp: '&', lt:
 
 // The text an HTML entity stands for; an unknown entity stays as written.
 const withoutEntities = (text: string) => text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
-  if (name.startsWith('#')) return String.fromCodePoint(Number(name[1]?.toLowerCase() === 'x' ? '0' + name.slice(1) : name.slice(1)));
+  if (name.startsWith('#')) {
+    const value = Number(name[1]?.toLowerCase() === 'x' ? '0' + name.slice(1) : name.slice(1));
+    return value <= 0x10ffff ? String.fromCodePoint(value) : entity;
+  }
   return entities[name.toLowerCase()] ?? entity;
 });
 
@@ -100,5 +103,5 @@ export function headingAnchors(text: string): Set<string> {
 export function htmlAnchors(text: string): Set<string> {
   const body = prose(text).map(withoutCodeSpans).join('\n').replace(/<!--[\s\S]*?-->/g, '');
   return new Set([...body.matchAll(/<[a-z][a-z0-9]*\s[^>]*>/gi)].flatMap(tag =>
-    [...tag[0].matchAll(/\s(?:id|name)=(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)].map(match => match[1] ?? match[2] ?? match[3] ?? '')));
+    [...tag[0].matchAll(/\s(?:id|name)=(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)].map(match => match[1] ?? match[2] ?? match[3]!)));
 }

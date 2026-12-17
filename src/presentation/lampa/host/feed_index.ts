@@ -65,7 +65,7 @@ export function readFeedResponse(event: unknown): FeedLookup | null {
   let index: ReturnType<typeof indexFeed> | undefined;
   function getIndex() {
     if (!index) {
-      index = indexFeed(entries ?? []);
+      index = indexFeed(entries!);
       entries = undefined;
     }
     return index;

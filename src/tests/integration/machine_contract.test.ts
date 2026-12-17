@@ -38,3 +38,11 @@ test('a shared job may rejoin while draining and survives an invalid abort', () 
   assert.equal(job.state(), 'done');
   job.stop();
 });
+
+test('stopping a machine freezes its state against later host events', () => {
+  const view = flows(engine).createView();
+  view.send('DELAY');
+  view.stop();
+  view.send('TIMER');
+  assert.equal(view.state(), 'delay');
+});
