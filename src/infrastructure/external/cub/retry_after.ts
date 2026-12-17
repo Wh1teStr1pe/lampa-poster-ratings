@@ -13,12 +13,28 @@ export function retryAfter(value: unknown, now: number): number | undefined {
     const ms = Number(text) * 1000;
     return Number.isSafeInteger(ms + now) ? ms : undefined;
   }
-  const standard = /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
-  const legacy = /^[A-Z][a-z]+, \d{2}-[A-Z][a-z]{2}-\d{2} \d{2}:\d{2}:\d{2} GMT$/;
-  const asctime = /^[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d{2}:\d{2}:\d{2} \d{4}$/;
-  if (!standard.test(text) && !legacy.test(text) && !asctime.test(text)) return;
-  const time = Date.parse(asctime.test(text) ? text + ' GMT' : text);
-  return Number.isFinite(time) ? Math.max(0, time - now) : undefined;
+  const canonical = httpDate(text, now);
+  const time = Date.parse(canonical);
+  // Date.parse alone accepts unknown weekdays and silently carries February 31 into March.
+  if (!Number.isFinite(time) || new Date(time).toUTCString() !== canonical) return;
+  return Math.max(0, time - now);
+}
+
+// Normalize the two obsolete HTTP formats to IMF-fixdate before the round-trip check.
+function httpDate(text: string, now: number): string {
+  const legacy = /^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), (..)-(...)-(\d{2}) (.{8}) GMT$/.exec(text);
+  if (legacy) {
+    const [, day, month, shortYear, clock] = legacy;
+    const limit = new Date(now);
+    const cutoff = limit.setUTCFullYear(limit.getUTCFullYear() + 50);
+    const year = Math.floor(limit.getUTCFullYear() / 100) * 100 + Number(shortYear);
+    const date = (fullYear: number) => text.slice(0, 3) + ', ' + day + ' ' + month + ' ' + fullYear + ' ' + clock + ' GMT';
+    return Date.parse(date(year)) > cutoff ? date(year - 100) : date(year);
+  }
+  // asctime pads a single-digit day with a space.
+  return text.replace(/^(...) (...) ( [1-9]|[1-3]\d) (.{8}) (.{4})$/,
+    (_match, weekday: string, month: string, day: string, clock: string, year: string) =>
+      weekday + ', ' + day.replace(' ', '0') + ' ' + month + ' ' + year + ' ' + clock + ' GMT');
 }
 
 export function httpFailure(status: number, header: () => unknown) {
