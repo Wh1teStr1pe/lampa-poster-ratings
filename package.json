@@ -28,7 +28,7 @@
     "@types/istanbul-reports": "3.0.4",
     "@types/node": "24",
     "dependency-cruiser": "18.9.1",
-    "fake-indexeddb": "6.2.8",
+    "fake-indexeddb": "6.2.9",
     "fast-check": "5.0.0",
     "happy-dom": "21.0.4",
     "istanbul-lib-coverage": "3.2.2",
