@@ -41,3 +41,18 @@ test('debug snapshots count physical work and hits without URLs, titles, payload
     assert.equal(second?.fallbacks, 1);
   } finally { await closeBrowser(browser); }
 });
+
+test('the browser harness forwards an active mutation before the plugin starts', async () => {
+  const prior = process.env.__STRYKER_ACTIVE_MUTANT__;
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    process.env.__STRYKER_ACTIVE_MUTANT__ = prior ?? '42';
+    await setup(page, 'normal');
+    assert.equal(await page.evaluate(() => (window as Window & { __stryker__?: { activeMutant?: string } }).__stryker__?.activeMutant), prior ?? '42');
+  } finally {
+    if (prior === undefined) delete process.env.__STRYKER_ACTIVE_MUTANT__;
+    else process.env.__STRYKER_ACTIVE_MUTANT__ = prior;
+    await closeBrowser(browser);
+  }
+});

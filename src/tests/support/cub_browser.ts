@@ -58,6 +58,11 @@ export async function setup(page: Page, mode: Mode) {
     };
     return calls;
   }, mode);
+  // The command runner provides the mutant ID to Bun, not the isolated page.
+  const activeMutant = process.env.__STRYKER_ACTIVE_MUTANT__;
+  if (activeMutant !== undefined) {
+    await page.evaluate(id => { Object.assign(window, { __stryker__: { activeMutant: id } }); }, activeMutant);
+  }
   await page.addScriptTag({ path: bundle });
   return () => log.evaluate(list => list.slice());
 }

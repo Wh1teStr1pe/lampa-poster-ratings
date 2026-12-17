@@ -12,15 +12,17 @@ const fixture = readFileSync('src/tests/integration/fixtures/detail_page.html', 
 const browser = await launchBrowser();
 try {
   const page = await browser.newPage();
-  const home = await page.request.get(site);
-  assert.ok(home.ok());
+  const home = await page.goto(site, { timeout: 20000 });
+  assert.ok(home && home.ok());
   assert.ok((await home.text()).includes(tag));
   for (const [url, expected] of [
     [site + 'poster-ratings.js', stable],
     [site + 'preview/poster-ratings.js', preview],
     ['https://cdn.jsdelivr.net/gh/Wh1teStr1pe/lampa-poster-ratings@' + tag + '/poster-ratings.js', stable],
   ] as const) {
-    const response = await page.request.get(url, { timeout: 20000 });
+    // Use Chromium's HTTPS stack so DNS resolution retains the TLS server name.
+    const response = await page.goto(url, { timeout: 20000 });
+    assert.ok(response, url);
     assert.equal(response.status(), 200, url);
     const bytes = await response.body();
     assert.ok(bytes.equals(expected), 'Unexpected bytes from ' + url);
