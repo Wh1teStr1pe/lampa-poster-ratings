@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 
 const root = 'src/infrastructure/external/cub/';
 const admission = '  if (!register) return;';
@@ -17,7 +17,7 @@ function guard(source: string, expression: string) {
 }
 
 function review(files: object) {
-  const run = spawnSync('jq', ['-e', '-f', '.github/ci/cub-mutations.jq'], {
+  const run = spawnSync('jq', ['-e', '--slurpfile', 'rules', '.github/ci/reviewed-mutants.json', '-f', '.github/ci/mutation-review.jq'], {
     input: JSON.stringify({ files }), encoding: 'utf8',
   });
   assert.equal(run.status, 0, run.stderr);
@@ -51,6 +51,42 @@ test('weekly and monthly jobs publish a separate review alongside raw Stryker ou
   const workflow = readFileSync('.github/workflows/maintenance.yml', 'utf8');
   for (const job of ['mutation', 'full']) {
     const body = workflow.split('  ' + job + ':\n')[1]!.split(/\n  \w+:/)[0]!;
-    assert.match(body, /jq -e -f \.github\/ci\/cub-mutations.jq reports\/mutation\/mutation.json > reports\/mutation\/review.json/);
+    assert.match(body, /jq -e --slurpfile rules \.github\/ci\/reviewed-mutants.json -f \.github\/ci\/mutation-review.jq reports\/mutation\/mutation.json > reports\/mutation\/review.json/);
   }
+});
+
+test('reviewing a source guard never exempts the opposite decision or a changed context', () => {
+  const file = 'src/application/use_cases/ratings/prefetch_window.ts';
+  const line = '          if (productive && workers < width && active()) {';
+  const subject = guard(line, 'workers < width');
+  const classified = review({ [file]: subject });
+  assert.deepEqual(classified.equivalent.map(item => item.replacement), ['true']);
+  assert.equal(classified.pending.length, 1);
+  assert.equal(review({ [file]: { ...subject, source: line + ' // changed' } }).pending.length, 2);
+});
+
+test('both schedules review every shard and the monthly matrix partitions all runtime files once', () => {
+  const workflow = readFileSync('.github/workflows/maintenance.yml', 'utf8');
+  assert.doesNotMatch(workflow, /if: matrix\.(?:shard|layer) == '(?:cub|infrastructure)'/);
+  const yaml = (globalThis as unknown as { Bun: { YAML: { parse(text: string): unknown } } }).Bun.YAML;
+  type Part = { layer: string; sources: string };
+  const config = yaml.parse(workflow) as { jobs: { full: { strategy: { matrix: { include: Part[] } } } } };
+  const parts = config.jobs.full.strategy.matrix.include;
+  assert.equal(new Set(parts.map(part => part.layer)).size, parts.length);
+  const expected = globSync('src/**/*.ts').filter(path => !path.startsWith('src/tests/'));
+  const files = parts.flatMap(part => part.sources.split(',').flatMap(pattern => globSync(pattern)));
+  assert.deepEqual(files.sort(), expected.sort());
+  for (const layer of ['application', 'presentation', 'infrastructure']) {
+    assert.ok(parts.filter(part => part.sources.startsWith('src/' + layer + '/')).length > 1, layer);
+  }
+});
+
+test('the revised-card equivalence applies only to the guarded live transition', () => {
+  const name = 'src/domain/value_objects/rating_changes.ts';
+  const line = '    return (live[source]?.revised ? card?.[source] : null) ?? merged[source];';
+  const sample = guard(line, 'card?.[source]');
+  sample.mutants[0]!.mutatorName = 'OptionalChaining';
+  sample.mutants[0]!.replacement = 'card[source]';
+  assert.equal(review({ [name]: sample }).equivalent.length, 1);
+  assert.equal(review({ [name]: { ...sample, source: line.replace('revised', 'unknown') } }).equivalent.length, 0);
 });

@@ -32,7 +32,7 @@ In the feed, check all seven category labels at all three interface scales. Comp
 
 ## Surviving mutants
 
-A mutation run changes one rule at a time and runs the whole suite. A mutant that survives is either a gap, which gets a test, or equivalent: no caller can tell it from the original. These survivors are equivalent or not observable, and stay without a test. Rewrites that change only syntax are left out: an added `void 0`, a type assertion, a temporary variable, or `continue` for a `break` whose loop ends on the next pass anyway.
+A mutation run changes one rule at a time and runs the selected suites. A survivor needs a behavioral test or an explanation of equivalence under the relevant contract. The following historical examples are context for review. Only the exact entries in the [review policy](../../delivery.md#reviewing-mutations) are classified automatically. Rewrites that change only syntax are left out: an added `void 0`, a type assertion, a temporary variable, or `continue` for a `break` whose loop ends on the next pass anyway.
 
 | Mutant | Why no test tells it apart |
 |---|---|
@@ -40,7 +40,6 @@ A mutation run changes one rule at a time and runs the whole suite. A mutant tha
 | IndexedDB runs every upgrade step instead of those after the old version | There is one step, and it runs only from version 0 |
 | The v1 decoder drops its type check of `retryAfter` | `retryNotBefore` rejects anything that is not a finite number |
 | A settled title is shown with the card's scores instead of none | Observing the card has already put its scores into the title |
-| The persistence order never forgets a finished write | Only memory grows; the order of writes stays the same |
 | The contract lists IMDb after Kinopoisk | Key order is not part of the contract; presentation has its own display order |
 | The facade passes `keeps` a copy of the tracking that holds only `pending` | `keeps` takes a `PendingTracking`, which has nothing else |
 | The facade passes the use case's ratings without mapping them | The domain and the contract name the same sources; a new domain source fails to compile until the mapper describes it |

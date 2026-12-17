@@ -166,7 +166,7 @@ test('a rejected cancellation registration cannot keep the request slot occupied
 
 test('a refused visibility timer still returns a disposable local view that can be rebound', async () => {
   const app = scenario(0);
-  const schedule = app.timers.scheduler.after;
+  const schedule = app.timers.scheduler.after.bind(app.timers.scheduler);
   app.timers.scheduler.after = () => { throw new RequestError('failed'); };
   const plan = app.service.prepare(card(31), flags);
   const view = { show() {}, isCurrent: () => true };

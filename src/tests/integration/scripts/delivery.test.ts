@@ -19,7 +19,7 @@ test('untrusted changes cannot publish releases, attestations or Pages', () => {
   const { jobs, permissions, on } = workflow();
   assert.deepEqual(Object.keys(on).sort(), ['pull_request', 'push', 'workflow_dispatch']);
   assert.deepEqual(permissions, { contents: 'read' });
-  assert.deepEqual(Object.keys(jobs).filter(name => Object.values(jobs[name]!.permissions ?? {}).includes('write')).sort(), ['codeql', 'deploy', 'patch', 'preview', 'release']);
+  assert.deepEqual(Object.keys(jobs).filter(name => Object.values(jobs[name]!.permissions ?? {}).includes('write')).sort(), ['codeql', 'dependency-update', 'deploy', 'preview', 'release']);
   assert.deepEqual(jobs.deploy!.permissions, { pages: 'write', 'id-token': 'write' });
   assert.deepEqual(jobs.release!.permissions, { contents: 'write', attestations: 'write', 'id-token': 'write' });
   for (const job of [jobs.release!, jobs.site!]) {

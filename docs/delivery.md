@@ -35,7 +35,7 @@ The [CI/CD workflow](../.github/workflows/delivery.yml) uses separate GitHub job
 
 | Group | Jobs and behavior |
 | --- | --- |
-| Quality | `lint` runs typed Oxlint. `typecheck` checks all TypeScript projects. `repository` runs prek, architecture and commit checks. `workflows` checks Actions, shell steps and permissions. `pull-request` verifies the title, TDD evidence, branch identity, issue and version impact. |
+| Quality | `lint` runs typed Oxlint and rejects warnings. `typecheck` checks all TypeScript projects. `repository` runs prek, architecture and commit checks. `workflows` checks Actions, shell steps and permissions. `pull-request` verifies the title, TDD evidence, branch identity, issue and version impact. |
 | Security | `secrets` runs Gitleaks. `dependencies` runs Bun Audit and OSV-Scanner. `codeql` scans JavaScript and TypeScript. High and critical findings and failed scanners block delivery. |
 | Build | `plugin` reproduces the checked-in browser bundle and uploads its bytes and digest. |
 | Test | `unit`, `integration`, `e2e` and `visual` produce JUnit reports. Browser jobs compare the build artifact to the checkout. Playwright Test records expected, actual and diff images and retains a trace on failure. |
@@ -43,11 +43,13 @@ The [CI/CD workflow](../.github/workflows/delivery.yml) uses separate GitHub job
 | CI | `required` evaluates all 15 direct checks even if a dependency fails or is skipped. A failed gate prevents release, deployment and bot merges. |
 | Release | `package` produces the candidate, changelog, version and CycloneDX SBOM. `stable` runs only for a manual release with a new version. |
 | Publish | `pages-build` preserves Stable from the immutable release and assembles Preview from the checked candidate. `pages-deploy` deploys the site. `smoke` validates the public HTTPS response bytes. |
-| Dependencies | `merge-patch` verifies the exact signed bot commit and a single direct development patch. `refresh-preview` dispatches a main check without a release after the bot merge. No PR code runs in either job. |
+| Dependencies | `merge-eligible` verifies the exact signed bot commit and a single eligible development update. `refresh-preview` dispatches a main check without a release after the bot merge. No PR code runs in either job. |
 
 Protect main with a ruleset. Require an up-to-date branch, squash PR, resolved conversations, the GitHub Actions status `ci / required` and CodeQL merge protection for high or critical alerts. Block deletion and force pushes. No second human approval is required for a solo maintainer. The maintainer reviews ordinary merges manually. GitHub removes the source branch after a merge. The owner exception only covers the optional issue number. See the [contribution rules](../AGENTS.md#pull-requests-and-local-review).
 
-The comparison of the PR manifest to the base manifest requires the same dependency keys, exactly one increasing patch within the same major and minor, no changes to any other manifest field and only package.json and bun.lock in the diff. Mixed upgrades, ranges, runtime updates, major or minor changes and Actions updates require manual review.
+The comparison of the PR manifest to the base manifest requires the same dependency keys, exactly one increasing stable version within the same nonzero major, no changes to any other manifest field and only package.json and bun.lock in the diff. A patch to one direct devDependency is eligible except for TypeScript and @types/node. Only knip, oxlint, fake-indexeddb, fast-check and happy-dom also qualify for minor updates. Mixed upgrades, version ranges, 0.x packages, runtime dependencies, Actions, other minor updates and all major changes require manual review.
+
+Dependabot waits three days for routine Bun patches and seven for minor versions before proposing updates. Its cooldown does not delay security updates. The merge job verifies both revisions against the checked event and defers outdated branches to a fresh CI run. The protected branch still enforces the final up-to-date check.
 
 ## Maintenance
 
@@ -61,9 +63,9 @@ The [maintenance workflow](../.github/workflows/maintenance.yml) runs only on ma
 
 The root project uses one direct browser dependency, `@playwright/test`. Run its local CLI with `bun run playwright install chromium`. The weekly compatibility job installs a separate browser from the lockfile in `.github/ci/compat` in a temporary directory. When upgrading the main browser, refresh this pin to the previous Playwright minor line and test both engines against the current runner.
 
-Use the printed `RATINGS_SEED` with `RATINGS_EXTENDED=1` to reproduce model failures. The weekly jobs split the domain, session layer (two parts), use cases and CUB into five sets. The CUB job runs `bun run test:cub` against the adapters. The other four jobs keep the domain, application and transport contract checks. A detected mutation stops its own test process at the first failure. The regular CI test jobs still run all tests. Each has its own incremental cache and report. The workflow tests verify that every weekly target belongs to exactly one job. Mutation runs have a 30-minute cap per job. A timeout is an incomplete run. Inspect survivors for observable behavior and add regression tests or document equivalence. The command runner uses targeted suites per layer. Its scores depend on those suites. The endurance run uses fake network and storage and samples retained resources every 500 rows. It never contacts CUB.
+Use the printed `RATINGS_SEED` with `RATINGS_EXTENDED=1` to reproduce model failures. The weekly jobs split the domain, session layer (two parts), use cases and CUB into five sets. The CUB job runs `bun run test:cub` against the adapters. The other four jobs keep the domain, application and transport contract checks. A detected mutation stops its own test process at the first failure. The regular CI test jobs still run all tests. Each has its own incremental cache and report. The workflow tests verify that every weekly target belongs to exactly one job. Mutation runs have a 30-minute cap per job. A timeout is an incomplete run. Inspect survivors for observable behavior and add regression tests or document equivalence. The command runner uses targeted suites per layer. Its scores depend on those suites. The monthly run distributes all production TypeScript files across nine fresh jobs. A workflow test checks that each file belongs to exactly one job. The endurance run uses fake network and storage and samples retained resources every 500 rows. It never contacts CUB.
 
-Schedule TypeScript and Node type major upgrades as dedicated migrations. Dependabot still proposes their minor and patch versions. Before moving compiler lines, verify the compiler API used by repository checks, the type-aware linter and strict type checking. Align Node declarations with the runtime in mise.toml. Other major updates stay visible for manual review. The development patch policy does not merge any major or minor upgrade.
+Schedule TypeScript and Node type major upgrades as dedicated migrations. Dependabot still proposes their minor and patch versions. Before moving compiler lines, verify the compiler API used by repository checks, the type-aware linter and strict type checking. Align Node declarations with the runtime in mise.toml. Other major updates stay visible for manual review. All updates to TypeScript and @types/node require manual review.
 
 Enable Dependabot alerts and security updates separately from its weekly version checks. Review the [GitHub schedule limits](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) if a schedule stops.
 
@@ -73,6 +75,8 @@ Enable Dependabot alerts and security updates separately from its weekly version
 - The [workflow](../.github/workflows/delivery.yml) checks the selected SHA against main before release and site assembly. Only the main branch can deploy through the Pages environment. Keep GitHub release immutability enabled.
 - [Dependabot](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories) checks Actions and the text Bun lockfile. Review its pull requests normally. The dependency audit checks known advisories, while the lockfile test rejects unexpected sources and missing integrity hashes.
 - [Syft](https://github.com/anchore/syft) inventories runtime dependencies from the lockfile. The workflow checks that the inventory contains every direct production dependency. The inventory describes dependency resolution and does not measure which code survived bundling.
+
+The root overrides pin minimatch and qs because the Stryker 10.1.1 toolchain resolves vulnerable versions. These are development dependencies. The minimatch override crosses a major version. Check `bun why minimatch` and `bun why qs` whenever the graph changes, since Bun applies these pins across the project. Remove each override when upstream permits a patched resolution. Recheck the frozen install, advisory scans, mutation target set and browser build after removal.
 
 ## Verify and recover
 
@@ -91,14 +95,14 @@ gh attestation verify "$dir/poster-ratings.js" --repo "$repo"
 - [Immutable releases](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases) protect published files and tags. For a regression, revert the change with a release-worthy commit, run checks and publish a new patch. Never move a published tag.
 - Test both URLs on the target device. Verify actual ratings, one request per title and a warm reload. Browser fixtures cannot establish reachability from the TV.
 
-### Reviewing CUB mutations
+## Reviewing mutations
 
-Weekly CUB and monthly infrastructure jobs include `review.json` next to the original Stryker HTML and JSON. Start with `pending`. Keep the original result for comparison. To repeat the review from the repository root after a CUB run, use the following command.
+Every weekly and monthly mutation job includes `review.json` next to the original Stryker HTML and JSON. Start with `pending`. Keep the original result for comparison. To repeat the review from the repository root after a mutation run, use the following command.
 
 ```sh
-jq -e -f .github/ci/cub-mutations.jq reports/mutation/mutation.json
+jq -e --slurpfile rules .github/ci/reviewed-mutants.json -f .github/ci/mutation-review.jq reports/mutation/mutation.json
 ```
 
 - `ignored` records three Stryker exclusions with inline reasons. The cleanup handlers already tolerate missing callbacks, and ending the browser capability check with an empty catch also returns undefined.
-- `equivalent` lists two reviewed conditional replacements that survived. Stryker still executes both sides of each condition. A line directive would also suppress the opposite replacements, which tests detect. The review matches the file, exact unique statement, source span, operator and replacement. Changed or ambiguous cases stay pending.
+- `equivalent` lists survivors matching the reviewed cases in [reviewed-mutants.json](../.github/ci/reviewed-mutants.json). Stryker executes these cases and records their original outcomes. A line directive would also suppress the opposite replacements, which tests detect. The review matches the file, unique source context, expression, operator and replacement. Changed or ambiguous cases stay pending.
 - `pending` lists all other survivors. Review the observation that should change, reproduce it with a failing test and rerun the affected shard. Revisit exclusions when a cleanup or fallback contract changes. The review never rewrites Stryker results or changes its score.

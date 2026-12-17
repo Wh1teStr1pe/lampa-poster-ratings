@@ -6,7 +6,7 @@ const fixture = readFileSync(new URL('../integration/fixtures/detail_page.html',
 const bundle = fileURLToPath(new URL('../../../poster-ratings.js', import.meta.url));
 
 type Mode = 'normal' | 'blocked' | 'proxy' | 'legacy' | 'http' | 'malformed' | 'stall' | 'badProxy' | 'stalledHost';
-export async function setup(page: Page, mode: Mode) {
+export async function setup(page: Page, mode: Mode, activeMutant = process.env.__STRYKER_ACTIVE_MUTANT__) {
   await page.setContent(fixture);
   await page.clock.install();
   const log = await page.evaluateHandle(mode => {
@@ -44,7 +44,7 @@ export async function setup(page: Page, mode: Mode) {
     });
     if (mode === 'legacy' || mode === 'stalledHost') Object.defineProperty(window, 'AbortController', { value: undefined });
     window.fetch = async (input, options) => {
-      const id = idOf(String(input));
+      const id = idOf((input instanceof Request ? input.url : input.toString()));
       calls.push('direct ' + id);
       if (mode === 'blocked') throw new TypeError('CORS');
       if (mode === 'http') return new Response(null, { status: id === 1 ? 429 : 500 });
@@ -58,6 +58,10 @@ export async function setup(page: Page, mode: Mode) {
     };
     return calls;
   }, mode);
+  // The command runner provides the mutant ID to Bun, not the isolated page.
+  if (activeMutant !== undefined) {
+    await page.evaluate(id => { Object.assign(window, { __stryker__: { activeMutant: id } }); }, activeMutant);
+  }
   await page.addScriptTag({ path: bundle });
   return () => log.evaluate(list => list.slice());
 }

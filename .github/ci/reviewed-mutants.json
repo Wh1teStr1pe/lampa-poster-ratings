@@ -1,0 +1,74 @@
+[
+  {
+    "file": "src/infrastructure/external/cub/cancellation.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "  if (!register) return;",
+    "expression": "!register",
+    "replacement": "false",
+    "reason": "An absent registrar already produces an inert guard. Removing this shortcut only allocates it."
+  },
+  {
+    "file": "src/infrastructure/external/cub/cub_request.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "        if (typeof read === 'function') return Reflect.apply(read, response, ['Retry-After']);",
+    "expression": "typeof read === 'function'",
+    "replacement": "true",
+    "reason": "httpFailure catches a non-callable reader and still reports 429 without a delay."
+  },
+  {
+    "file": "src/application/session/cache_epoch.ts",
+    "mutatorName": "UpdateOperator",
+    "context": "    advance() { epoch++; },",
+    "expression": "epoch++",
+    "replacement": "epoch--",
+    "reason": "Only equality between the issued and current epoch is observable. Either direction invalidates earlier tickets."
+  },
+  {
+    "file": "src/application/session/lookup_admission.ts",
+    "mutatorName": "OptionalChaining",
+    "context": "      task.flow.send('REQUEUE');\n      task.release?.();",
+    "expression": "task.release?.()",
+    "replacement": "task.release()",
+    "reason": "A yielding job owns a release handle assigned before dispatch. Requeue precedes release and cannot be called on a queued task."
+  },
+  {
+    "file": "src/application/use_cases/ratings/prefetch_window.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "          if (productive && workers < width && active()) {",
+    "expression": "workers < width",
+    "replacement": "true",
+    "reason": "At full width extra is zero. Checking the pure active predicate again cannot create another worker."
+  },
+  {
+    "file": "src/application/use_cases/ratings/prefetch_window.ts",
+    "mutatorName": "EqualityOperator",
+    "context": "          if (productive && workers < width && active()) {",
+    "expression": "workers < width",
+    "replacement": "workers <= width",
+    "reason": "Equality admits the expansion branch only at full width, where the loop has zero iterations."
+  },
+  {
+    "file": "src/application/use_cases/ratings/preload_ratings.ts",
+    "mutatorName": "ConditionalExpression",
+    "context": "      const card = current === initial ? snapshot : ratingsFrom(source =>",
+    "expression": "current === initial",
+    "replacement": "false",
+    "reason": "For identical immutable snapshots, recomputing the per-source projection returns the same scores."
+  },
+  {
+    "file": "src/application/use_cases/ratings/track_poster_ratings.ts",
+    "mutatorName": "OptionalChaining",
+    "context": "          void observed\n            ?.then(() => {",
+    "expression": "observed\n            ?.then",
+    "replacement": "observed.then",
+    "reason": "Observation is assigned synchronously before scheduling the timer and is never reset to undefined."
+  },
+  {
+    "file": "src/domain/value_objects/rating_changes.ts",
+    "mutatorName": "OptionalChaining",
+    "context": "    return (live[source]?.revised ? card?.[source] : null) ?? merged[source];",
+    "expression": "card?.[source]",
+    "replacement": "card[source]",
+    "reason": "RatedTitle records every live revision with its card. A title with no card cannot have a revised source."
+  }
+]

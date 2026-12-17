@@ -52,7 +52,7 @@ export function createRefreshQueue<T>(
       requests.cancel(slot.attempt);
     });
   }
-  function subscribe(media: MediaKey, listener: Listener<T>, run: LookupJob<T>, priority: LookupPriority = () => 'visible', failed?: () => void) {
+  function subscribe(media: MediaKey, listener: Listener<T>, run: LookupJob<T> | undefined, priority: LookupPriority = () => 'visible', failed?: () => void) {
     const id = mediaKeyId(media),
       ticket = epoch.ticket();
     const slot = gate.reserve(id, priority);
@@ -62,6 +62,9 @@ export function createRefreshQueue<T>(
     const valid = () => ticket.valid() && gate.current(id) === task;
     const interested = () => valid() && (task.listeners.size > 0 || holds.has(id));
     const result = requests.run(task.attempt, async onStop => {
+      // A broken provider can call work again instead of joining the owner.
+      // Refuse before entering the owner's cleanup path or starting a second transport.
+      if (!run || task.claimed) throw new RequestError('failed');
       task.claimed = true;
       const execute = () =>
         run(interested, stop => {
@@ -105,7 +108,7 @@ export function createRefreshQueue<T>(
           // A backend may reject before calling work. Once work has started,
           // its finally owns the physical slot, even after cancellation.
           if (valid()) {
-            if (!task.claimed) { gate.discard(task); gate.finish(task); }
+            if (run && !task.claimed) { gate.discard(task); gate.finish(task); }
             diagnostics.report({ code: 'ratings_lookup.failed' });
           }
           if (open && ticket.valid() && failed) void deliver(failed, undefined, diagnostics);
@@ -124,17 +127,10 @@ export function createRefreshQueue<T>(
   }
   return {
     subscribe,
-    hold: holds.hold,
+    hold: holds.hold.bind(holds),
     joinRunning(media, listener, priority) {
       if (!gate.current(mediaKeyId(media))?.running) return undefined;
-      return subscribe(
-        media,
-        listener,
-        async () => {
-          throw new RequestError('failed');
-        },
-        priority
-      );
+      return subscribe(media, listener, undefined, priority);
     },
     clear() {
       holds.clear();

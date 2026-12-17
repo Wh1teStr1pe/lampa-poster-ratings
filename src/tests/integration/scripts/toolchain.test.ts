@@ -30,3 +30,19 @@ test('only compiler and Node type major updates need a planned Bun toolchain mig
     'dependency-name': name, 'update-types': ['version-update:semver-major'],
   })));
 });
+
+test('Bun waits three days for patch versions and seven for minor versions', () => {
+  type Update = { 'package-ecosystem': string; directory: string; cooldown?: Record<string, number> };
+  const config = yaml.parse(readFileSync('.github/dependabot.yml', 'utf8')) as { updates: Update[] };
+  const root = config.updates.find(update => update['package-ecosystem'] === 'bun' && update.directory === '/');
+  assert.equal(root?.cooldown?.['semver-patch-days'], 3);
+  assert.equal(root?.cooldown?.['semver-minor-days'], 7);
+});
+
+test('typed lint rejects new warnings on local and PR runs', () => {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: { lint: string } };
+  assert.match(pkg.scripts.lint, /--type-aware\b/);
+  assert.match(pkg.scripts.lint, /--deny-warnings\b/);
+  const workflow = yaml.parse(readFileSync('.github/workflows/delivery.yml', 'utf8')) as Workflow;
+  assert.ok(workflow.jobs.lint!.steps.some(step => step.run === 'bun run lint'));
+});

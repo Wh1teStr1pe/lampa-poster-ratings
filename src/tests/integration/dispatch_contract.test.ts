@@ -1,3 +1,4 @@
+import { RequestError } from '../../application/ports/system/query_engine';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dispatch } from '../../infrastructure/system/dispatch';
@@ -40,7 +41,7 @@ test('a failed attempt frees capacity and returns a typed error', async () => {
   });
   await assert.rejects(
     a,
-    (e: unknown) => e instanceof Error && 'code' in e && typeof e.code === 'function' && e.code() === 'request.failed'
+    (e: unknown) => e instanceof RequestError && e.code() === 'request.failed'
   );
   await b;
   assert.deepEqual(started, [1]);

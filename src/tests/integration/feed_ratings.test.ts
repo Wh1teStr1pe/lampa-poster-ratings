@@ -243,7 +243,7 @@ test('opening a feed prepares the full response, including later pages, before s
     });
     await page.locator('.feed-item').first().locator('.lpr-feed-score').nth(2).waitFor({ timeout: 1800 });
     await page.waitForTimeout(400);
-    assert.deepEqual(await requests.evaluate(ids => ids.slice().sort()), [1, 2, 3]);
+    assert.deepEqual(await requests.evaluate(ids => ids.slice().sort((a, b) => a - b)), [1, 2, 3]);
     const labels = ['6.0TMDB', '8.2IMDB', '7.3KP'];
     assert.deepEqual(await page.locator('.feed-item').nth(1).locator('.lpr-feed-score').allTextContents(), labels);
     const firstFrame = await page.evaluate(async () => {
@@ -254,7 +254,7 @@ test('opening a feed prepares the full response, including later pages, before s
     assert.deepEqual(firstFrame, labels);
     await page.locator('.feed-item').last().scrollIntoViewIfNeeded();
     await page.waitForTimeout(400);
-    assert.deepEqual(await requests.evaluate(ids => ids.slice().sort()), [1, 2, 3]);
+    assert.deepEqual(await requests.evaluate(ids => ids.slice().sort((a, b) => a - b)), [1, 2, 3]);
   } finally { await page.close(); }
 });
 

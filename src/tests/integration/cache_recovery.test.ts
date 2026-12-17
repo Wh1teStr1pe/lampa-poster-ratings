@@ -28,7 +28,7 @@ for (const action of ['reopen', 'update']) test(`poster ${action} after an abort
       tx.objectStore('ratings').put({ imdb: '8.2', kp: '7.4', expires: Date.now() + 86400000 }, 'movie:1');
       await new Promise<void>(resolve => { tx.oncomplete = () => resolve(); });
       db.close();
-      const original = IDBObjectStore.prototype.get;
+      const original = Object.getOwnPropertyDescriptor(IDBObjectStore.prototype, 'get')!.value as IDBObjectStore['get'];
       IDBObjectStore.prototype.get = function (key) {
         IDBObjectStore.prototype.get = original;
         const request = original.call(this, key);
@@ -36,7 +36,7 @@ for (const action of ['reopen', 'update']) test(`poster ${action} after an abort
         this.transaction.abort();
         return request;
       };
-      const put = IDBObjectStore.prototype.put;
+      const put = Object.getOwnPropertyDescriptor(IDBObjectStore.prototype, 'put')!.value as IDBObjectStore['put'];
       IDBObjectStore.prototype.put = function (value, key) {
         const request = put.call(this, value, key);
         if (key === 'movie:1') this.transaction.addEventListener('complete', () => {

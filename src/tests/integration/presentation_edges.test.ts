@@ -1,3 +1,4 @@
+import { readCard } from '../../presentation/lampa/host/read_card';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
@@ -15,7 +16,7 @@ const event = (result: unknown[]) => ({ params: { url: '/api/feed/all' }, data: 
 function events() {
   let send: (value: unknown) => void = () => {};
   const host: Pick<LampaHost, 'Listener'> = { Listener: { follow(_event, listener) { send = listener; } } };
-  return { host, emit(value: unknown) { send(value); } };
+  return { host, emit: (value: unknown) => send(value) };
 }
 
 test('invalid entries are discarded while duplicate artwork can add a missing vote', () => {
@@ -102,4 +103,9 @@ test('without a host or enabled sources we do not claim a previous observation',
   preload.sync();
   preload.sync();
   assert.deepEqual(seen, [false, false]);
+});
+
+test('a numeric zero source cannot impersonate an unlabelled TMDB title', () => {
+  const input = readCard({ id: 7, source: 0 });
+  assert.equal(input?.catalog, '0');
 });

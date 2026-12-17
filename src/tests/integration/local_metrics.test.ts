@@ -33,7 +33,11 @@ test('debug snapshots count physical work and hits without URLs, titles, payload
     await page.close();
 
     const next = await browser.newPage();
-    await setup(next, 'blocked');
+    // Exercise the bridge on this second context without another cold browser launch.
+    const expected = process.env.__STRYKER_ACTIVE_MUTANT__ ?? '42';
+    await setup(next, 'blocked', expected);
+    const active = await next.evaluate(() => (window as Window & { __stryker__?: { activeMutant?: string } }).__stryker__?.activeMutant);
+    assert.equal(active, expected);
     await cards(next, [42]);
     const second = (await snapshot(next)).stats;
     assert.equal(second?.directAttempts, 1);

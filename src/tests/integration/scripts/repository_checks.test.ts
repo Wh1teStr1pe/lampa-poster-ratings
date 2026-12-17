@@ -133,7 +133,7 @@ function repository(files: Record<string, string>) {
   git(repo, 'add', '.');
   git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'test: start');
   const commit = () => git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'test: next');
-  return { repo, commit, stage(entries: Record<string, string>) { write(entries); git(repo, 'add', '-A'); } };
+  return { repo, commit, stage: (entries: Record<string, string>) => { write(entries); git(repo, 'add', '-A'); } };
 }
 
 test('a staged change to the dependency rules without an ADR is rejected', () => {

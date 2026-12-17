@@ -13,12 +13,16 @@
     "test": "bun scripts/test.ts",
     "build": "bun scripts/build.ts --outfile poster-ratings.js",
     "check:unused": "knip",
-    "lint": "oxlint --type-aware src scripts visual playwright.config.ts",
+    "lint": "oxlint --type-aware --deny-warnings src scripts visual playwright.config.ts",
     "test:cub": "bun test src/tests/integration/cub/ src/tests/integration/cub_transport_contract.test.ts src/tests/integration/transport_edges.test.ts src/tests/integration/cub_response.test.ts src/tests/integration/ratings_source_contract.test.ts src/tests/integration/transport_budget.test.ts src/tests/integration/retry_after.test.ts src/tests/integration/poster_ratings.test.ts",
     "test:visual": "playwright test --update-snapshots=none",
     "mutation": "stryker run",
     "endurance": "bun src/tests/support/endurance.ts",
     "smoke": "bun src/tests/support/live_downloads.ts"
+  },
+  "overrides": {
+    "minimatch": "11.0.13",
+    "qs": "6.17.2"
   },
   "devDependencies": {
     "@fontsource/inter": "5.3.2",

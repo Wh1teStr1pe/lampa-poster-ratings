@@ -50,7 +50,7 @@ test('fast scrolling across 100 posters never exceeds two live requests or start
     const stats = await page.evaluateHandle(() => {
       const counts = { active: 0, peak: 0, started: 0, stopped: 0 };
       window.fetch = async (input, options) => {
-        const id = Number(String(input).split('?')[0]!.split('/').pop());
+        const id = Number((input instanceof Request ? input.url : input.toString()).split('?')[0]!.split('/').pop());
         counts.started++;
         counts.peak = Math.max(counts.peak, ++counts.active);
         if (id === 101) {

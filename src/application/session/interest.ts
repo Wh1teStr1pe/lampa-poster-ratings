@@ -4,16 +4,21 @@ import type { Cancel } from '../ports/system/cancel';
 // step added afterwards stops at once.
 export interface Interest {
   readonly active: boolean;
-  add(stop: Cancel): void;
+  add(stop: Cancel): Cancel;
   cancel(): void;
 }
 
 export function createInterest(): Interest {
-  const stops: Cancel[] = [];
+  const stops = new Set<Cancel>();
   let active = true;
   return {
     get active() { return active; },
-    add(stop) { if (active) stops.push(stop); else stop(); },
-    cancel() { active = false; stops.splice(0).forEach(stop => stop()); },
+    add(stop) {
+      const release = () => { if (stops.delete(release)) stop(); };
+      stops.add(release);
+      if (!active) release();
+      return release;
+    },
+    cancel() { active = false; for (const release of stops) release(); },
   };
 }

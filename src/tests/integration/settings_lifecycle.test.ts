@@ -42,7 +42,7 @@ async function settings(page: Page, stall = false) {
       },
     });
     window.fetch = async (input, options) => {
-      const id = Number(new URL(String(input)).pathname.split('/').pop());
+      const id = Number(new URL((input instanceof Request ? input.url : input.toString())).pathname.split('/').pop());
       calls.push('direct ' + id);
       if (stall) {
         options!.signal!.addEventListener('abort', () => calls.push('abort ' + id));

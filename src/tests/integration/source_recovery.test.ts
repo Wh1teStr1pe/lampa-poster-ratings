@@ -22,7 +22,7 @@ test('a 429 pauses other titles, then admits one probe without a per-film penalt
     const requests = await page.evaluateHandle(() => {
       const ids: number[] = [];
       window.fetch = async input => {
-        const id = Number(String(input).split('?')[0]!.split('/').pop());
+        const id = Number((input instanceof Request ? input.url : input.toString()).split('?')[0]!.split('/').pop());
         ids.push(id);
         if (ids.length === 1) return new Response(null, { status: 429, headers: { 'Retry-After': '3' } });
         if (ids.length === 2) await new Promise(resolve => document.addEventListener('answer', resolve, { once: true }));
@@ -53,7 +53,7 @@ test('a temporary direct failure recovers after a cooldown without changing prox
     await cards(page, [2]);
     assert.deepEqual(await host(), ['direct 1', 'host 1', 'host 2']);
     await page.evaluate(() => {
-      window.fetch = async input => Response.json({ id: Number(String(input).split('?')[0]!.split('/').pop()), imdb_rating: 9 });
+      window.fetch = async input => Response.json({ id: Number((input instanceof Request ? input.url : input.toString()).split('?')[0]!.split('/').pop()), imdb_rating: 9 });
     });
     await page.clock.runFor(31000);
     await cards(page, [3]);

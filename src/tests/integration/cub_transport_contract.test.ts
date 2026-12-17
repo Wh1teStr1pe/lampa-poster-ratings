@@ -27,7 +27,7 @@ function source(fetch: TestFetch, allowHost = true) {
     calls.push('direct');
     assert.equal(init?.credentials, 'omit');
     assert.equal(init?.referrerPolicy, 'no-referrer');
-    return fetch(String(url), init!.signal!);
+    return fetch(url instanceof Request ? url.url : url.toString(), init!.signal!);
   } });
   const transport = automaticTransport({ direct, native: nativeTransport(connection.createRequest),
     fallback: () => calls.push('fallback'), useHost: () => false });

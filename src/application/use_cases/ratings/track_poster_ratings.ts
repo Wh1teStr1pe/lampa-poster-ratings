@@ -33,6 +33,7 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
       keeps: tracking => tracking.pending || !refreshes || (!!identified && settled({ ...identified, card: noRatings })),
       start(view) {
         const flow = deps.createView();
+        const priority = view.priority?.bind(view);
         if (identified) diagnostics.measure?.(active ? 'trackedTitles' : 'memoryHits');
         let first = clock.now();
         flow.send(refreshes ? 'DELAY' : 'LOCAL');
@@ -52,7 +53,7 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
           }
           shown = ratings;
           const result = view.show(ratings);
-          if (identified && Object.values(ratings).some(Boolean)) deps.displayed?.(identified.media, view.priority);
+          if (identified && Object.values(ratings).some(Boolean)) deps.displayed?.(identified.media, priority);
           return result;
         }
         function isActive() {
@@ -109,7 +110,7 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
           return drawIfCurrent(selectSources(ratings, selection));
         };
         const release = deps.refresh.hold?.(media);
-        if (release) interest.add(release);
+        const endHold = release && interest.add(release);
         const refreshVisible = () => {
           if (!isActive()) return;
           flow.send('TIMER');
@@ -120,7 +121,7 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
               let deferred = false;
               if (deps.covers?.(media)) {
                 try {
-                  deferred = view.priority?.() === 'background';
+                  deferred = priority?.() === 'background';
                 } catch {
                   diagnostics.report({ code: 'view.failed' });
                 }
@@ -128,14 +129,14 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
               if (settled(active) || deferred) void report(refreshed, deps.show({ ...query, card: noRatings }));
               else {
                 flow.send('JOIN');
-                if (flow.state() === 'subscribed') interest.add(deps.refresh(media, refreshed, view.priority, () => flow.send('REFUSED')));
+                if (flow.state() === 'subscribed') interest.add(deps.refresh(media, refreshed, priority, () => flow.send('REFUSED')));
               }
             })
-            .finally(release);
+            .finally(endHold);
         };
         try { interest.add(scheduler.after(visibilityDelayMs, refreshVisible)); }
         catch {
-          release?.();
+          endHold?.();
           flow.send('REFUSED');
           diagnostics.report({ code: 'ratings_lookup.failed' });
         }

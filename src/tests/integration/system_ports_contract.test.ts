@@ -1,3 +1,4 @@
+import { RequestError } from '../../application/ports/system/query_engine';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Clock } from '../../application/ports/system/clock';
@@ -10,7 +11,7 @@ import { manualScheduler } from '../support/manual_scheduler';
 import type { Channel } from '../../application/ports/system/channel';
 import { signalChannel } from '../../infrastructure/system/signal_channel';
 
-const schedulers: Record<string, () => { scheduler: Scheduler; elapse(ms: number): Promise<void> }> = {
+const schedulers: Record<string, () => { scheduler: Scheduler; elapse: (ms: number) => Promise<void> }> = {
   browser: () => ({ scheduler: browserScheduler, elapse: ms => new Promise(resolve => setTimeout(resolve, ms + 5)) }),
   'test fake': () => {
     const timers = manualScheduler();
@@ -75,7 +76,7 @@ test('the browser scheduler reports a typed refusal when a host timer cannot sta
     browserScheduler.after(1, () => {});
   } catch (reason) { error = reason; }
   finally { globalThis.setTimeout = schedule; }
-  assert.ok(error instanceof Error && 'code' in error && typeof error.code === 'function' && error.code() === 'request.failed');
+  assert.ok(error instanceof RequestError && error.code() === 'request.failed');
 });
 
 import { sessionDiagnostics } from '../../infrastructure/system/session_diagnostics';

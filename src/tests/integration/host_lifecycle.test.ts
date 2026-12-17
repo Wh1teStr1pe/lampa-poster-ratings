@@ -167,7 +167,7 @@ test('the visibility delay follows a rebound card and skips an inactive screen',
       document.querySelector('#leaving')!.classList.remove('activity--active');
     });
     await page.getByText('IMDb 8.4 · KP 6.0', { exact: true }).waitFor({ timeout: 2000 });
-    assert.deepEqual(await requests.evaluate(ids => ids.slice().sort()), [3, 4]);
+    assert.deepEqual(await requests.evaluate(ids => ids.slice().sort((a, b) => a - b)), [3, 4]);
   } finally { await page.close(); }
 });
 

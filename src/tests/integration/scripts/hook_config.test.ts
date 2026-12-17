@@ -112,6 +112,6 @@ test('every rule of a change runs in its own commit hook, and the push check run
     assert.deepEqual(stages(byId(id)), ['pre-commit'], rule.name);
   }
   const staged = commands(join(root, 'scripts/checks')).filter(command => readFileSync(join(root, command), 'utf8').includes('stagedChangeSet('));
-  assert.deepEqual(staged.sort(), Object.keys(changeRules).map(id => byId(id).entry?.replace(/^bun /, '')).sort());
+  assert.deepEqual(staged.sort((a, b) => a.localeCompare(b)), Object.keys(changeRules).map(id => byId(id).entry!.replace(/^bun /, '')).sort((a, b) => a.localeCompare(b)));
   assert.match(readFileSync(join(root, 'scripts/checks/pushed/pushed_commit.ts'), 'utf8'), /Object\.values\(changeRules\)/);
 });
