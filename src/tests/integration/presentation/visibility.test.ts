@@ -104,3 +104,25 @@ test('mixed removals redraw once, ignoring native removals and non-element mutat
     assert.equal(calls, 2);
   } finally { Object.assign(g, saved); await page.happyDOM.close(); }
 });
+
+test('the torrent header previews before intersection and restores a removed score', async () => {
+  const page = new Window(), document = page.document as unknown as Document;
+  const g = globalThis as Record<string, unknown>, saved = {
+    HTMLElement: g.HTMLElement, MutationObserver: g.MutationObserver, IntersectionObserver: g.IntersectionObserver,
+  };
+  let show!: (batch: unknown[]) => void;
+  Object.assign(g, {
+    HTMLElement: page.HTMLElement, MutationObserver: page.MutationObserver,
+    IntersectionObserver: class { constructor(cb: typeof show) { show = cb; } observe() {} },
+  });
+  try {
+    document.body.innerHTML = '<header class="explorer-card__head"><div><b class="owned"></b></div></header>';
+    const calls: string[] = [];
+    observeCards(document, () => calls.push('visible'), () => {}, () => false, '.owned', () => {}, () => calls.push('preview'));
+    assert.deepEqual(calls, ['preview']);
+    show([{ target: document.querySelector('header'), isIntersecting: true }]);
+    document.querySelector('.owned')!.remove();
+    await new Promise(resolve => setTimeout(resolve, 5));
+    assert.deepEqual(calls, ['preview', 'visible', 'visible']);
+  } finally { Object.assign(g, saved); await page.happyDOM.close(); }
+});

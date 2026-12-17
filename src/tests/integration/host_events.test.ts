@@ -117,3 +117,29 @@ test('a late detail can still arrive by event if the current activity is not rea
   events.emit('full', { type: 'complite', data: { movie: { id: 8 } }, body: win.document.body });
   assert.deepEqual(seen, ['BODY']);
 }));
+
+import { activeTitle } from '../../presentation/lampa/host/active_title';
+
+test('late startup reads a validated title from its own activity, before any new events', () => withDom(win => {
+  const events = listener();
+  const body = win.document.body;
+  const card = { id: 21, name: 'Title' };
+  const full = { component: 'full', activity: { body }, card };
+  let current: unknown = full;
+  const host = { Listener: events.Listener, Activity: { active: () => current } };
+  const seen: object[] = [];
+  followDetailPages(host, (element, movie) => {
+    assert.ok(element === (body as unknown as HTMLElement));
+    seen.push(movie);
+  });
+  assert.deepEqual(seen, [card]);
+  for (const bad of [null, 1, 'full', {}, { ...full, component: 'torrents' },
+    { ...full, activity: {} }, { ...full, activity: { body: 1 } }, { ...full, movie: 'invalid' },
+    { ...full, card: null }, Object.assign(() => {}, full),
+    { ...full, activity: Object.assign(() => {}, { body }) }]) {
+    current = bad;
+    assert.equal(activeTitle(host, 'full'), null);
+  }
+  assert.equal(activeTitle({}, 'full'), null);
+  assert.equal(activeTitle({ Activity: { active() { throw Error('unavailable'); } } }, 'full'), null);
+}));

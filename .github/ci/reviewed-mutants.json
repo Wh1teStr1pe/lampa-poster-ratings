@@ -310,5 +310,13 @@
     "expression": "typeof entry !== 'object'",
     "replacement": "false",
     "reason": "The find predicate accepts only an object. A missing result still exits via the guard or its surrounding catch before any settings read or write."
+  },
+  {
+    "file": "src/presentation/lampa/host/active_title.ts",
+    "mutatorName": "OptionalChaining",
+    "context": "  try {\n    const current = host.Activity?.active();",
+    "expression": "host.Activity?.active",
+    "replacement": "host.Activity.active",
+    "reason": "When Activity is absent the enclosing catch returns null, exactly as validation does for an undefined current screen. Both paths are covered by the host contract."
   }
 ]

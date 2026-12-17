@@ -110,3 +110,18 @@ test('query cache equivalences require review on an engine upgrade', () => {
   assert.ok(queries.length);
   for (const rule of queries) assert.ok(rule.reason.includes('Query Core ' + manifest.dependencies['@tanstack/query-core']));
 });
+
+test('the optional activity lookup equivalence only applies while the safe fallback is intact', () => {
+  const file = 'src/presentation/lampa/host/active_title.ts';
+  const line = '    const current = host.Activity?.active();';
+  const sample = guard(line, 'host.Activity?.active');
+  sample.mutants[0]!.mutatorName = 'OptionalChaining';
+  sample.mutants[0]!.replacement = 'host.Activity.active';
+  const wrapped = '  try {\n' + line;
+  for (const mutant of sample.mutants) {
+    mutant.location.start.line = 2;
+    mutant.location.end.line = 2;
+  }
+  assert.equal(review({ [file]: { ...sample, source: wrapped } }).equivalent.length, 1);
+  assert.equal(review({ [file]: { ...sample, source: wrapped.replace('try {', 'if (host) {') } }).equivalent.length, 0);
+});

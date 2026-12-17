@@ -107,7 +107,7 @@ test('the installed stylesheet scopes host overrides to the relevant layout and 
     const panel = '.cardify .full-start-new__right:has(> .cardify__right > .lpr-detail-active) > .cardify__right';
     for (const selector of [
       '.has-poster-ratings > .card__icons, .card--wide .has-poster-ratings > .card-watched, .card .card__view > .card__type',
-      '.lpr-detail-score > div:last-child', panel + ' .full-start-new__reactions:not(.focus) .reaction--fire .reaction__count',
+      '.lpr-torrent-active .explorer-card__head-rate', '.lpr-detail-score > div:last-child', panel + ' .full-start-new__reactions:not(.focus) .reaction--fire .reaction__count',
       '.lpr-feed-metadata + .feed-item__info', '.settings-param[data-name^="poster_ratings_"] > .settings-param__name',
     ]) assert.ok(css.includes(selector), selector);
   } finally { await page.happyDOM.close(); }
@@ -141,7 +141,16 @@ test('a torrent target gets detail priority and never borrows a title from a dif
       { Activity: { active: () => current } });
     assert.equal(target(header)?.priority?.(), 'detail');
     assert.equal(target(header)?.input?.catalogId, 1);
+    target(header)!.show({ imdb: null, kp: null }, null);
+    assert.ok(!header.classList.contains('lpr-torrent-active'));
     target(header)!.show({ imdb: '9.0', kp: '8.0' }, '7.0');
+    assert.ok(header.classList.contains('lpr-torrent-active'));
+    const original = header.querySelector('.lpr-torrent-row')!;
+    original.classList.add('host-highlight');
+    target(header)!.show({ imdb: '9.0', kp: '8.0' }, '7.0');
+    assert.ok(original === header.querySelector('.lpr-torrent-row'));
+    assert.ok(original.classList.contains('host-highlight'));
+    assert.equal(header.querySelectorAll('.lpr-torrent-row').length, 1);
     assert.deepEqual([...header.querySelectorAll('.full-start__rate')].map(e => e.textContent), ['9.0IMDB', '8.0KP', '7.0TMDB']);
     for (const bad of [null, 1, {}, { component: 'other', activity, movie }, { component: 'torrents', activity: { body: document.body }, movie },
       ...[null, 1, {}, { body: null }].map(activity => ({ component: 'torrents', activity, movie })),
@@ -151,6 +160,7 @@ test('a torrent target gets detail priority and never borrows a title from a dif
     }
     target(header)!.show({ imdb: null, kp: null }, null);
     assert.equal(header.querySelector('.lpr-torrent-row'), null);
+    assert.ok(!header.classList.contains('lpr-torrent-active'));
     assert.equal(header.textContent, '7');
   } finally { g.HTMLElement = saved; await page.happyDOM.close(); }
 });
