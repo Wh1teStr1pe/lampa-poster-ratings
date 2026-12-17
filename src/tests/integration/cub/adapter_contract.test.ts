@@ -87,3 +87,35 @@ test('partial legacy dates are never valid response headers', () => {
     assert.equal(retryAfter(header, Date.UTC(2026, 11, 17)), undefined);
   }
 });
+
+test('the native 429 reader invokes the first header method with its original receiver', async () => {
+  let reads = 0;
+  const response = {
+    status: 429,
+    get getResponseHeader() {
+      if (++reads !== 1) throw Error('host accessor was consumed');
+      return function (this: unknown, name: string) {
+        return this === response && name === 'Retry-After' ? '21' : null;
+      };
+    },
+  };
+  const request = nativeTransport(() => ({ native(_url, _ok, fail) { fail(response); } }));
+  await assert.rejects(request('title'), { kind: 'rate_limited', waitMs: 21000 });
+  assert.equal(reads, 1);
+});
+
+test('native 429 replies tolerate an absent, inaccessible or non-callable header reader', async () => {
+  let reads = 0;
+  const absent = new Proxy({ status: 429 }, {
+    get(target, field, receiver) {
+      if (field === 'getResponseHeader') { reads++; return () => '42'; }
+      return Reflect.get(target, field, receiver);
+    },
+  });
+  const denied = { status: 429, get getResponseHeader() { throw Error('denied'); } };
+  for (const response of [absent, denied, { status: 429, getResponseHeader: 'disabled' }]) {
+    const run = nativeTransport(() => ({ native(_url, _ok, fail) { fail(response); } }));
+    await assert.rejects(run('title'), { kind: 'rate_limited', waitMs: undefined });
+  }
+  assert.equal(reads, 0);
+});

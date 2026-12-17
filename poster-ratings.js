@@ -4623,7 +4623,13 @@ SOFTWARE.
   function i8(z) {
     try {
       if (z && typeof z === "object" && "status" in z && z.status === 429)
-        return BX(429, () => ("getResponseHeader" in z) && typeof z.getResponseHeader === "function" ? z.getResponseHeader("Retry-After") : void 0);
+        return BX(429, () => {
+          if (!("getResponseHeader" in z))
+            return;
+          let X = z.getResponseHeader;
+          if (typeof X === "function")
+            return Reflect.apply(X, z, ["Retry-After"]);
+        });
     } catch {}
     return new R("transport");
   }

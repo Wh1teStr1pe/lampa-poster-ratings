@@ -14,8 +14,11 @@ const hostTimeoutMs = 5000;
 function nativeFailure(response: unknown) {
   try {
     if (response && typeof response === 'object' && 'status' in response && response.status === 429) {
-      return httpFailure(429, () => 'getResponseHeader' in response && typeof response.getResponseHeader === 'function'
-        ? response.getResponseHeader('Retry-After') : undefined);
+      return httpFailure(429, () => {
+        if (!('getResponseHeader' in response)) return;
+        const read = response.getResponseHeader;
+        if (typeof read === 'function') return Reflect.apply(read, response, ['Retry-After']);
+      });
     }
   } catch { /* The host may expose a throwing status getter. */ }
   return new RatingsSourceError('transport');
