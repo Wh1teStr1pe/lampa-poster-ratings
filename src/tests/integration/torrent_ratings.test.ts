@@ -1,0 +1,128 @@
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { type Browser, type Page } from '@playwright/test';
+import { closeBrowser, launchBrowser } from '../support/browser';
+
+const fixture = readFileSync(new URL('./fixtures/detail_page.html', import.meta.url), 'utf8');
+const bundle = fileURLToPath(new URL('../../../poster-ratings.js', import.meta.url));
+let browser: Browser;
+before(async () => { browser = await launchBrowser(); });
+after(async () => { await closeBrowser(browser); });
+
+async function mount(page: Page, cardify: boolean) {
+  await page.setContent(fixture);
+  await page.addStyleTag({ content: `
+    .explorer__left { width:27% }
+    .explorer__card { padding-left:1.5em }
+    .explorer-card__head { display:flex;align-items:flex-start;margin-bottom:3.3em }
+    .explorer-card__head-left { width:7em;height:10.5em;flex-shrink:0;margin-right:1.5em }
+    .explorer-card__head-rate { display:flex;margin-top:1em }
+    .full-start__rate { border-radius:.3em;background:rgba(0,0,0,.15);margin-right:1em }
+  ` });
+  await page.evaluate(cardify => {
+    const area = document.querySelector('.activity')!;
+    if (cardify) area.classList.add('cardify');
+    area.innerHTML = '<div class="activity__body"><div class="explorer__left"><div class="explorer__card">' +
+      '<div class="explorer-card__head"><div class="explorer-card__head-left"></div><div class="explorer-card__head-body">' +
+      '<div>2018 - US</div><div class="explorer-card__head-rate"><svg></svg><span>8.3</span></div>' +
+      '<div class="explorer-card__head-age">18+</div></div></div><div class="explorer-card__title">Title</div></div></div></div>';
+    const activity = { body: area.firstElementChild };
+    let current: unknown;
+    Object.assign(window.Lampa!, { Activity: { active: () => current } });
+    document.addEventListener('navigate', e => {
+      current = { activity, component: 'torrents', ...(e as CustomEvent).detail };
+      document.dispatchEvent(new CustomEvent('activity', { detail: { type: 'start' } }));
+    });
+    document.dispatchEvent(new CustomEvent('navigate', { detail: {
+      movie: { id: 21, name: 'Title', vote_average: 8.3, imdb_rating: 8.8, kp_rating: 8.1 },
+    } }));
+  }, cardify);
+  await page.addScriptTag({ path: bundle });
+}
+
+for (const theme of ['default', 'Cardify']) {
+  test(theme + ' torrent sidebar replaces the star below the poster at every interface scale', async () => {
+    const page = await browser.newPage();
+    try {
+      await mount(page, theme === 'Cardify');
+      const native = page.locator('.explorer-card__head-rate');
+      const scores = page.locator('.explorer-card__head .full-start__rate');
+      await scores.nth(2).waitFor({ timeout: 1400 });
+      assert.deepEqual(await scores.allTextContents(), ['8.8IMDB', '8.1KP', '8.3TMDB']);
+      assert.equal(await native.isVisible(), false);
+      assert.equal(await native.textContent(), '8.3');
+      assert.equal(await page.locator('.explorer-card__head-age').isVisible(), true);
+      const failures = await page.evaluate(() => {
+        const area = document.querySelector<HTMLElement>('.activity')!;
+        const box = (selector: string) => area.querySelector(selector)!.getBoundingClientRect();
+        const problems: string[] = [];
+        for (const width of [640, 720, 768, 854, 1280, 1920, 3840]) for (const scale of [0.9, 1, 1.05]) {
+          const em = Math.max(width / 84.17 * scale, 10.6);
+          area.style.cssText = 'width:' + width + 'px;font-size:' + em + 'px';
+          const poster = box('.explorer-card__head-left'), title = box('.explorer-card__title'), head = box('.explorer-card__head');
+          const size = parseFloat(getComputedStyle(area.querySelector('.full-start__rate')!).fontSize);
+          if (width >= 854 && Math.abs(size - em * 1.45) > 0.02) problems.push('font ' + width + '/' + scale);
+          const boxes = [...area.querySelectorAll('.full-start__rate')].map(e => e.getBoundingClientRect());
+          if (!boxes.every((r, i) => r.top >= poster.bottom && r.bottom <= title.top && r.right <= head.right + 0.1 &&
+            r.left >= poster.left && r.top === boxes[0]!.top && (!i || r.left > boxes[i - 1]!.right))) problems.push(width + '/' + scale);
+        }
+        return problems;
+      });
+      assert.deepEqual(failures, []);
+    } finally { await page.close(); }
+  });
+}
+
+test('reusing the sidebar follows only its active movie and restores the original vote', async () => {
+  const page = await browser.newPage();
+  try {
+    await mount(page, false);
+    const scores = page.locator('.explorer-card__head .full-start__rate');
+    const original = await page.locator('.explorer-card__head-rate').elementHandle();
+    await scores.nth(2).waitFor({ timeout: 1400 });
+    const go = async (detail: object, expected: string[]) => {
+      await page.evaluate(detail => document.dispatchEvent(new CustomEvent('navigate', { detail })), detail);
+      await page.waitForFunction(labels => JSON.stringify([...document.querySelectorAll('.explorer-card__head .full-start__rate')]
+        .map(e => e.textContent)) === JSON.stringify(labels), expected, { timeout: 1800 });
+    };
+    const movie = { id: 22, imdb_rating: 8, vote_average: 7 };
+    await go({ card: movie }, ['8.0IMDB', '7.0TMDB']);
+    await go({ component: 'other', movie }, []);
+    assert.ok(await original.isVisible());
+    await go({ movie, activity: { body: null } }, []);
+    await go({ movie: { id: 23, kp_rating: 9 } }, ['9.0KP']);
+    await go({ movie: null }, []);
+    assert.ok(await original.isVisible());
+    assert.equal(await original.textContent(), '8.3');
+  } finally { await page.close(); }
+});
+
+test('the first torrent frame reuses detail scores before the visibility callback', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await page.evaluate(() => {
+      const area = document.querySelector('.activity')!;
+      area.innerHTML = '<div class="activity__body"><div class="full-start-new"><div class="full-start-new__rate-line"></div></div></div>';
+      const activity = { body: area.firstElementChild };
+      const card = { id: 21, name: 'Title', vote_average: 8.3, imdb_rating: 8.8, kp_rating: 8.1 };
+      let active: object = { activity, component: 'full', card };
+      Object.assign(window.Lampa!, { Activity: { active: () => active } });
+      document.addEventListener('open-torrents', () => {
+        active = { activity, component: 'torrents', movie: { id: 21, name: 'Title', vote_average: 8.3 } };
+        activity.body!.innerHTML = '<div class="explorer-card__head"><div class="explorer-card__head-rate">8.3</div></div>';
+        document.dispatchEvent(new CustomEvent('activity', { detail: { type: 'start' } }));
+      });
+    });
+    await page.addScriptTag({ path: bundle });
+    await page.locator('.full-start-new .lpr-detail-score').nth(2).waitFor({ timeout: 1500 });
+    const first = await page.evaluate(async () => {
+      document.dispatchEvent(new Event('open-torrents'));
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      return [...document.querySelectorAll('.explorer-card__head .full-start__rate')].map(e => e.textContent);
+    });
+    assert.deepEqual(first, ['8.8IMDB', '8.1KP', '8.3TMDB']);
+  } finally { await page.close(); }
+});

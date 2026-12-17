@@ -680,3 +680,30 @@ test('quality and episode marks toggle independently without covering scores on 
     assert.equal(await page.locator('.card-watched').evaluate(el => getComputedStyle(el).top), '20px');
   } finally { await page.close(); }
 });
+
+for (const theme of ['default', 'Cardify']) {
+  test(theme + ' recovers the open detail when the plugin loads after the full event', async () => {
+    const page = await browser.newPage();
+    try {
+      await page.setContent(fixture);
+      await page.evaluate(theme => {
+        const area = document.querySelector('.activity')!;
+        const body = document.createElement('div');
+        body.className = 'activity__body';
+        body.appendChild(area.firstElementChild!);
+        area.appendChild(body);
+        const header = body.querySelector('.full-start-new')!;
+        if (theme === 'Cardify') header.classList.add('cardify');
+        const row = document.querySelector<HTMLTemplateElement>('#row')!.content.cloneNode(true);
+        header.querySelector('.full-start-new__right')!.appendChild(row);
+        const card = { id: 76331, name: 'Title', vote_average: 8.3, imdb_rating: 8.8, kp_rating: 8.1 };
+        Object.assign(window.Lampa!, { Activity: { active: () => ({ component: 'full', activity: { body }, card }) } });
+        document.dispatchEvent(new CustomEvent('full', { detail: { type: 'complite', body, data: { movie: card } } }));
+      }, theme);
+      await page.addScriptTag({ path: bundle });
+      const scores = page.locator('.lpr-detail-score');
+      await scores.nth(2).waitFor({ timeout: 1200 });
+      assert.deepEqual(await scores.allTextContents(), ['8.8IMDB', '8.1KP', '8.3TMDB']);
+    } finally { await page.close(); }
+  });
+}

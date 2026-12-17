@@ -1,3 +1,4 @@
+import { activeTitle } from './active_title';
 import type { LampaHost } from './lampa_host';
 
 interface LampaEvent {
@@ -29,11 +30,13 @@ export function isAppReady(event: unknown): boolean {
 }
 
 // Calls back with each detail page Lampa finishes drawing.
-export function followDetailPages(host: EventSource, onDetail: (element: HTMLElement, movie: object) => void) {
+export function followDetailPages(host: EventSource & Pick<LampaHost, 'Activity'>, onDetail: (element: HTMLElement, movie: object) => void) {
   host.Listener.follow('full', event => {
     const detail = readDetailEvent(event);
     if (detail) onDetail(detail.element, detail.movie);
   });
+  const current = activeTitle(host, 'full');
+  if (current) onDetail(current.body, current.title);
 }
 
 // Calls back on the next frame after Lampa starts or restores a screen.

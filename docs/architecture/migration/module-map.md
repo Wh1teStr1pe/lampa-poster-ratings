@@ -22,6 +22,7 @@ Use this index to find the owner before changing code. Paths are relative to `sr
 | Browser clock, timers, diagnostics, queries, dispatch, state machines and signal channels | `infrastructure/system/*` |
 | Lampa globals, readiness, CUB settings, catalogs, events, card payloads and visibility | `presentation/lampa/host/*` |
 | Upcoming rows, grid visibility and the active horizontal list | `presentation/lampa/host/catalog_window.ts`, `catalog_rows.ts`, `observe_cards.ts` |
+| Active title and torrent sidebar | `presentation/lampa/host/active_title.ts`, `lampa_views.ts`, `presentation/lampa/views/torrent_ratings_view.ts` |
 | Feed response identity and per-screen metadata | `presentation/lampa/host/feed_index.ts`, `feed_snapshots.ts`, `feed_cards.ts` |
 | Displayed sources and Lampa markup | `presentation/lampa/sources/displayed_sources.ts`, `presentation/lampa/markup/lampa_markup.ts` |
 | Badge and detail view models, DOM drawing, styles, plugin markers | `presentation/lampa/presenters/*`, `presentation/lampa/views/*` |

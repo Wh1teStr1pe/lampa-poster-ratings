@@ -1,6 +1,6 @@
 # Lampa Poster Ratings
 
-This Lampa 3.x plugin shows IMDb, Kinopoisk (KP) and TMDB scores on posters, in the feed and on title pages. It supports the default layout and Cardify.
+This Lampa 3.x plugin shows IMDb, Kinopoisk (KP) and TMDB scores on posters, in the feed, on title pages and in the torrent sidebar. It supports the default layout and Cardify.
 
 ## Install
 
