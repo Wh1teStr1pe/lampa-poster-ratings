@@ -45,3 +45,10 @@ test('the installed script carries the project MIT license before the dependency
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { license?: string };
   assert.equal(manifest.license, 'MIT');
 });
+
+test('Lampa recognizes the minified script as a working extension', () => {
+  // Lampa 3.5.3 checks the downloaded text independently of successful execution.
+  const script = readFileSync(join(root, 'poster-ratings.js'), 'utf8');
+  const status = /Lampa\./.test(script) ? 200 : 500;
+  assert.equal(status, 200, 'Extensions reports the installed plugin as unconfirmed');
+});

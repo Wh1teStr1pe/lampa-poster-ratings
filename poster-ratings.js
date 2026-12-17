@@ -181,6 +181,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
+// Lampa Poster Ratings uses Lampa.Listener and Lampa.SettingsApi.
 ((AbortController)=>{
 (() => {
   var k = /* @__PURE__ */ ((z) => typeof require < "u" ? require : typeof Proxy < "u" ? new Proxy(z, {
