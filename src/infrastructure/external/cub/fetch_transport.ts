@@ -69,5 +69,7 @@ export function fetchTransport(browser: Browser): CubTransport | undefined {
     if (typeof browser.fetch !== 'function' || typeof browser.AbortController !== 'function' ||
         typeof browser.AbortController.prototype.abort !== 'function' || !('signal' in browser.Request.prototype)) return;
     return (url, onCancel) => cancellableRead(browser, url, onCancel);
-  } catch { return; }
+  } catch
+  // Stryker disable next-line BlockStatement: Empty catch and explicit return both yield undefined at function end.
+  { return; }
 }

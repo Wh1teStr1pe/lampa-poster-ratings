@@ -250,6 +250,11 @@ jobs:
             command='bun test --bail src/tests/unit/domain src/tests/unit/application src/tests/integration/application src/tests/integration/transport_edges.test.ts src/tests/integration/cub_transport_contract.test.ts'
           fi
           bun run mutation --mutate "$SOURCES" --commandRunner.command "$command"
+      - name: Separate reviewed CUB equivalents from new survivors
+        if: matrix.shard == 'cub'
+        run: |
+          jq -e -f .github/ci/cub-mutations.jq reports/mutation/mutation.json > reports/mutation/review.json
+          jq 'map_values(length)' reports/mutation/review.json
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -294,6 +299,11 @@ jobs:
           SOURCES: ${{ matrix.sources }}
           TEST_COMMAND: ${{ matrix.command }}
         run: bun run mutation --force --mutate "$SOURCES" --commandRunner.command "$TEST_COMMAND"
+      - name: Separate reviewed CUB equivalents from new survivors
+        if: matrix.layer == 'infrastructure'
+        run: |
+          jq -e -f .github/ci/cub-mutations.jq reports/mutation/mutation.json > reports/mutation/review.json
+          jq 'map_values(length)' reports/mutation/review.json
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
