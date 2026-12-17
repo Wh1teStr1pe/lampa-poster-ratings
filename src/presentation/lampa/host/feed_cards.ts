@@ -48,5 +48,5 @@ export function followFeedCards(host: Pick<LampaHost, 'Listener'>, document: Doc
     return { input, metadata: text, info };
   }
 
-  return { read, current: snapshots.current };
+  return { read, current: snapshots.current.bind(snapshots) };
 }

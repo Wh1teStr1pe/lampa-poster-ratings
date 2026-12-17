@@ -99,6 +99,8 @@ export function createRefreshTitleRatings(deps: RefreshDependencies): RefreshTit
       return lookup(media, interested, onCancel);
     }, priority, failed);
   };
-  const { joinRunning, hold } = deps.queue;
-  return Object.assign(refresh, { joinRunning, hold });
+  return Object.assign(refresh, {
+    joinRunning: deps.queue.joinRunning?.bind(deps.queue),
+    hold: deps.queue.hold?.bind(deps.queue),
+  });
 }

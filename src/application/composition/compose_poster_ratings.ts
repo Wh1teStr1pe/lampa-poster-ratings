@@ -63,7 +63,7 @@ export function composePosterRatingsParts(ports: PosterRatingsPorts) {
   const show = createShowPosterRatings(titles);
   const scope = preloadScope(epoch, diagnostics, clock);
   const track = createTrackPosterRatings({
-    covers: scope.covers, displayed: scope.displayed,
+    covers: scope.covers.bind(scope), displayed: scope.displayed.bind(scope),
     createView,
     titles,
     epoch,
@@ -75,7 +75,7 @@ export function composePosterRatingsParts(ports: PosterRatingsPorts) {
     observe,
     refresh,
   });
-  const clear = createClearRatingsCache(epoch, queue, titles, scope.reset);
+  const clear = createClearRatingsCache(epoch, queue, titles, scope.reset.bind(scope));
   const preload = createPreloadRatings(titles, observe, refresh, scope, clock, policy, diagnostics);
   const service: PosterRatingsService = createPosterRatingsService(track, clear, preload, { tmdbCatalogs: ports.tmdbCatalogs });
   return { service, titles, observe, refresh, show, clear };

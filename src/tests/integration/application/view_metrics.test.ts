@@ -181,3 +181,20 @@ test('refusing a timer followed by disposal releases a delayed hold once', () =>
   tracking.dispose();
   assert.equal(released, 1);
 });
+
+test('forwarded queue methods run on the queue that owns the subscription', () => {
+  const calls: string[] = [];
+  const queue = {
+    subscribe() { return () => {}; },
+    hold() { calls.push(this === queue ? 'hold' : 'wrong receiver'); return () => {}; },
+    joinRunning() { calls.push(this === queue ? 'join' : 'wrong receiver'); return undefined; },
+  };
+  const refresh = createRefreshTitleRatings({
+    clock: { now: () => 1 }, policy, epoch: createCacheEpoch(), diagnostics: { report() {} }, queue,
+    titles: { acquire: async () => RatedTitle.unseen(media), current: () => undefined, save() {} },
+    source: { provides: ['imdb'], fetch: async () => scores(7) },
+  });
+  refresh.hold!(media)();
+  refresh.joinRunning!(media, () => {});
+  assert.deepEqual(calls, ['hold', 'join']);
+});

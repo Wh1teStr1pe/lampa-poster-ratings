@@ -96,7 +96,7 @@ export function createTitleStore(parts: TitleStoreParts): TitleStore {
       if (status === 'merged') save(title);
       else if (status === 'restored') updates.publish(mediaKeyId(title.key), title.ratings);
     },
-    hold: updates.hold,
+    hold: updates.hold.bind(updates),
     clear() {
       memory.clear();
       reads.clear();

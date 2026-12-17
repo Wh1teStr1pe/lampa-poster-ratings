@@ -124,7 +124,7 @@ export function createRefreshQueue<T>(
   }
   return {
     subscribe,
-    hold: holds.hold,
+    hold: holds.hold.bind(holds),
     joinRunning(media, listener, priority) {
       if (!gate.current(mediaKeyId(media))?.running) return undefined;
       return subscribe(
