@@ -20,6 +20,10 @@
     "endurance": "bun src/tests/support/endurance.ts",
     "smoke": "bun src/tests/support/live_downloads.ts"
   },
+  "overrides": {
+    "minimatch": "11.0.13",
+    "qs": "6.17.2"
+  },
   "devDependencies": {
     "@fontsource/inter": "5.3.2",
     "@playwright/test": "1.66.0",

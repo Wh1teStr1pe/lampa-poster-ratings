@@ -76,6 +76,8 @@ Enable Dependabot alerts and security updates separately from its weekly version
 - [Dependabot](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories) checks Actions and the text Bun lockfile. Review its pull requests normally. The dependency audit checks known advisories, while the lockfile test rejects unexpected sources and missing integrity hashes.
 - [Syft](https://github.com/anchore/syft) inventories runtime dependencies from the lockfile. The workflow checks that the inventory contains every direct production dependency. The inventory describes dependency resolution and does not measure which code survived bundling.
 
+The root overrides pin minimatch and qs because the Stryker 10.1.1 toolchain resolves vulnerable versions. These are development dependencies. The minimatch override crosses a major version. Check `bun why minimatch` and `bun why qs` whenever the graph changes, since Bun applies these pins across the project. Remove each override when upstream permits a patched resolution. Recheck the frozen install, advisory scans, mutation target set and browser build after removal.
+
 ## Verify and recover
 
 Download the latest stable file to an empty directory and verify both integrity and [build provenance](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations).
