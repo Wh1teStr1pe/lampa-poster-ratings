@@ -10,7 +10,8 @@ type Handoff = (dispatch: () => Promise<unknown>) => Promise<unknown>;
 // waiting operation may probe the source when the pause expires.
 export function sourcePause(limited: () => void, probe: () => void) {
   const take = transportBudget();
-  let until = 0, failures = 0, probing = false, generation = 0;
+  let until = 0, failures = 0, probing = false;
+  let generation = Symbol();
   const waiting = new Set<Stop>();
   const turns = new Set<symbol>();
   function notify() {
@@ -72,7 +73,7 @@ export function sourcePause(limited: () => void, probe: () => void) {
       return result;
     } catch (error) {
       if (error instanceof Throttled) {
-        generation++;
+        generation = Symbol();
         const base = Math.min(60_000, 5000 * 2 ** Math.min(failures++, 4));
         const wait = error.waitMs ?? Math.floor(base * (0.8 + Math.random() * 0.2));
         until = Math.max(until, Date.now() + Math.max(1000, wait));

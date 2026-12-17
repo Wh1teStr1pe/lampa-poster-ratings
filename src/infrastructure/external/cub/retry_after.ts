@@ -32,9 +32,10 @@ function httpDate(text: string, now: number): string {
     return Date.parse(date(year)) > cutoff ? date(year - 100) : date(year);
   }
   // asctime pads a single-digit day with a space.
-  return text.replace(/^(...) (...) ( [1-9]|[1-3]\d) (.{8}) (.{4})$/,
-    (_match, weekday: string, month: string, day: string, clock: string, year: string) =>
-      weekday + ', ' + day.replace(' ', '0') + ' ' + month + ' ' + year + ' ' + clock + ' GMT');
+  const asctime = /^(...) (...) ( [1-9]|[1-3]\d) (.{8}) (.{4})$/.exec(text);
+  if (!asctime) return text;
+  const [, weekday, month, day, clock, year] = asctime;
+  return weekday + ', ' + day!.replace(' ', '0') + ' ' + month + ' ' + year + ' ' + clock + ' GMT';
 }
 
 export function httpFailure(status: number, header: () => unknown) {
