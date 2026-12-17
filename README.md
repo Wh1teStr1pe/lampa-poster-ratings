@@ -72,7 +72,7 @@ From the repository root, review `mise.toml`, then install the tools, dependenci
 mise trust
 mise install
 bun install --frozen-lockfile
-bunx playwright-core install chromium
+bun run playwright install chromium
 prek install
 ```
 

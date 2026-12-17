@@ -2,7 +2,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { Browser, Page } from 'playwright-core';
+import type { Browser, Page } from '@playwright/test';
 import { closeBrowser, launchBrowser } from '../support/browser';
 
 const fixture = readFileSync(new URL('./fixtures/detail_page.html', import.meta.url), 'utf8');

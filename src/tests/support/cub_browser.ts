@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { Page } from 'playwright-core';
+import type { Page } from '@playwright/test';
 
 const fixture = readFileSync(new URL('../integration/fixtures/detail_page.html', import.meta.url), 'utf8');
 const bundle = fileURLToPath(new URL('../../../poster-ratings.js', import.meta.url));

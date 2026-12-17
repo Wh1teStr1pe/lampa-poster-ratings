@@ -42,7 +42,7 @@ export function automaticTransport(options: TransportOptions): CubTransport {
     return options.native(url, undefined, budget);
   }
   const attempt: CubTransport = (url, onCancel) =>
-    request(async beforeHandoff => {
+    request(async handoff => {
       if (!options.direct || hostRoute() || probing || blockedUntil > Date.now()) return host(url, onCancel);
       const testing = blockedUntil !== 0;
       if (testing) {
@@ -64,10 +64,11 @@ export function automaticTransport(options: TransportOptions): CubTransport {
           blockedUntil = Date.now() + Math.min(300_000, 30_000 * 2 ** Math.min(failures++, 4));
           options.fallback();
         }
-        await beforeHandoff();
-        const remaining = deadlineMs - Math.max(0, Date.now() - started);
-        if (remaining <= 0) throw new RatingsSourceError('timeout');
-        return host(url, onCancel, remaining);
+        return handoff(() => {
+          const remaining = deadlineMs - Math.max(0, Date.now() - started);
+          if (remaining <= 0) throw new RatingsSourceError('timeout');
+          return host(url, onCancel, remaining);
+        });
       } finally {
         if (testing) probing = false;
       }

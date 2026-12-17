@@ -34,7 +34,7 @@ A unit test may not import an adapter, the composition, bootstrap, an integratio
 
 Review responsibilities, runtime data validation, dependency injection and calls to browser globals during code review. The import graph only captures dependencies visible to static analysis. Follow the red, green, refactor cycle. For a focused iteration, run a single test file or filter by name. Run `bun test src/tests/unit`, then `bun run build` before `bun test src/tests/integration`. Run `bun run typecheck` to check the inner layers with an ECMAScript-only library, the browser entry with DOM types, the test sources and the repository checks with their own configurations. Verify scrolling on the target TV separately.
 
-The integration suite exercises the distributed bundle in headless Chromium on offline default and Cardify detail fixtures. After installing dependencies, run `bunx playwright-core install chromium` once. Rebuild the bundle before testing changes to its source.
+The integration suite exercises the distributed bundle in headless Chromium on offline default and Cardify detail fixtures. After installing dependencies, run `bun run playwright install chromium` once. Rebuild the bundle before testing changes to its source.
 
 ## Architecture audit
 
