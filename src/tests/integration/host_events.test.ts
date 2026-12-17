@@ -108,3 +108,12 @@ test('detail events reject primitive payloads and keep a native element with ind
   emit(element, { movie: {} });
   assert.deepEqual(seen, ['FORM']);
 }));
+
+test('a late detail can still arrive by event if the current activity is not readable at startup', () => withDom(win => {
+  const events = listener();
+  const host = { Listener: events.Listener, Activity: { active() { throw Error('Host starting'); } } };
+  const seen: string[] = [];
+  followDetailPages(host, body => { seen.push(body.tagName); });
+  events.emit('full', { type: 'complite', data: { movie: { id: 8 } }, body: win.document.body });
+  assert.deepEqual(seen, ['BODY']);
+}));
