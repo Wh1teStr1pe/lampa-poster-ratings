@@ -5,15 +5,32 @@ This Lampa 3.x plugin shows IMDb, Kinopoisk (KP) and TMDB scores on posters, in 
 ## Install
 
 1. Open **Settings → Extensions** in Lampa.
-2. Add the URL below and restart Lampa.
+2. Add the **Stable** URL below and restart Lampa.
 
 ```text
-https://cdn.jsdelivr.net/gh/Wh1teStr1pe/lampa-poster-ratings@main/poster-ratings.js
+https://wh1testr1pe.github.io/lampa-poster-ratings/poster-ratings.js
 ```
 
 Check a movie or series poster. A badge at the top shows the available scores, for example **IMDb 7.5 · KP 7.8 · TMDB 8.2**.
 
-The URL follows the `main` branch. To keep a fixed version, download [poster-ratings.js](poster-ratings.js), host it over HTTPS and add your own URL instead.
+[Installation page](https://wh1testr1pe.github.io/lampa-poster-ratings/) · [Releases](https://github.com/Wh1teStr1pe/lampa-poster-ratings/releases) · [Changelog](https://wh1testr1pe.github.io/lampa-poster-ratings/CHANGELOG.md)
+
+<details>
+<summary>Beta and backup URLs</summary>
+
+Install only one URL. **Beta** tracks the latest tested build on `main`.
+
+```text
+https://wh1testr1pe.github.io/lampa-poster-ratings/beta/poster-ratings.js
+```
+
+If GitHub Pages is unavailable, this **jsDelivr mirror** stays on v1.0.0. The previous jsDelivr URL with `@main` tracks development builds.
+
+```text
+https://cdn.jsdelivr.net/gh/Wh1teStr1pe/lampa-poster-ratings@v1.0.0/poster-ratings.js
+```
+
+</details>
 
 ## Settings
 
@@ -40,7 +57,7 @@ Open **Settings → Ratings**. The menu matches your interface language in all 1
 
 ## Development
 
-Install Git, [mise](https://mise.jdx.dev/) and [prek](https://prek.j178.dev/) 0.5.12 or later. Tool versions are pinned in [mise.toml](mise.toml).
+Install Git and [mise](https://mise.jdx.dev/). The project pins its tools, including [prek](https://prek.j178.dev/), in [mise.toml](mise.toml).
 
 ### Set up a checkout
 
@@ -95,6 +112,7 @@ window.lampaPosterRatingsMetrics()
 
 ## Project documentation
 
+- [Release workflow and versioning](docs/delivery.md)
 - [Contribution rules](AGENTS.md) and [Git hooks](docs/architecture/guides/tooling.md)
 - [Architecture](ARCHITECTURE.md) and [cache and request lifecycle](docs/architecture/guides/threading.md)
 - [Testing on a TV](docs/architecture/guides/testing.md)
