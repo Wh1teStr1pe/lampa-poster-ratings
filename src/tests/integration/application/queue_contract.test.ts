@@ -142,3 +142,69 @@ test('a refused request has one terminal reset and only an active subscriber see
     assert.equal(events.filter(x => x === 'RESET').length, 1);
   }
 });
+
+test('a late registration after reset cannot reset its successor or notify a discarded lease twice', async () => {
+  const { gate, events, epoch } = queue();
+  let attach!: RegisterCancellation, finish!: (n: number) => void;
+  gate.subscribe(movie, () => {}, (_, register) => new Promise(resolve => {
+    attach = register!;
+    finish = resolve;
+  }));
+  epoch.advance();
+  gate.clear();
+  let stopped = 0;
+  attach(() => { stopped++; });
+  assert.equal(stopped, 1);
+  assert.equal(events.filter(x => x === 'RESET').length, 1);
+  finish(1);
+  await settle();
+});
+
+test('a preempted attempt is interrupted once when its original viewer leaves while yielding', async () => {
+  const { gate, cancelled } = queue();
+  let interrupted = 0, finish!: (n: number) => void, other!: (n: number) => void;
+  const close = gate.subscribe(movie, () => {}, (_, register) => new Promise(resolve => {
+    finish = resolve;
+    register!(() => { interrupted++; });
+  }), () => 'background');
+  gate.subscribe(key('movie', 2), () => {}, () => new Promise(resolve => { other = resolve; }));
+  gate.subscribe(key('movie', 3), () => {}, async () => 3, () => 'detail');
+  await settle();
+  assert.equal(interrupted, 1);
+  close();
+  await settle();
+  assert.equal(cancelled.length, 0);
+  assert.equal(interrupted, 1);
+  finish(1);
+  other(2);
+  await settle();
+});
+
+test('twice disposing a live subscriber schedules one departure', async () => {
+  const { gate, events } = queue();
+  let finish!: (n: number) => void;
+  const close = gate.subscribe(movie, () => {}, () => new Promise(resolve => { finish = resolve; }));
+  close();
+  close();
+  assert.equal(events.filter(event => event === 'LEAVE').length, 1);
+  finish(1);
+  await settle();
+});
+
+test('a queued job rejected before dispatch returns a typed cancellation to its provider', async () => {
+  const failures: string[] = [];
+  const requests = engine.requests<Attempt, number>();
+  const gate = createRefreshQueue<number>(createCacheEpoch(), { report() {} }, {
+    ...requests,
+    run(key, work) {
+      return requests.run(key, stop => work(stop).catch((error: unknown) => {
+        if (error instanceof Error) failures.push(error.message);
+        throw error;
+      }));
+    },
+  }, flows(machine).createJob, () => ({ add: () => new Promise<void>(() => {}) }));
+  const close = gate.subscribe(movie, () => {}, async () => 1);
+  close();
+  await settle();
+  assert.deepEqual(failures, ['cancelled']);
+});
