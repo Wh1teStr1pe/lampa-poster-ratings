@@ -4,7 +4,10 @@ import { commitChangeSet, commitMessage, commitsAdding, commitsBetween, descends
 import { checkedCommits, pushedCommitCheck, pushedCommitProblems, pushedRange } from './pushed_commit';
 
 const range = pushedRange(process.env, isCommit);
-const commits = range ? checkedCommits(commitsBetween(range.from, range.to), commitsAdding(basename(pushedCommitCheck), range.to), descends) : [];
+const scope = process.argv.includes('--ci') ? 'event' : 'push';
+const commits = range ? checkedCommits(
+  commitsBetween(range.from, range.to, scope), commitsAdding(basename(pushedCommitCheck), range.to), descends
+) : [];
 
 report('Pushed commits', commits.flatMap(commit =>
   pushedCommitProblems(commit, commitMessage(commit), commitChangeSet(commit), isMerge(commit))));

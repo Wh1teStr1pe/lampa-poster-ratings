@@ -1,0 +1,71 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+
+const bundle = 'poster-ratings.js';
+const digest = (data: string) => createHash('sha256').update(data).digest('hex');
+function files() {
+  const root = mkdtempSync(join(tmpdir(), 'ratings-pages-'));
+  const published = join(root, 'site');
+  for (const channel of ['beta', 'stable']) {
+    mkdirSync(join(root, channel));
+    writeFileSync(join(root, channel, bundle), channel);
+    writeFileSync(join(root, channel, bundle + '.sha256'), digest(channel) + '  ' + bundle + '\n');
+    writeFileSync(join(root, channel, 'CHANGELOG.md'), 'changes for ' + channel);
+    writeFileSync(join(root, channel, 'private.txt'), 'exclude');
+  }
+  return {
+    published,
+    run(tag?: string) {
+      return spawnSync(process.execPath, ['scripts/release/site.ts', join(root, 'beta'), published,
+        ...(tag ? [tag, join(root, 'stable')] : [])], { encoding: 'utf8' });
+    },
+    corrupt(channel: string) { writeFileSync(join(root, channel, bundle), 'changed'); },
+    read(file: string) { return readFileSync(join(published, file), 'utf8'); },
+    close() { rmSync(root, { force: true, recursive: true }); },
+  };
+}
+
+test('the first beta never advertises an unpublished stable download', () => {
+  const site = files();
+  try {
+    const run = site.run();
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(site.read('beta/' + bundle), 'beta');
+    assert.ok(!existsSync(join(site.published, bundle)));
+    assert.doesNotMatch(site.read('index.html'), /data-channel="stable"/);
+    assert.match(site.read('index.html'), /data-channel="beta"/);
+  } finally { site.close(); }
+});
+
+test('a later beta preserves the released bytes and changelog, and copies only public files', () => {
+  const site = files();
+  try {
+    const run = site.run('v1.0.0');
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(site.read(bundle), 'stable');
+    assert.equal(site.read('beta/' + bundle), 'beta');
+    assert.equal(site.read('CHANGELOG.md'), 'changes for stable');
+    assert.ok(!existsSync(join(site.published, 'private.txt')));
+    assert.ok(!existsSync(join(site.published, 'beta/private.txt')));
+    assert.match(site.read('index.html'), /v1\.0\.0/);
+    assert.match(site.read('index.html'), /data-channel="stable"/);
+  } finally { site.close(); }
+});
+
+test('tampering with either channel or passing a malformed tag fails before publication', () => {
+  for (const fault of ['stable', 'beta', 'tag']) {
+    const site = files();
+    try {
+      if (fault !== 'tag') site.corrupt(fault);
+      const run = site.run(fault === 'tag' ? 'v1.0.0<script>' : 'v1.0.0');
+      assert.notEqual(run.status, 0);
+      assert.match(run.stderr, /Invalid release version|Checksum mismatch/);
+      assert.ok(!existsSync(site.published));
+    } finally { site.close(); }
+  }
+});

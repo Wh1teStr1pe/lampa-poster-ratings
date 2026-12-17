@@ -64,8 +64,10 @@ export function commitChangeSet(commit: string): ChangeSet {
 
 // The commits that `to` and every local branch and tag add over the remotes and over `from`,
 // oldest first. A push names one range, so commits on the other refs it sends are included.
-export function commitsBetween(from: string | null, to: string): string[] {
-  return entries(git(['rev-list', '-z', '--reverse', to, '--branches', '--tags', '--not', '--remotes', ...(from ? [from] : [])]));
+export function commitsBetween(from: string | null, to: string, scope: 'push' | 'event' = 'push'): string[] {
+  // A CI checkout can already have the tip under refs/remotes/origin.
+  const refs = scope === 'event' ? [] : ['--branches', '--tags', '--not', '--remotes'];
+  return entries(git(['log', '--format=%H', '-z', '--reverse', to, ...(from ? ['^' + from] : []), ...refs]));
 }
 
 // The commits that add a file with this name in any directory, in the history of `to` and the

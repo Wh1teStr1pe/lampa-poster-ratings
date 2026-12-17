@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lampa Poster Ratings · Install</title>
+<meta name="description" content="Add IMDb, Kinopoisk and TMDB scores to Lampa posters, feeds and title pages.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#12161d;color:#f8f6ef;font:17px/1.5 system-ui,sans-serif}
+main{width:min(1070px,91%);margin:auto}
+nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+nav,footer{padding:24px 0;font-size:15px}
+nav{border-bottom:1px solid #343943}
+nav b{font-size:18px;letter-spacing:-.4px}
+a{color:#d8dfe8;text-underline-offset:4px}
+a:hover{color:white}
+header{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:5%;padding:58px 0}
+h1{font-size:clamp(48px,6.1vw,80px);letter-spacing:-.065em;line-height:1;margin:0 0 22px}
+p{color:#b4bfce;margin:8px 0}
+header p{max-width:39ch}
+img{display:block;width:100%;height:auto}
+section{padding:25px 0;border-top:1px solid #343943}
+h2{font-size:23px;margin:0;letter-spacing:-.5px}
+strong{color:#a7f3ce;font-size:15px;margin-left:10px;letter-spacing:0}
+button{color:#101920;background:#a7f3ce;padding:12px 19px;font:inherit;font-weight:650;cursor:pointer;border:none;border-radius:9px}
+button:hover{background:#cbffe5}
+input{display:block;width:100%;border:1px solid #414a55;background:#1a202a;border-radius:9px;padding:14px;color:#f7fafc;font:15px/1.5 monospace;margin:14px 0}
+summary{cursor:pointer;font-weight:600}
+details .row{margin:18px 0}
+details button{color:white;background:#323d4d}
+details button:hover{background:#42526a}
+footer{border-top:1px solid #343943;color:#b4bfce}
+@media(max-width:760px){header{display:flex;flex-direction:column;align-items:start;padding:32px 0;gap:24px}header p{max-width:none}input{font-size:16px}button{font-size:15px}}
+</style>
+</head>
+<body>
+<main>
+<nav><b>Lampa Poster Ratings</b><a href="https://github.com/Wh1teStr1pe/lampa-poster-ratings">GitHub ↗</a></nav>
+<header>
+<div><h1>Ratings at<br>a glance.</h1><p>See IMDb, Kinopoisk and TMDB scores on posters, in your feed and on title pages. Works with Lampa 3.x and Cardify.</p></div>
+<img src="preview.png" width="1266" height="627" alt="The plugin on three sample posters, with scores centered along the top">
+</header>
+<!-- stable -->
+<section data-channel="stable">
+<div class="row"><h2>Install Stable <strong>{{version}}</strong></h2><button type="button">Copy stable URL</button></div>
+<input aria-label="Stable plugin URL" readonly value="https://wh1testr1pe.github.io/lampa-poster-ratings/poster-ratings.js">
+<p>Paste the URL in <b>Settings → Extensions</b> and restart Lampa. Choose your sources in <b>Settings → Ratings</b>.</p>
+<p><a href="https://github.com/Wh1teStr1pe/lampa-poster-ratings/releases/tag/{{version}}">Release notes</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="poster-ratings.js.sha256">SHA-256</a></p>
+</section>
+<!-- end stable -->
+<section>
+<details data-channel="beta">
+<summary>Try Beta</summary>
+<div class="row"><p>Beta follows tested changes on main. Install only one channel.</p><button type="button">Copy beta URL</button></div>
+<input aria-label="Beta plugin URL" readonly value="https://wh1testr1pe.github.io/lampa-poster-ratings/beta/poster-ratings.js">
+</details>
+</section>
+<footer><span>For Lampa 3.x</span><a href="https://github.com/Wh1teStr1pe/lampa-poster-ratings/issues">Report a problem ↗</a></footer>
+</main>
+<script>
+for (const channel of document.querySelectorAll('[data-channel]')) {
+  const button = channel.querySelector('button')
+  const field = channel.querySelector('input')
+  const label = button.textContent
+  field.addEventListener('click', () => field.select())
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(field.value)
+      button.textContent = 'Copied'
+    } catch {
+      field.select()
+      button.textContent = 'URL selected'
+    }
+    setTimeout(() => { button.textContent = label }, 2200)
+  })
+}
+</script>
+</body>
+</html>

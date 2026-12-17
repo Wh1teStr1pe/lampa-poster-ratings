@@ -426,3 +426,18 @@ test('a commit made before the push check moved is still checked', () => {
     assert.match(pushed.output, /found 1 problem[\s\S]*Conventional Commits/);
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
+
+test('CI checks the event range even after checkout has fetched its tip into origin', () => {
+  const { repo, stage } = repository({ 'scripts/checks/pushed/check_pushed_commits.ts': '// stand-in\n' });
+  try {
+    stage({ 'invalid.md': 'changed\n' });
+    fixtureCommit(repo, 'Missing type');
+    git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    const result = spawnSync(process.execPath, [script('pushed/check_pushed_commits.ts'), '--ci'], {
+      cwd: repo, encoding: 'utf8', env: fixtureEnv({ PRE_COMMIT_FROM_REF: 'HEAD~1', PRE_COMMIT_TO_REF: 'HEAD' }),
+    });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stdout + result.stderr, /Conventional Commits/);
+    assert.equal(pushCheck(repo, 'HEAD~1').status, 0);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
