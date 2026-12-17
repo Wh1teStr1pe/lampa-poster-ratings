@@ -60,3 +60,26 @@ The integration suite runs 2,500 fast-check sequences with seed 421712. The inde
 Run `bun test src/tests/integration/application` for the composed request graph. The `async_lifecycle` suite injects failures through the dispatch, request and timer ports and checks the public view and preload contracts. The `turnover` suite forces subscriber interleavings. Use `cub_transport_contract`, `indexeddb_connection` and `system_ports_contract` for adapter failures. Run browser suites individually after rebuilding, then run `bun run test` for the entire project. See the [resource ownership table](threading.md#completion-and-cancellation-contracts).
 
 At each await or callback boundary, check who can finish the operation, who can still consume it, how the last interest leaves, and which events are legal after reset. Check both the waiting subscriber and the physical worker. Verify the next item and a subsequent attempt separately. A failure injector should preserve the contract of every unaffected port.
+
+## Local diagnostics
+
+Run this in the WebView DevTools console after the plugin loads.
+
+```js
+window.lampaPosterRatingsMetrics()
+```
+
+The snapshot is read-only and covers the current page. Missing counters are zero. The plugin keeps the counters on the device and records no title IDs, URLs or credentials in them.
+
+| Counter | Interpretation |
+| --- | --- |
+| `firstScoreMs` / `firstScoreSamples` | Mean time in milliseconds from tracking a view to delivering its first IMDb or Kinopoisk score. |
+| `queueMs` / `queueSamples` | Mean time in milliseconds from requesting a refresh to starting the lookup. |
+| `directAttempts`, `nativeAttempts` | Physical attempts on each route. A handoff counts once on each route. |
+| `sourceProbes` | Checks that CUB accepts requests again after throttling. |
+| `routeProbes` | Checks that the direct route works again after a connection failure. |
+| `prefetchProbes` | Distant titles sampled after a series of unproductive lookups. |
+| `backgroundUseful` | Fresh background results that changed a selected score. |
+| `backgroundViewed` | Useful results followed by a foreground display of that title in the same active list. Each title counts once per batch. |
+
+Only divide by positive sample counts. The ratio of `backgroundViewed` to `backgroundUseful` measures subsequent displays in the same list. It excludes later visits and does not measure viewing time.
