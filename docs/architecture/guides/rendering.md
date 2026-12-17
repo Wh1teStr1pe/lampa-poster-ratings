@@ -13,7 +13,7 @@ The controller wires host events and settings. A rating target pairs the current
 | Default details | Render separate scores using Lampa's native markup before certification or status. Hide the original fields while replacements are visible. | Remove the hiding class; Lampa controls which native fields are visible. |
 | Cardify details | Place the same separate scores after the fire reaction and before certification or status in the right panel. | Remove plugin scores and leave the host row visible. |
 
-Detail scores use the host's `full-start__rate` class. Each value precedes its source name in TMDB, IMDB and KP order. The plugin reuses its own nodes by source, including when a score arrives late. Posters keep the combined badge.
+Detail scores use the host's `full-start__rate` class. Posters, feed entries and detail pages share IMDb, KP and TMDB order, skipping missing scores. In detail and feed blocks the value precedes the source name. The plugin reuses its own nodes by source, including when a score arrives late. Posters keep the combined badge.
 
 Both detail themes space adjacent scores by 0.45em of the score font. The gap before the age label matches the native gap after it. In Cardify the collapsed reaction count takes up its actual width, with the same gap before the first score. The right panel moves below the actions when the two cannot fit side by side. Expanded reactions can wrap separately on narrower screens. These Cardify rules use CSS `:has()` to apply only while the plugin displays scores.
 

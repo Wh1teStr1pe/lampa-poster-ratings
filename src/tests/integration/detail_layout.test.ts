@@ -36,11 +36,11 @@ for (const theme of ['default', 'Cardify'] as const) {
       await page.addScriptTag({ path: bundle });
 
       const titles = [
-        { id: 1, imdb: '8.6', kp: '8.3', labels: ['8.3 TMDB', '8.6 IMDB', '8.3 KP'] },
+        { id: 1, imdb: '8.6', kp: '8.3', labels: ['8.6 IMDB', '8.3 KP', '8.3 TMDB'] },
         { id: 2, imdb: '8.6', kp: null, labels: ['8.6 IMDB'] },
         { id: 3, imdb: null, kp: '8.3', labels: ['8.3 KP'] },
         { id: 4, imdb: null, kp: null, labels: [] },
-        { id: 1, imdb: null, kp: null, labels: ['8.3 TMDB', '8.6 IMDB', '8.3 KP'] },
+        { id: 1, imdb: null, kp: null, labels: ['8.6 IMDB', '8.3 KP', '8.3 TMDB'] },
       ];
       for (const { id, imdb, kp, labels } of titles) {
         await page.evaluate(movie => {
@@ -156,7 +156,7 @@ test('default details keep the rating row intact with reactions disabled, enable
         right.querySelector('.button--reaction')!.remove();
         return [disabled, enabled, await measure()] as const;
       }, width);
-      assert.deepEqual(states[0].labels, ['8.0 TMDB', '7.5 IMDB', '7.8 KP', '17+', 'Completed']);
+      assert.deepEqual(states[0].labels, ['7.5 IMDB', '7.8 KP', '8.0 TMDB', '17+', 'Completed']);
       assert.equal(states[0].start, 0);
       const expectedGaps = [.65, .65, 1.12, 1.12];
       states[0].gaps.forEach((gap, i) => assert.ok(Math.abs(gap - expectedGaps[i]!) < .02, 'Gap ' + i + ': ' + gap));
@@ -256,7 +256,7 @@ test('Cardify reserves no space for disabled reactions and keeps the scores besi
         gap: first.getBoundingClientRect().left - panel.getBoundingClientRect().left };
     });
     assert.deepEqual(layout, { disabled: true, enabled: false, disabledAgain: true, gap: 0, offset: 0 });
-    assert.deepEqual(await page.locator('.lpr-detail-score').allTextContents(), ['8.0TMDB', '7.5IMDB', '7.8KP']);
+    assert.deepEqual(await page.locator('.lpr-detail-score').allTextContents(), ['7.5IMDB', '7.8KP', '8.0TMDB']);
   } finally { await page.close(); }
 });
 

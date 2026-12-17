@@ -32,7 +32,11 @@ for (const size of [16, 22]) for (const kind of ['poster', 'feed', 'standard', '
         area.innerHTML = '<div class="card"><div class="card__view"></div></div>';
         Object.assign(area.querySelector('.card')!, { card_data: movie });
       } else if (kind === 'feed') {
-        area.innerHTML = '<div class="activity__body"><div class="feed"><div class="feed-item"><div class="feed-item__head"><div class="feed-item__label">New</div></div><div class="feed-item__info">2026 / IMDB 7.5 / KP 7.8</div></div></div></div>';
+        area.innerHTML = '<div class="activity__body"><div class="feed"><div class="feed-item"><img hidden class="feed-item__poster-img" src="data:,fixture.jpg"><div class="feed-item__head"><div class="feed-item__label">New</div></div><div class="feed-item__info">2026 / IMDB 7.5 / KP 7.8</div></div></div></div>';
+        document.dispatchEvent(new CustomEvent('request_secuses', { detail: {
+          params: { url: '/api/feed/all' },
+          data: { result: [{ card_id: 1, card_type: 'movie', data: { ...movie, poster_path: 'data:,fixture.jpg' } }] },
+        } }));
       } else {
         const clone = (id: string) => document.querySelector<HTMLTemplateElement>('#' + id)!.content.cloneNode(true);
         const right = document.querySelector('.full-start-new__right')!;
@@ -49,6 +53,9 @@ for (const size of [16, 22]) for (const kind of ['poster', 'feed', 'standard', '
     }, { size, kind });
     const target = page.locator(kind === 'poster' ? '.card__view' : '.activity');
     await expect(target.locator(kind === 'poster' ? '.lampa-poster-ratings' : kind === 'feed' ? '.lpr-feed-score' : '.lpr-detail-score').first()).toBeVisible();
+    if (kind !== 'poster') {
+      await expect(target.locator('.lpr-feed-score,.lpr-detail-score')).toHaveText(['7.5IMDB', '7.8KP', '8.2TMDB']);
+    }
     await expect(target).toHaveScreenshot(kind + '-' + size + '.png');
   });
 }

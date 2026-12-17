@@ -130,7 +130,7 @@ test('old inline text cannot seed a different movie after artwork changes first'
     await page.locator('.feed-item').evaluate(el => el.insertAdjacentHTML('beforeend',
       '<div class="feed-item__info">2025 / KP 9.0</div>'));
     await page.waitForTimeout(70);
-    assert.deepEqual(await page.locator('.lpr-feed-score').allTextContents(), ['6.0TMDB', '9.0KP']);
+    assert.deepEqual(await page.locator('.lpr-feed-score').allTextContents(), ['9.0KP', '6.0TMDB']);
     await page.locator('.feed-item img').evaluate(image => image.setAttribute('src', '/2.jpg'));
     await page.waitForTimeout(70);
     await page.locator('.feed-item__info').evaluate(el => { el.textContent = '2026'; });
@@ -172,12 +172,12 @@ test('reloading the same title keeps its local inline rating beside a changed TM
     await page.locator('.feed-item').evaluate(el => el.insertAdjacentHTML('beforeend',
       '<div class="feed-item__info">2025 / KP 9.0</div>'));
     const scores = page.locator('.lpr-feed-score');
-    assert.deepEqual(await scores.allTextContents(), ['6.0TMDB', '9.0KP']);
+    assert.deepEqual(await scores.allTextContents(), ['9.0KP', '6.0TMDB']);
     await page.evaluate(detail => {
       document.dispatchEvent(new CustomEvent('request_secuses', { detail }));
       document.querySelector('.feed-item')!.dispatchEvent(new Event('update'));
     }, response([entry(1, { vote_average: 7.2 })]));
-    assert.deepEqual(await scores.allTextContents(), ['7.2TMDB', '9.0KP']);
+    assert.deepEqual(await scores.allTextContents(), ['9.0KP', '7.2TMDB']);
   } finally { await page.close(); }
 });
 

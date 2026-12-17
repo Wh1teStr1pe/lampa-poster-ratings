@@ -57,7 +57,7 @@ test('feed redraw preserves native nodes, updates metadata once and restores the
     assert.equal(metadata.textContent, '2025');
     assert.equal(info.textContent, '2026 / KP 7');
     assert.deepEqual([...group.children].map(node => [node.getAttribute('data-lpr-source'), node.textContent]),
-      [['tmdb', '8.2TMDB'], ['imdb', '7.5IMDB'], ['kp', '7.8KP']]);
+      [['imdb', '7.5IMDB'], ['kp', '7.8KP'], ['tmdb', '8.2TMDB']]);
     assert.equal(group.querySelectorAll('.lpr-feed-score.full-start__rate').length, 3);
     group.classList.add('host-focus');
     const nodes = [...group.children];
@@ -90,7 +90,7 @@ test('detail ratings precede the direct status and never enter a nested age grou
   try {
     row.innerHTML = '<div><i class="full-start__pg"></i></div><b class="full-start__status">New</b>';
     drawDetailRatings(row, scores);
-    assert.equal(row.lastElementChild?.previousElementSibling?.textContent, '7.8KP');
+    assert.equal(row.lastElementChild?.previousElementSibling?.textContent, '8.2TMDB');
     for (const name of ['lpr-detail-score', 'lpr-feed-row', 'lpr-feed-score', 'lpr-feed-metadata', 'lampa-poster-ratings']) {
       const probe = row.ownerDocument.createElement('span');
       probe.className = name;
