@@ -21,7 +21,7 @@ test('maintenance has independent bounded schedules and no release permissions',
     for (const key of expected) assert.ok(config.jobs[key]!.if.includes(cron), key);
   }
   for (const job of Object.values(config.jobs)) {
-    assert.match(job.name.replace('${{ matrix.shard }}', 'domain'), /^[a-z]+ \/ [a-z0-9-]+$/);
+    assert.match(job.name.replace('${{ matrix.shard }}', 'domain').replace('${{ matrix.layer }}', 'domain'), /^[a-z]+ \/ [a-z0-9-]+$/);
     for (const [key, value] of Object.entries(job.permissions ?? {})) {
       if (value === 'write') assert.equal(key, 'security-events');
     }

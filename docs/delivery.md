@@ -63,7 +63,7 @@ The [maintenance workflow](../.github/workflows/maintenance.yml) runs only on ma
 
 The root project uses one direct browser dependency, `@playwright/test`. Run its local CLI with `bun run playwright install chromium`. The weekly compatibility job installs a separate browser from the lockfile in `.github/ci/compat` in a temporary directory. When upgrading the main browser, refresh this pin to the previous Playwright minor line and test both engines against the current runner.
 
-Use the printed `RATINGS_SEED` with `RATINGS_EXTENDED=1` to reproduce model failures. The weekly jobs split the domain, session layer (two parts), use cases and CUB into five sets. The CUB job runs `bun run test:cub` against the adapters. The other four jobs keep the domain, application and transport contract checks. A detected mutation stops its own test process at the first failure. The regular CI test jobs still run all tests. Each has its own incremental cache and report. The workflow tests verify that every weekly target belongs to exactly one job. Mutation runs have a 30-minute cap per job. A timeout is an incomplete run. Inspect survivors for observable behavior and add regression tests or document equivalence. The command runner uses targeted suites per layer. Its scores depend on those suites. The endurance run uses fake network and storage and samples retained resources every 500 rows. It never contacts CUB.
+Use the printed `RATINGS_SEED` with `RATINGS_EXTENDED=1` to reproduce model failures. The weekly jobs split the domain, session layer (two parts), use cases and CUB into five sets. The CUB job runs `bun run test:cub` against the adapters. The other four jobs keep the domain, application and transport contract checks. A detected mutation stops its own test process at the first failure. The regular CI test jobs still run all tests. Each has its own incremental cache and report. The workflow tests verify that every weekly target belongs to exactly one job. Mutation runs have a 30-minute cap per job. A timeout is an incomplete run. Inspect survivors for observable behavior and add regression tests or document equivalence. The command runner uses targeted suites per layer. Its scores depend on those suites. The monthly run distributes all production TypeScript files across nine fresh jobs. A workflow test checks that each file belongs to exactly one job. The endurance run uses fake network and storage and samples retained resources every 500 rows. It never contacts CUB.
 
 Schedule TypeScript and Node type major upgrades as dedicated migrations. Dependabot still proposes their minor and patch versions. Before moving compiler lines, verify the compiler API used by repository checks, the type-aware linter and strict type checking. Align Node declarations with the runtime in mise.toml. Other major updates stay visible for manual review. All updates to TypeScript and @types/node require manual review.
 
@@ -95,14 +95,14 @@ gh attestation verify "$dir/poster-ratings.js" --repo "$repo"
 - [Immutable releases](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases) protect published files and tags. For a regression, revert the change with a release-worthy commit, run checks and publish a new patch. Never move a published tag.
 - Test both URLs on the target device. Verify actual ratings, one request per title and a warm reload. Browser fixtures cannot establish reachability from the TV.
 
-### Reviewing CUB mutations
+## Reviewing mutations
 
-Weekly CUB and monthly infrastructure jobs include `review.json` next to the original Stryker HTML and JSON. Start with `pending`. Keep the original result for comparison. To repeat the review from the repository root after a CUB run, use the following command.
+Every weekly and monthly mutation job includes `review.json` next to the original Stryker HTML and JSON. Start with `pending`. Keep the original result for comparison. To repeat the review from the repository root after a mutation run, use the following command.
 
 ```sh
-jq -e -f .github/ci/cub-mutations.jq reports/mutation/mutation.json
+jq -e --slurpfile rules .github/ci/reviewed-mutants.json -f .github/ci/mutation-review.jq reports/mutation/mutation.json
 ```
 
 - `ignored` records three Stryker exclusions with inline reasons. The cleanup handlers already tolerate missing callbacks, and ending the browser capability check with an empty catch also returns undefined.
-- `equivalent` lists two reviewed conditional replacements that survived. Stryker still executes both sides of each condition. A line directive would also suppress the opposite replacements, which tests detect. The review matches the file, exact unique statement, source span, operator and replacement. Changed or ambiguous cases stay pending.
+- `equivalent` lists survivors matching the reviewed cases in [reviewed-mutants.json](../.github/ci/reviewed-mutants.json). Stryker executes these cases and records their original outcomes. A line directive would also suppress the opposite replacements, which tests detect. The review matches the file, unique source context, expression, operator and replacement. Changed or ambiguous cases stay pending.
 - `pending` lists all other survivors. Review the observation that should change, reproduce it with a failing test and rerun the affected shard. Revisit exclusions when a cleanup or fallback contract changes. The review never rewrites Stryker results or changes its score.

@@ -250,10 +250,9 @@ jobs:
             command='bun test --bail src/tests/unit/domain src/tests/unit/application src/tests/integration/application src/tests/integration/transport_edges.test.ts src/tests/integration/cub_transport_contract.test.ts'
           fi
           bun run mutation --mutate "$SOURCES" --commandRunner.command "$command"
-      - name: Separate reviewed CUB equivalents from new survivors
-        if: matrix.shard == 'cub'
+      - name: Separate reviewed equivalents from new survivors
         run: |
-          jq -e -f .github/ci/cub-mutations.jq reports/mutation/mutation.json > reports/mutation/review.json
+          jq -e --slurpfile rules .github/ci/reviewed-mutants.json -f .github/ci/mutation-review.jq reports/mutation/mutation.json > reports/mutation/review.json
           jq 'map_values(length)' reports/mutation/review.json
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -264,7 +263,7 @@ jobs:
           if-no-files-found: error
 
   full:
-    name: test / mutation-full
+    name: test / mutation-full-${{ matrix.layer }}
     if: github.ref == 'refs/heads/main' && (github.event.schedule == '17 5 1 * *' || inputs.suite == 'monthly')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -276,14 +275,26 @@ jobs:
             sources: src/domain/**/*.ts
             command: bun test src/tests/unit/domain
           - layer: application
-            sources: src/application/**/*.ts
-            command: bun test src/tests/unit/application src/tests/integration/application
+            sources: src/application/session/**/[a-p]*.ts
+            command: &application-tests bun test --bail src/tests/unit/application src/tests/integration/application
+          - layer: session-q-z
+            sources: src/application/session/**/[q-z]*.ts
+            command: *application-tests
+          - layer: application-scenarios
+            sources: src/application/use_cases/**/*.ts,src/application/composition/**/*.ts,src/application/contracts/**/*.ts,src/application/dto/**/*.ts,src/application/facade/**/*.ts,src/application/mappers/**/*.ts,src/application/ports/**/*.ts
+            command: *application-tests
           - layer: infrastructure
-            sources: src/infrastructure/**/*.ts
-            command: bun run test:cub --bail src/tests/integration/application src/tests/integration/*contract.test.ts
+            sources: src/infrastructure/external/**/*.ts
+            command: &adapter-tests bun run test:cub --bail src/tests/integration/application src/tests/integration/*contract.test.ts
+          - layer: storage-and-system
+            sources: src/infrastructure/repositories/**/*.ts,src/infrastructure/system/**/*.ts
+            command: *adapter-tests
           - layer: presentation
-            sources: src/presentation/**/*.ts
-            command: bun test src/tests/unit/presentation src/tests/integration/badge.test.ts src/tests/integration/poster_controller.test.ts src/tests/integration/presentation_edges.test.ts src/tests/integration/observe_cards.test.ts
+            sources: src/presentation/lampa/host/**/*.ts
+            command: &presentation-tests bun test --bail src/tests/unit/presentation src/tests/integration/badge.test.ts src/tests/integration/poster_controller.test.ts src/tests/integration/presentation_edges.test.ts src/tests/integration/observe_cards.test.ts
+          - layer: presentation-views
+            sources: src/presentation/lampa/controllers/**/*.ts,src/presentation/lampa/markup/**/*.ts,src/presentation/lampa/presenters/**/*.ts,src/presentation/lampa/settings/**/*.ts,src/presentation/lampa/sources/**/*.ts,src/presentation/lampa/views/**/*.ts
+            command: *presentation-tests
           - layer: bootstrap
             sources: src/bootstrap.ts
             command: bun run build && bun test src/tests/integration/local_metrics.test.ts
@@ -299,10 +310,9 @@ jobs:
           SOURCES: ${{ matrix.sources }}
           TEST_COMMAND: ${{ matrix.command }}
         run: bun run mutation --force --mutate "$SOURCES" --commandRunner.command "$TEST_COMMAND"
-      - name: Separate reviewed CUB equivalents from new survivors
-        if: matrix.layer == 'infrastructure'
+      - name: Separate reviewed equivalents from new survivors
         run: |
-          jq -e -f .github/ci/cub-mutations.jq reports/mutation/mutation.json > reports/mutation/review.json
+          jq -e --slurpfile rules .github/ci/reviewed-mutants.json -f .github/ci/mutation-review.jq reports/mutation/mutation.json > reports/mutation/review.json
           jq 'map_values(length)' reports/mutation/review.json
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
