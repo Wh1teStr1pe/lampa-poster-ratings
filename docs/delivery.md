@@ -1,6 +1,6 @@
 # Publishing Lampa Poster Ratings
 
-Use [Delivery](https://github.com/Wh1teStr1pe/lampa-poster-ratings/actions/workflows/delivery.yml) on `main`. A push publishes Preview after verification. A pull request only runs checks. To publish Stable, choose **Run workflow**, select **main**, enable **Publish the next stable version from main** and confirm. You can also start the release from a local checkout with GitHub CLI.
+Use [CI/CD](https://github.com/Wh1teStr1pe/lampa-poster-ratings/actions/workflows/delivery.yml) on `main`. A push publishes Preview after verification. Ordinary pull requests run checks without publication. To publish Stable, choose **Run workflow**, select **main**, enable **Publish the next stable version from main** and confirm. You can also start the release from a local checkout with GitHub CLI.
 
 ```sh
 gh workflow run delivery.yml --ref main -f release=true
@@ -29,23 +29,43 @@ bun scripts/release/prepare.ts . "$out/candidate"
 ls "$out/candidate"
 ```
 
-## Delivery and permissions
+## Pull requests and checks
 
-| Job | Responsibility |
+The [CI/CD workflow](../.github/workflows/delivery.yml) uses separate GitHub jobs for independent responsibilities. Shared checkout and tool steps are pinned by commit. The resulting jobs run in parallel where their dependencies permit it.
+
+| Group | Jobs and behavior |
 | --- | --- |
-| Repository and commit checks | Run the [prek checks](architecture/guides/tooling.md), reject uncommitted formatting fixes and apply message, threshold and ADR rules to the event range. A checkout can already contain the new commits under origin. |
-| Workflow security, secrets and dependencies | Check Actions and shell steps with actionlint, ShellCheck and zizmor. Scan history with Gitleaks and fail on high and critical dependency advisories. |
-| Reproduce, test and package | Build with a frozen lockfile, compare the output to the committed file and run the complete suite in Bun and Chromium. Generate a checksum and runtime SBOM from the lockfile. |
-| Publish immutable release | On an approved manual run, verify the digest, attest the exact file and publish the release with its tag at the tested SHA. No checkout or package installation in this job. |
-| Assemble stable and preview channels | Use the tested candidate for Preview. Fetch Stable from the published release and compare the file with the tagged tree. Reject missing or inconsistent checksums. |
-| Deploy GitHub Pages | Deploy only the assembled public files through the main-only github-pages environment. |
-| Check live downloads | Fetch each published URL over HTTPS and compare its digest with the expected bytes. |
+| Quality | `lint` runs typed Oxlint. `typecheck` checks all TypeScript projects. `repository` runs prek, architecture and commit checks. `workflows` checks Actions, shell steps and permissions. `pull-request` verifies the title, TDD evidence, branch identity, issue and version impact. |
+| Security | `secrets` runs Gitleaks. `dependencies` runs Bun Audit and OSV-Scanner. `codeql` scans JavaScript and TypeScript. High and critical findings and failed scanners block delivery. |
+| Build | `plugin` reproduces the checked-in browser bundle and uploads its bytes and digest. |
+| Test | `unit`, `integration`, `e2e` and `visual` produce JUnit reports. Browser jobs compare the build artifact to the checkout. Playwright Test records expected, actual and diff images and retains a trace on failure. |
+| Report | `coverage` measures an isolated instrumented tree. `diff-coverage` runs diff-cover against the event base. Both require 100 percent coverage. |
+| CI | `required` evaluates all 15 direct checks even if a dependency fails or is skipped. A failed gate prevents release, deployment and bot merges. |
+| Release | `package` produces the candidate, changelog, version and CycloneDX SBOM. `stable` runs only for a manual release with a new version. |
+| Publish | `pages-build` preserves Stable from the immutable release and assembles Preview from the checked candidate. `pages-deploy` deploys the site. `smoke` validates the public HTTPS response bytes. |
+| Dependencies | `merge-patch` verifies the exact signed bot commit and a single direct development patch. `refresh-preview` dispatches a main check without a release after the bot merge. No PR code runs in either job. |
 
-The workflow uses standard Ubuntu runners and a read-only token by default. Only release and deploy jobs request write access. Third-party actions are pinned by commit. Dependabot proposes weekly updates for Actions and Bun. The [GitHub hardening guide](https://docs.github.com/en/actions/reference/security/secure-use), [OpenSSF guide](https://best.openssf.org/Concise-Guide-for-Developing-More-Secure-Software.html) and [WordPress workflow checks](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/github-actions/) inform these choices. See also [GitHub Pages deployment](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+Protect main with a ruleset. Require an up-to-date branch, squash PR, resolved conversations, the GitHub Actions status `ci / required` and CodeQL merge protection for high or critical alerts. Block deletion and force pushes. No second human approval is required for a solo maintainer. The maintainer reviews ordinary merges manually. GitHub removes the source branch after a merge. The owner exception only covers the optional issue number. See the [contribution rules](../AGENTS.md#pull-requests-and-local-review).
+
+The comparison of the PR manifest to the base manifest requires the same dependency keys, exactly one increasing patch within the same major and minor, no changes to any other manifest field and only package.json and bun.lock in the diff. Mixed upgrades, ranges, runtime updates, major or minor changes and Actions updates require manual review.
+
+## Maintenance
+
+The [maintenance workflow](../.github/workflows/maintenance.yml) runs only on main. Choose a suite in **Run workflow** to reproduce a schedule without deploying. Times below are local to Yekaterinburg (UTC+5). GitHub may delay scheduled runs.
+
+| When | Suite | Checks |
+| --- | --- | --- |
+| Daily at 09:17 | daily | Dependency advisories, online zizmor, workflow syntax, Stable, Preview and release mirror downloads and browser startup |
+| Tuesdays at 09:37 | weekly | CodeQL, history scan, OpenSSF Scorecard without public publication, 25,000 model sequences, incremental Stryker, current and previous Chromium, release provenance and rebuild |
+| First of each month at 10:17 | monthly | Fresh mutation analysis by layer and a simulated 100,000-row Chromium endurance run |
+
+Use the printed `RATINGS_SEED` with `RATINGS_EXTENDED=1` to reproduce model failures. Mutation runs have a 30-minute cap per job. A timeout is an incomplete run. Inspect survivors for observable behavior and add regression tests or document equivalence. The command runner uses targeted suites per layer. Its scores depend on those suites. The endurance run uses fake network and storage and samples retained resources every 500 rows. It never contacts CUB.
+
+Enable Dependabot alerts and security updates separately from its weekly version checks. Review the [GitHub schedule limits](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) if a schedule stops.
 
 ## Security boundaries
 
-- The [secure use reference](https://docs.github.com/en/actions/reference/security/secure-use) recommends full commit pins and minimum token permissions. Pull requests use the pull_request event with read access. Privileged jobs never run package installation or project code. They consume artifacts from the same workflow run.
+- The [secure use reference](https://docs.github.com/en/actions/reference/security/secure-use) recommends full commit pins and minimum token permissions. PR tests use read access. CodeQL receives only the extra security event permission. The bot merge and follow-up dispatch jobs use separate, limited tokens. Privileged jobs never run package installation or project code. They consume artifacts from the same workflow run.
 - The [workflow](../.github/workflows/delivery.yml) checks the selected SHA against main before release and site assembly. Only the main branch can deploy through the Pages environment. Keep GitHub release immutability enabled.
 - [Dependabot](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories) checks Actions and the text Bun lockfile. Review its pull requests normally. The dependency audit checks known advisories, while the lockfile test rejects unexpected sources and missing integrity hashes.
 - [Syft](https://github.com/anchore/syft) inventories runtime dependencies from the lockfile. The workflow checks that the inventory contains every direct production dependency. The inventory describes dependency resolution and does not measure which code survived bundling.

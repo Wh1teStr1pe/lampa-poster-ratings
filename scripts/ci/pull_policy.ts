@@ -1,3 +1,4 @@
+import { prose } from '../checks/doc_links/markdown_prose';
 import { commitMessageProblems } from '../checks/commit_message/commit_message';
 
 export interface Proposal {
@@ -26,7 +27,7 @@ function checkBranch(pr: Proposal, issueExists: (id: string) => boolean) {
 
 // Check the prospective squash message as well as the separate commits checked by prek.
 export function checkProposal(input: Proposal, issueExists: (id: string) => boolean) {
-  const pr = { ...input, body: input.body.replace(/<!--[\s\S]*?(?:-->|$)/g, ' ').replace(/\r\n/g, '\n') };
+  const pr = { ...input, body: prose(input.body.replace(/<!--[\s\S]*?(?:-->|$)/g, ' ')).join('\n') };
   checkBranch(pr, issueExists);
   const message = pr.title + '\n\n' + pr.body;
   const problems = commitMessageProblems(message, false);

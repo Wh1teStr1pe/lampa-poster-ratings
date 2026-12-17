@@ -75,3 +75,38 @@ test('a same-sized counter map from another build cannot satisfy a baseline', ()
     assert.match(fixture.run().stderr, /Stale coverage/);
   } finally { fixture.close(); }
 });
+
+test('a malformed branch vector and a missing scope cannot masquerade as full coverage', () => {
+  const fixture = collect(true);
+  try {
+    const baseline = JSON.parse(readFileSync(join(fixture.dir, 'empty.json'), 'utf8'));
+    const sample = baseline['src/sample.ts'];
+    fixture.put('empty', { 'src/sample.ts': sample });
+    assert.match(fixture.run().stderr, /Missing tools baseline/);
+    fixture.put('empty', { 'scripts/sample.ts': baseline['scripts/sample.ts'] });
+    assert.match(fixture.run().stderr, /Missing plugin baseline/);
+    const branch = { ...sample, b: { 0: [0, 0] } };
+    fixture.put('empty', { ...baseline, 'src/sample.ts': branch });
+    fixture.put('bun-1', { 'src/sample.ts': { ...branch, b: { 0: [1] } } });
+    fixture.put('web-1', { 'src/sample.ts': { ...branch, b: { 0: [1] } } });
+    assert.match(fixture.run().stderr, /Invalid branch counters/);
+  } finally { fixture.close(); }
+});
+
+test('only complementary branch outcomes in the same source can close the branch gate', () => {
+  const fixture = collect(true);
+  try {
+    const baseline = JSON.parse(readFileSync(join(fixture.dir, 'empty.json'), 'utf8'));
+    const sample = baseline['src/sample.ts'];
+    const loc = sample.statementMap[0];
+    sample.branchMap = { 0: { type: 'if', loc, locations: [loc, sample.statementMap[1]], line: 1 } };
+    sample.b = { 0: [0, 0] };
+    const source = (count: number[]) => ({ ...sample, b: { 0: count }, s: { 0: 1, 1: 1 } });
+    fixture.put('empty', baseline);
+    fixture.put('bun-1', { 'src/sample.ts': source([1, 0]), 'scripts/sample.ts': { ...baseline['scripts/sample.ts'], s: { 0: 1, 1: 1 } } });
+    fixture.put('web-1', { 'src/sample.ts': source([1, 0]) });
+    assert.match(fixture.run().stderr, /Uncovered plugin branches: 1/);
+    fixture.put('web-1', { 'src/sample.ts': source([0, 1]) });
+    assert.equal(fixture.run().status, 0);
+  } finally { fixture.close(); }
+});

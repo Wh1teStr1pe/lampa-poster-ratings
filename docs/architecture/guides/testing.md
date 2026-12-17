@@ -83,3 +83,27 @@ The snapshot is read-only and covers the current page. Missing counters are zero
 | `backgroundViewed` | Useful results followed by a foreground display of that title in the same active list. Each title counts once per batch. |
 
 Only divide by positive sample counts. The ratio of `backgroundViewed` to `backgroundUseful` measures subsequent displays in the same list. It excludes later visits and does not measure viewing time.
+
+## Coverage and visual baselines
+
+Run the following from the root with dependencies and Chromium installed.
+
+```sh
+bun run lint
+bun run test:visual
+bun run coverage
+```
+
+The ordinary test command tests the production bundle. The separate coverage run instruments every executable TypeScript module in the plugin and in `scripts/` in an isolated tree. Test harnesses, type-only files and dependencies are outside those scopes. Workflow configuration and shell policies have explicit contract tests. Collect browser counters before closing and reloading pages. Merge the Bun and Chromium counters using the same Istanbul identities. Reject missing sources, mismatched identities and incomplete maps. Compare covered and total counts for all four metrics without rounding. Open `reports/coverage/plugin/index.html` and `reports/coverage/tools/index.html` for the two reports. The same run generates LCOV, Cobertura and JSON.
+
+Use the platform-specific images in `visual/baseline/` for Chromium on Linux and macOS. Review every diff before replacing a baseline. To deliberately regenerate local references, run:
+
+```sh
+bunx playwright test --update-snapshots=all
+```
+
+A focused mutation check can be run separately.
+
+```sh
+bun run mutation --force --mutate src/domain/value_objects/score.ts
+```

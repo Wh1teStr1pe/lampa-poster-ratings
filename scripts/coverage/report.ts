@@ -18,12 +18,19 @@ function target(name: string) {
 
 for (const [name, meta] of Object.entries(baseline)) target(name).addFileCoverage(meta);
 
+for (const [scope, map] of Object.entries(scopes)) {
+  if (!map.files().length) throw Error('Missing ' + scope + ' baseline');
+}
+
 function merge(name: string, entry: Measurement) {
   const meta = baseline[name];
   if (!meta) throw Error('Unknown coverage source ' + name);
   if (entry.hash !== meta.hash) throw Error('Stale coverage for ' + name);
   for (const kind of ['s', 'f', 'b'] as const) {
     if (Object.keys(meta[kind]).join() !== Object.keys(entry[kind]).join()) throw Error('Stale coverage for ' + name);
+  }
+  for (const [id, counts] of Object.entries(entry.b)) {
+    if (counts.length !== meta.b[id]!.length) throw Error('Invalid branch counters in ' + name);
   }
   target(name).addFileCoverage({ ...meta, s: entry.s, f: entry.f, b: entry.b });
 }

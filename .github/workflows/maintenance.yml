@@ -240,17 +240,41 @@ jobs:
     if: github.ref == 'refs/heads/main' && (github.event.schedule == '17 5 1 * *' || inputs.suite == 'monthly')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - layer: domain
+            sources: src/domain/**/*.ts
+            command: bun test src/tests/unit/domain
+          - layer: application
+            sources: src/application/**/*.ts
+            command: bun test src/tests/unit/application src/tests/integration/application
+          - layer: infrastructure
+            sources: src/infrastructure/**/*.ts
+            command: bun test src/tests/integration/application src/tests/integration/*contract.test.ts src/tests/integration/transport_edges.test.ts
+          - layer: presentation
+            sources: src/presentation/**/*.ts
+            command: bun test src/tests/unit/presentation src/tests/integration/badge.test.ts src/tests/integration/poster_controller.test.ts src/tests/integration/presentation_edges.test.ts src/tests/integration/observe_cards.test.ts
+          - layer: bootstrap
+            sources: src/bootstrap.ts
+            command: bun run build && bun test src/tests/integration/local_metrics.test.ts
     steps:
       - *checkout
       - *tools
       - *install
-      - name: Run bounded mutation tests
+      - if: matrix.layer == 'bootstrap'
+        run: bunx playwright-core install --with-deps chromium
+      - name: Run bounded full mutation analysis for this layer
         timeout-minutes: 30
-        run: bun run mutation --force
+        env:
+          SOURCES: ${{ matrix.sources }}
+          TEST_COMMAND: ${{ matrix.command }}
+        run: bun run mutation --force --mutate "$SOURCES" --commandRunner.command "$TEST_COMMAND"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mutation-monthly
+          name: mutation-monthly-${{ matrix.layer }}
           path: reports/mutation/
           retention-days: 14
           if-no-files-found: error

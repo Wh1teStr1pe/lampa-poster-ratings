@@ -42,3 +42,13 @@ test('scheduled jobs use the pinned compatibility browser and exercise seeded an
     assert.match(readFileSync('src/tests/support/' + file + '.ts', 'utf8'), /launchBrowser/);
   }
 });
+
+test('monthly mutation analysis covers every production layer and forces a fresh run', () => {
+  const text = readFileSync('.github/workflows/maintenance.yml', 'utf8');
+  assert.match(text, /--force/);
+  for (const layer of ['domain', 'application', 'infrastructure', 'presentation', 'bootstrap']) {
+    assert.ok(text.includes('src/' + layer), layer);
+  }
+  assert.match(text, /fail-fast: false/);
+  assert.match(text, /timeout-minutes: 30/);
+});

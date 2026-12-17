@@ -1,14 +1,15 @@
-import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createInstrumenter } from 'istanbul-lib-instrument';
 import type { FileCoverageData } from 'istanbul-lib-coverage';
 
 // Keep the instrumented build separate from the verified release. Start every run in a new directory.
-const work = resolve('.coverage-work', String(process.pid));
+mkdirSync('.coverage-work', { recursive: true });
+const work = mkdtempSync(resolve('.coverage-work', 'run-'));
+process.on('exit', () => rmSync(work, { recursive: true, force: true }));
 const raw = join(work, 'raw');
 const out = resolve('reports/coverage');
-mkdirSync(work, { recursive: true });
 mkdirSync(raw);
 for (const path of ['src/tests', 'site', '.dependency-cruiser.cjs', 'docs', '.github', 'cliff.toml', 'package.json', 'bun.lock', 'THIRD_PARTY_NOTICES.md',
   '.pre-commit-config.yaml', 'mise.toml', 'tsconfig.json', 'tsconfig.core.json', 'tsconfig.tests.json', 'tsconfig.scripts.json']) {

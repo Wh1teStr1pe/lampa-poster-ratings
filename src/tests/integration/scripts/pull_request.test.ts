@@ -73,3 +73,8 @@ test('a comment cannot assemble a fake issue link or evidence prefix', () => {
   assert.match(check({ body: evidence + '\nCl<!-- -->oses #42' }), /Link/);
   assert.match(check({ body: 'Red be<!-- -->fore: failed\nGreen after: fixed\nRefs #42' }), /Red before/);
 });
+
+test('fenced examples cannot satisfy issue or TDD requirements', () => {
+  assert.match(check({ body: evidence + '\n~~~\nCloses #42\n~~~' }), /Link/);
+  assert.match(check({ body: '```text\n' + evidence + '\n```\nRefs #42' }), /Red before/);
+});

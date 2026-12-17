@@ -54,6 +54,10 @@ jobs:
 
   pr:
     name: quality / pull-request
+    permissions:
+      contents: read
+      issues: read # Verify the linked issue in this repository.
+      pull-requests: read # Validate titles through the GitHub API.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
