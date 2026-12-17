@@ -153,3 +153,50 @@ test('without Lampa notifications a failed clear is written to the console, and 
   } finally { console.warn = warn; }
   assert.deepEqual(warned, ['Could not clear cached ratings.']);
 });
+
+test('the installed Stable name follows the interface on startup and preserves custom names', () => {
+  const url = 'https://wh1testr1pe.github.io/lampa-poster-ratings/poster-ratings.js';
+  const installed = { name: 'Lampa Poster Ratings', url, status: 1 };
+  const unrelated = { name: 'Ratings', url: url + '.other' };
+  const stored = { language: ' es-MX ' };
+  let saves = 0;
+  const start = () => {
+    const { host } = settingsHost(stored);
+    const Plugins = { get: () => [null, 1, {}, unrelated, installed], save: () => { saves++; } };
+    registerSettings({ ...host, Plugins }, () => {}, async () => {});
+  };
+  start();
+  assert.equal(installed.name, 'Puntuaciones');
+  assert.equal(unrelated.name, 'Ratings');
+  start();
+  assert.equal(saves, 1);
+  stored.language = 'en';
+  start();
+  assert.equal(installed.name, 'Ratings');
+  installed.name = 'My list';
+  start();
+  assert.equal(installed.name, 'My list');
+  assert.equal(saves, 2);
+});
+
+test('missing or read-only extension metadata leaves native settings available', () => {
+  const url = 'https://wh1testr1pe.github.io/lampa-poster-ratings/poster-ratings.js';
+  const installed = { name: 'Ratings', url };
+  let saves = 0;
+  for (const get of [() => null, () => [], () => [{ url }], () => [installed],
+    () => [Object.freeze({ ...installed })], () => { throw Error('unavailable'); }]) {
+    const { host, components } = settingsHost({ language: 'es' });
+    registerSettings({ ...host, Plugins: { get, save() { saves++; throw Error('blocked'); } } }, () => {}, async () => {});
+    assert.equal(components[0]!.name, 'Puntuaciones');
+    assert.equal(installed.name, 'Ratings');
+  }
+  assert.equal(saves, 1);
+});
+
+test('a running Preview leaves a disabled Stable registration alone', () => {
+  const { host } = settingsHost({ language: 'es' });
+  const plugin = { name: 'Ratings', status: 0, url: 'https://wh1testr1pe.github.io/lampa-poster-ratings/poster-ratings.js' };
+  let saved = false;
+  registerSettings({ ...host, Plugins: { get: () => [plugin], save() { saved = true; } } }, () => {}, async () => {});
+  assert.equal(saved, false);
+});

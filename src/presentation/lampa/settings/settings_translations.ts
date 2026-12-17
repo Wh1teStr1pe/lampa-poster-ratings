@@ -102,3 +102,8 @@ export function translateSetting(message: SettingsMessage, language: unknown): s
   const variants = translations[message];
   return code && Object.prototype.hasOwnProperty.call(variants, code) ? variants[code as Locale] : message;
 }
+
+export function isDefaultName(value: unknown) {
+  return value === 'Lampa Poster Ratings' || value === 'Ratings' ||
+    Object.values(translations.Ratings).some(name => name === value);
+}

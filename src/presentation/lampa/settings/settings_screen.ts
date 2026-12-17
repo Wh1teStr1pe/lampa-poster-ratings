@@ -1,3 +1,4 @@
+import { localizeExtension } from './extension_name';
 import type { DisplayPreferences } from '../../../application/contracts/poster_ratings';
 import type { LampaHost } from '../host/lampa_host';
 import { displayOrder, displayedSources, perDisplayedSource } from '../sources/displayed_sources';
@@ -6,8 +7,9 @@ import { translateSetting, type SettingsMessage } from './settings_translations'
 const component = 'poster_ratings';
 
 // Registers the plugin's settings and returns a reader for the current preferences.
-export function registerSettings(host: Pick<LampaHost, 'SettingsApi' | 'Storage' | 'Noty'>, change: () => void, clear: () => Promise<void>): () => DisplayPreferences {
+export function registerSettings(host: Pick<LampaHost, 'SettingsApi' | 'Storage' | 'Noty' | 'Plugins'>, change: () => void, clear: () => Promise<void>): () => DisplayPreferences {
   // Lampa reads the names again when it builds the menu. Keep the saved keys stable.
+  localizeExtension(host);
   const label = (message: SettingsMessage) => translateSetting(message, host.Storage.field('language'));
   host.SettingsApi.addComponent({
     component, get name() { return label('Ratings'); },

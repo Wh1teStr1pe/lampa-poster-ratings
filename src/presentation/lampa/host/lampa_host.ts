@@ -1,6 +1,7 @@
 // The parts of the Lampa global that the plugin uses.
 export interface LampaHost {
   Listener: { follow(event: string, callback: (event: unknown) => void): void };
+  Plugins?: { get(): unknown; save(): void };
   Noty?: { show(message: string): void };
   Storage: { field(key: string): unknown };
   SettingsApi: {
