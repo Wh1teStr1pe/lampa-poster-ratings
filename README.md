@@ -16,12 +16,12 @@ Check a movie or series poster. A badge at the top shows the available scores, f
 [Installation page](https://wh1testr1pe.github.io/lampa-poster-ratings/) · [Releases](https://github.com/Wh1teStr1pe/lampa-poster-ratings/releases) · [Changelog](https://wh1testr1pe.github.io/lampa-poster-ratings/CHANGELOG.md)
 
 <details>
-<summary>Beta and backup URLs</summary>
+<summary>Preview and backup URLs</summary>
 
-Install only one URL. **Beta** tracks the latest tested build on `main`.
+Install only one URL. Existing `/beta/` installations continue to receive Preview. **Preview** tracks the latest tested build on `main`.
 
 ```text
-https://wh1testr1pe.github.io/lampa-poster-ratings/beta/poster-ratings.js
+https://wh1testr1pe.github.io/lampa-poster-ratings/preview/poster-ratings.js
 ```
 
 If GitHub Pages is unavailable, this **jsDelivr mirror** stays on v1.0.0. The previous jsDelivr URL with `@main` tracks development builds.

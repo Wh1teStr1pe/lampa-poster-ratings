@@ -1,6 +1,6 @@
 # Publishing Lampa Poster Ratings
 
-Use [Delivery](https://github.com/Wh1teStr1pe/lampa-poster-ratings/actions/workflows/delivery.yml) on `main`. A push publishes Beta after verification. A pull request only runs checks. To publish Stable, choose **Run workflow**, select **main**, enable **Publish the next stable version from main** and confirm. You can also start the release from a local checkout with GitHub CLI.
+Use [Delivery](https://github.com/Wh1teStr1pe/lampa-poster-ratings/actions/workflows/delivery.yml) on `main`. A push publishes Preview after verification. A pull request only runs checks. To publish Stable, choose **Run workflow**, select **main**, enable **Publish the next stable version from main** and confirm. You can also start the release from a local checkout with GitHub CLI.
 
 ```sh
 gh workflow run delivery.yml --ref main -f release=true
@@ -37,7 +37,7 @@ ls "$out/candidate"
 | Workflow security, secrets and dependencies | Check Actions and shell steps with actionlint, ShellCheck and zizmor. Scan history with Gitleaks and fail on high and critical dependency advisories. |
 | Reproduce, test and package | Build with a frozen lockfile, compare the output to the committed file and run the complete suite in Bun and Chromium. Generate a checksum and runtime SBOM from the lockfile. |
 | Publish immutable release | On an approved manual run, verify the digest, attest the exact file and publish the release with its tag at the tested SHA. No checkout or package installation in this job. |
-| Assemble stable and beta channels | Use the tested candidate for Beta. Fetch Stable from the published release and compare the file with the tagged tree. Reject missing or inconsistent checksums. |
+| Assemble stable and preview channels | Use the tested candidate for Preview. Fetch Stable from the published release and compare the file with the tagged tree. Reject missing or inconsistent checksums. |
 | Deploy GitHub Pages | Deploy only the assembled public files through the main-only github-pages environment. |
 | Check live downloads | Fetch each published URL over HTTPS and compare its digest with the expected bytes. |
 

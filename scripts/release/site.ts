@@ -16,9 +16,9 @@ function publish(directory: string, channel: ReturnType<typeof readChannel>) {
 }
 
 const [, , candidate, output, version, released] = process.argv;
-if (!candidate || !output || !!version !== !!released) throw new Error('Expected beta, output and optional stable tag and directory');
+if (!candidate || !output || !!version !== !!released) throw new Error('Expected preview, output and optional stable tag and directory');
 const tag = version && releaseTag(version);
-const beta = readChannel(candidate);
+const preview = readChannel(candidate);
 const stable = released && readChannel(released);
 const changes = released && readFileSync(join(released, 'CHANGELOG.md'));
 const page = readFileSync('site/index.html', 'utf8')
@@ -29,6 +29,7 @@ if (stable && changes) {
   publish(output, stable);
   writeFileSync(join(output, 'CHANGELOG.md'), changes);
 } else mkdirSync(output);
-publish(join(output, 'beta'), beta);
+publish(join(output, 'preview'), preview);
+publish(join(output, 'beta'), preview);
 writeFileSync(join(output, 'index.html'), page);
 copyFileSync('site/preview.png', join(output, 'preview.png'));

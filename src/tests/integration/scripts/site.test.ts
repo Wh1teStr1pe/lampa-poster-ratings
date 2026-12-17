@@ -30,25 +30,33 @@ function files() {
   };
 }
 
-test('the first beta never advertises an unpublished stable download', () => {
+test('the first preview never advertises an unpublished stable download', () => {
   const site = files();
   try {
     const run = site.run();
     assert.equal(run.status, 0, run.stderr);
+    assert.equal(site.read('preview/' + bundle), 'beta');
     assert.equal(site.read('beta/' + bundle), 'beta');
+    assert.equal(site.read('beta/' + bundle + '.sha256'), site.read('preview/' + bundle + '.sha256'));
+    assert.ok(site.read('index.html').includes('/preview/' + bundle));
+    assert.ok(!site.read('index.html').includes('/beta/' + bundle));
     assert.ok(!existsSync(join(site.published, bundle)));
     assert.doesNotMatch(site.read('index.html'), /data-channel="stable"/);
-    assert.match(site.read('index.html'), /data-channel="beta"/);
+    assert.match(site.read('index.html'), /data-channel="preview"/);
   } finally { site.close(); }
 });
 
-test('a later beta preserves the released bytes and changelog, and copies only public files', () => {
+test('a later preview preserves the released bytes and changelog, and copies only public files', () => {
   const site = files();
   try {
     const run = site.run('v1.0.0');
     assert.equal(run.status, 0, run.stderr);
     assert.equal(site.read(bundle), 'stable');
+    assert.equal(site.read('preview/' + bundle), 'beta');
     assert.equal(site.read('beta/' + bundle), 'beta');
+    assert.equal(site.read('beta/' + bundle + '.sha256'), site.read('preview/' + bundle + '.sha256'));
+    assert.ok(site.read('index.html').includes('/preview/' + bundle));
+    assert.ok(!site.read('index.html').includes('/beta/' + bundle));
     assert.equal(site.read('CHANGELOG.md'), 'changes for stable');
     assert.ok(!existsSync(join(site.published, 'private.txt')));
     assert.ok(!existsSync(join(site.published, 'beta/private.txt')));
