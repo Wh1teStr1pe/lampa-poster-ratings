@@ -96,6 +96,7 @@ test('a disposed view releases the delayed hold and cannot refresh after the obs
   complete(scores());
   await settle();
   assert.equal(checks, 0);
+  assert.equal(releases, 1);
 });
 
 test('a covered card without a priority stays visible and a refused timer tolerates a missing hold', async () => {
@@ -149,4 +150,34 @@ test('a rebind that loses its identity never reads a null media key', () => {
   const s = setup({ titles: { peek(key) { lookups.push(key.id); return undefined; }, needsRecovery: () => false, hold: () => () => {} } });
   s.track({ ...input, media: null }, input);
   assert.deepEqual(lookups, []);
+});
+
+test('priority callbacks keep the view receiver on display and refresh', async () => {
+  const calls: string[] = [];
+  const s = setup({
+    displayed: (_key, priority) => calls.push('display:' + priority!()),
+    refresh: (_key, _output, priority) => {
+      calls.push('refresh:' + priority!());
+      return () => {};
+    },
+  });
+  const view = { rank: 'visible' as const, show() {}, isCurrent: () => true,
+    priority() { return this?.rank; } };
+  const tracked = s.track({ ...input, card: scores(8) }).start(view);
+  s.timers.advance(visibilityDelayMs);
+  await settle();
+  tracked.dispose();
+  assert.deepEqual(calls, ['display:visible', 'refresh:visible']);
+});
+
+test('refusing a timer followed by disposal releases a delayed hold once', () => {
+  let released = 0;
+  const s = setup({
+    scheduler: { after() { throw Error('unavailable'); } },
+    refresh: Object.assign(() => () => {}, { hold: () => () => { released++; } }),
+  });
+  const tracking = s.track(input).start({ show() {}, isCurrent: () => true });
+  assert.equal(released, 1);
+  tracking.dispose();
+  assert.equal(released, 1);
 });

@@ -19,3 +19,13 @@ test('cancelling stops every added step once', () => {
   interest.cancel();
   assert.deepEqual([stopped, interest.active], [2, false]);
 });
+
+test('a step can finish before disposal without a second release during re-entry', () => {
+  const interest = createInterest();
+  let stopped = 0;
+  const release = interest.add(() => { stopped++; interest.cancel(); });
+  release();
+  release();
+  assert.equal(stopped, 1);
+  assert.equal(interest.active, false);
+});
