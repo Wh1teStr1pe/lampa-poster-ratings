@@ -273,7 +273,7 @@ jobs:
         include:
           - layer: domain
             sources: src/domain/**/*.ts
-            command: bun test src/tests/unit/domain
+            command: bun test --bail src/tests/unit/domain src/tests/unit/application src/tests/integration/application
           - layer: application
             sources: src/application/session/**/[a-p]*.ts
             command: &application-tests bun test --bail src/tests/unit/application src/tests/integration/application
@@ -285,13 +285,16 @@ jobs:
             command: *application-tests
           - layer: infrastructure
             sources: src/infrastructure/external/**/*.ts
-            command: &adapter-tests bun run test:cub --bail src/tests/integration/application src/tests/integration/*contract.test.ts
+            command: bun run test:cub --bail src/tests/integration/application src/tests/integration/*contract.test.ts
+          - layer: connection
+            sources: src/infrastructure/repositories/indexeddb/indexeddb_connection.ts
+            command: bun test --bail src/tests/integration/indexeddb_connection.test.ts src/tests/integration/indexeddb.test.ts src/tests/integration/title_repository_contract.test.ts
           - layer: storage-and-system
-            sources: src/infrastructure/repositories/**/*.ts,src/infrastructure/system/**/*.ts
-            command: *adapter-tests
+            sources: src/infrastructure/repositories/indexeddb/indexeddb_title_repository.ts,src/infrastructure/repositories/indexeddb/stored_titles_limit.ts,src/infrastructure/repositories/indexeddb/schema/**/*.ts,src/infrastructure/system/**/*.ts
+            command: bun test --bail src/tests/integration/indexeddb.test.ts src/tests/integration/*contract.test.ts src/tests/integration/application
           - layer: presentation
             sources: src/presentation/lampa/host/**/*.ts
-            command: &presentation-tests bun test --bail src/tests/unit/presentation src/tests/integration/badge.test.ts src/tests/integration/poster_controller.test.ts src/tests/integration/presentation_edges.test.ts src/tests/integration/observe_cards.test.ts
+            command: &presentation-tests bun test --bail src/tests/unit/presentation src/tests/integration/badge.test.ts src/tests/integration/poster_controller.test.ts src/tests/integration/presentation_edges.test.ts src/tests/integration/observe_cards.test.ts src/tests/integration/host_events.test.ts src/tests/integration/lampa_views.test.ts src/tests/integration/detail_ratings.test.ts src/tests/integration/presentation
           - layer: presentation-views
             sources: src/presentation/lampa/controllers/**/*.ts,src/presentation/lampa/markup/**/*.ts,src/presentation/lampa/presenters/**/*.ts,src/presentation/lampa/settings/**/*.ts,src/presentation/lampa/sources/**/*.ts,src/presentation/lampa/views/**/*.ts
             command: *presentation-tests

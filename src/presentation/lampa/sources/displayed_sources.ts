@@ -26,3 +26,14 @@ export const displayOrder = Object.freeze(Object.keys(displayedSources) as Displ
 export function perDisplayedSource<T>(read: (source: DisplayedSource) => T): Record<DisplayedSource, T> {
   return Object.fromEntries(displayOrder.map(source => [source, read(source)])) as Record<DisplayedSource, T>;
 }
+
+// TMDB belongs to the current card and always follows the shared sources.
+export function orderedScores(ratings: DisplayedRatings, tmdb: string | null) {
+  const scores: { source: DisplayedSource | 'tmdb'; label: string; value: string }[] = [];
+  for (const source of displayOrder) {
+    const value = ratings[source];
+    if (value) scores.push({ source, label: displayedSources[source].label, value });
+  }
+  if (tmdb) scores.push({ source: 'tmdb', label: 'TMDB', value: tmdb });
+  return scores;
+}

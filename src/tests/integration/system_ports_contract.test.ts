@@ -43,9 +43,9 @@ test('the system clock reads the current time and console diagnostics write one 
   const original = console.debug;
   console.debug = (...args: unknown[]) => { lines.push(args.join(' ')); };
   const diagnostics: Diagnostics = consoleDiagnostics;
-  try { diagnostics.report({ code: 'ratings_storage.timeout', detail: 'tx' }); }
+  try { diagnostics.report({ code: 'ratings_storage.timeout', detail: 'tx' }); diagnostics.report({ code: 'ratings_lookup.failed' }); }
   finally { console.debug = original; }
-  assert.deepEqual(lines, ['[poster-ratings] ratings_storage.timeout: tx']);
+  assert.deepEqual(lines, ['[poster-ratings] ratings_storage.timeout: tx', '[poster-ratings] ratings_lookup.failed']);
 });
 
 
@@ -100,4 +100,46 @@ test('stopping a subscriber during a grouped delivery discards its pending messa
   b.send(3);
   assert.deepEqual(seen, [1]);
   release();
+});
+
+test('each session exposes immutable cumulative counters and forwards one log per event', () => {
+  const sink: string[] = [];
+  const target = {} as { lampaPosterRatingsMetrics(): unknown };
+  const d = sessionDiagnostics({ report: event => sink.push(event.code) }, target);
+  d.measure?.('queueMs', 3);
+  const first = target.lampaPosterRatingsMetrics();
+  d.measure?.('queueMs', -1);
+  d.measure?.('queueMs', 2);
+  d.report({ code: 'ratings_source.native_fallback' });
+  assert.deepEqual(target.lampaPosterRatingsMetrics(), { queueMs: 5, fallbacks: 1 });
+  d.report({ code: 'ratings_lookup.failed' });
+  assert.deepEqual(first, { queueMs: 3 });
+  assert.ok(Object.isFrozen(first));
+  assert.deepEqual(target.lampaPosterRatingsMetrics(), { queueMs: 5, fallbacks: 1, failures: 1 });
+  assert.deepEqual(sink, ['ratings_source.native_fallback', 'ratings_lookup.failed']);
+  assert.ok(Reflect.deleteProperty(target, 'lampaPosterRatingsMetrics'));
+});
+
+import { Signal } from '@preact/signals-core';
+
+test('a stopped channel listener releases the underlying signal subscription', () => {
+  const proto = Signal.prototype;
+  const previous = Object.getOwnPropertyDescriptor(proto, 'subscribe');
+  const original = Reflect.get(proto, 'subscribe');
+  let active = 0;
+  try {
+    Signal.prototype.subscribe = function (this: Signal<unknown>, fn: (value: unknown) => void) {
+      const dispose = original.call(this, fn);
+      active++;
+      return () => { active--; dispose(); };
+    };
+    const channel = signalChannel<number>();
+    const stop = channel.listen(() => {});
+    assert.equal(active, 1);
+    stop();
+    assert.equal(active, 0);
+  } finally {
+    if (previous) Object.defineProperty(proto, 'subscribe', previous);
+    else Reflect.deleteProperty(proto, 'subscribe');
+  }
 });

@@ -33,7 +33,7 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
 // Presents one poster card in happy-dom with a hand-driven IntersectionObserver, Lampa listener and animation frame.
 async function withPoster(options: { keeps: boolean; clear?: () => Promise<void> }, body: (scene: {
-  window: Window; card: HTMLElement; started: Started[]; show: (card: HTMLElement, visible: boolean) => void;
+  batches: string[]; observed: Set<Element>; toggle: () => void; window: Window; card: HTMLElement; started: Started[]; show: (card: HTMLElement, visible: boolean) => void;
   emit: (name: string, event: unknown) => void; frame: () => void; clearCache: () => void; prefs: Record<string, unknown>;
 }) => Promise<void>) {
   const window = new Window();
@@ -41,6 +41,7 @@ async function withPoster(options: { keeps: boolean; clear?: () => Promise<void>
   document.body.innerHTML = '<div class="activity activity--active"><div class="card" id="poster"><div class="card__view"></div></div></div>';
   const card = document.getElementById('poster') as unknown as HTMLElement & { card_data?: unknown };
   card.card_data = { id: 7, media_type: 'movie' };
+  const observed = new Set<Element>();
   const callbacks: ((entries: { target: Element; isIntersecting: boolean }[]) => void)[] = [];
   const frames: (() => void)[] = [];
   const followers = new Map<string, ((event: unknown) => void)[]>();
@@ -56,14 +57,18 @@ async function withPoster(options: { keeps: boolean; clear?: () => Promise<void>
   const saved = Object.fromEntries(names.map(name => [name, g[name]]));
   Object.assign(g, {
     HTMLElement: window.HTMLElement, MutationObserver: window.MutationObserver, document,
-    IntersectionObserver: class { constructor(callback: (entries: { target: Element; isIntersecting: boolean }[]) => void) { callbacks.push(callback); } observe() {} unobserve() {} },
+    IntersectionObserver: class { constructor(callback: (entries: { target: Element; isIntersecting: boolean }[]) => void) { callbacks.push(callback); } observe(node: Element) { observed.add(node); } unobserve(node: Element) { observed.delete(node); } },
     requestAnimationFrame: (callback: () => void) => { frames.push(callback); return frames.length; },
   });
   try {
     const { service, started } = fakeService(options);
-    present(host, service, document as unknown as Document);
+    const batches: string[] = [];
+    present(host, { ...service, preload(cards) {
+      batches.push('start ' + cards[0]?.catalogId);
+      return () => batches.push('stop');
+    } }, document as unknown as Document);
     await body({
-      window, card, started, prefs,
+      window, card, started, prefs, batches, observed, toggle: () => params[0]!.onChange(),
       show: (target, visible) => { for (const callback of callbacks) callback([{ target, isIntersecting: visible }]); },
       emit: (name, event) => { for (const callback of followers.get(name) ?? []) callback(event); },
       frame: () => { for (const callback of frames.splice(0)) callback(); },
@@ -167,4 +172,173 @@ test('a mounted target without a custom priority is visible by default', () => {
   bindings.update(element);
   assert.equal(started[0]!.output.priority?.(), 'visible');
   bindings.detach(element);
+});
+
+test('bindings preview unbound cards, keep current views and replace changed inputs or nodes', () => {
+  const { service, started } = fakeService({ keeps: true });
+  const card = {} as HTMLElement;
+  const drawn: string[] = [];
+  let active = true, id = 1, element = card;
+  const bindings = createRatingBindings(() => active ? {
+    element, input: { type: 'tv', catalog: null, tmdbId: null, catalogId: id, kp: null, imdb: null },
+    show(ratings) { drawn.push(ratings.imdb ?? 'preview'); },
+  } : null, input => service.prepare(input, { imdb: true, kp: true, enrich: false }));
+  bindings.preview(card);
+  bindings.update(card);
+  bindings.preview(card);
+  bindings.update(card);
+  const first = started[0]!;
+  assert.ok(first.output.isCurrent());
+  first.output.show({ imdb: '7.5', kp: null });
+  assert.equal(first.redraws, 1);
+  assert.deepEqual(drawn, ['preview', '7.5']);
+  id++;
+  assert.equal(first.output.isCurrent(), false);
+  assert.equal(started[1]?.signature, '2+imdb');
+  element = {} as HTMLElement;
+  assert.equal(started[1]!.output.isCurrent(), false);
+  active = false;
+  assert.equal(started[2]!.output.isCurrent(), false);
+  bindings.preview(card);
+  assert.deepEqual(started.map(record => record.disposed), [true, true, true]);
+});
+
+test('native detail events update visible headers in place and retain detail priority', async () => {
+  await withPoster({ keeps: true }, async ({ window, emit, show, started }) => {
+    const header = window.document.createElement('div');
+    header.className = 'full-start-new';
+    header.innerHTML = '<div class="full-start-new__rate-line"></div>';
+    window.document.body.append(header);
+    const open = (id: number) => emit('full', { type: 'complite', data: { movie: { id } }, body: header });
+    open(1);
+    show(header as unknown as HTMLElement, true);
+    open(2);
+    assert.deepEqual(started.map(r => r.signature), ['1+imdb', '2+imdb']);
+    const output = started[1]!.output;
+    assert.equal(output.priority?.(), 'detail');
+    output.show({ imdb: '7.8', kp: null });
+    assert.equal(header.querySelector('.lpr-detail-score')?.textContent, '7.8IMDB');
+  });
+});
+
+test('settings withdrawal runs before the next animation frame even with one active source', async () => {
+  await withPoster({ keeps: true }, async ({ window, emit, show, started, card, prefs }) => {
+    assert.ok(window.document.head.textContent.includes('.lampa-poster-ratings'));
+    show(card, true);
+    const output = started[0]!.output;
+    assert.equal(output.priority?.(), 'visible');
+    output.show({ imdb: '7.8', kp: null });
+    assert.equal(card.querySelector('.lampa-poster-ratings')?.textContent, 'IMDb 7.8');
+    const start = () => emit('activity', { type: 'start' });
+    prefs.poster_ratings_kp = false;
+    start();
+    assert.equal(started[0]!.redraws, 0);
+    prefs.poster_ratings_enrich = false;
+    start();
+    assert.equal(started[0]!.redraws, 1);
+    prefs.poster_ratings_enrich = true;
+    prefs.poster_ratings_imdb = false;
+    start();
+    assert.equal(started[0]!.disposed, true);
+  });
+});
+
+import { createRatingTargets } from '../../presentation/lampa/controllers/rating_targets';
+
+test('viewport changes reprioritize both poster and feed without a new target', async () => {
+  const page = new Window(), document = page.document as unknown as Document;
+  try {
+    let visible = false;
+    const target = createRatingTargets(new WeakMap(), () => ({ info: null, metadata: '', input: null }), () => visible);
+    document.body.innerHTML = '<div class="feed-item"><header class="feed-item__head"></header></div><div class="card"><div class="card__view"></div></div>';
+    for (const item of document.querySelectorAll<HTMLElement>('.feed-item,.card')) {
+      visible = false;
+      const view = target(item)!;
+      assert.equal(view.priority?.(), 'background');
+      visible = true;
+      assert.equal(view.priority?.(), 'visible');
+      view.show({ imdb: '8.5', kp: null }, null);
+      assert.ok(item.querySelector('.lpr-feed-score,.lampa-poster-ratings')?.textContent?.includes('8.5'));
+    }
+  } finally { await page.happyDOM.close(); }
+});
+
+test('row preload stops before clear and restarts on preference changes with the current row', async () => {
+  let cleared = 0;
+  await withPoster({ keeps: true, clear: async () => { cleared++; } }, async ({ card, batches, emit, clearCache, toggle }) => {
+    const row = card.parentElement!;
+    row.classList.add('items-line');
+    emit('line', { type: 'toggle', line: { html: row }, data: { results: [{ id: 8 }] } });
+    assert.deepEqual(batches, ['start 8']);
+    toggle();
+    await settle();
+    assert.deepEqual(batches, ['start 8', 'stop', 'start 8']);
+    clearCache();
+    assert.equal(cleared, 1);
+    assert.equal(batches[batches.length - 1], 'stop');
+    await settle();
+    assert.equal(batches[batches.length - 1], 'start 8');
+  });
+});
+
+test('a known detail is observed immediately and when reattached without another full event', async () => {
+  await withPoster({ keeps: true }, async ({ window, emit, observed }) => {
+    const document = window.document as unknown as Document;
+    const header = document.createElement('div');
+    header.className = 'full-start-new';
+    document.body.appendChild(header);
+    await settle();
+    assert.ok(!observed.has(header));
+    emit('full', { type: 'complite', data: { movie: { id: 1 } }, body: header });
+    assert.ok(observed.has(header));
+    header.remove();
+    await settle();
+    assert.ok(!observed.has(header));
+    document.body.appendChild(header);
+    await settle();
+    assert.ok(observed.has(header));
+  });
+});
+
+test('a screen refresh previews unmounted row scores before the card enters the viewport', async () => {
+  await withPoster({ keeps: true }, async ({ window, card, emit, frame }) => {
+    card.parentElement!.classList.add('items-line');
+    const view = card.querySelector('.card__view')!;
+    view.innerHTML = '<span class="lampa-poster-ratings">stale</span>';
+    assert.ok(window.document.body.contains(window.document.getElementById('poster')!));
+    emit('activity', { type: 'start' });
+    frame();
+    assert.equal(view.children.length, 0);
+  });
+});
+
+test('feed scores belong to the header and read its own input, not poster data', async () => {
+  const page = new Window(), document = page.document as unknown as Document;
+  try {
+    const item = document.createElement('div');
+    document.body.appendChild(item);
+    item.className = 'feed-item';
+    item.innerHTML = '<div class="feed-item__head"></div>';
+    const input = { type: 'movie', catalogId: 6, tmdbId: null, catalog: null, kp: null, imdb: 8 } as const;
+    const target = createRatingTargets(new WeakMap(), () => ({ info: null, metadata: '', input }), () => true);
+    const feed = target(item)!;
+    assert.equal(feed.input, input);
+    feed.show({ imdb: '8.0', kp: null }, null);
+    assert.equal(item.querySelector('.lpr-feed-score')?.textContent, '8.0IMDB');
+  } finally { await page.happyDOM.close(); }
+});
+
+test('a synchronous detach during initial drawing releases the late tracking handle', () => {
+  const { service, started } = fakeService({ keeps: false });
+  const element = {} as HTMLElement;
+  const bindings = createRatingBindings(() => ({ element, input: null, show() {} }), input => {
+    const plan = service.prepare(input, { imdb: true, kp: true, enrich: false });
+    return { ...plan, start(output) {
+      bindings.detach(element);
+      assert.equal(output.isCurrent(), false);
+      return plan.start(output);
+    } };
+  });
+  bindings.update(element);
+  assert.equal(started[0]!.disposed, true);
 });

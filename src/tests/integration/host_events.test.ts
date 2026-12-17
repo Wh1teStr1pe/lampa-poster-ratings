@@ -93,3 +93,18 @@ test('the plugin starts at once on a page where Lampa is already ready, but not 
     assert.equal(starts, 1);
   } finally { g.window = saved; }
 });
+
+test('detail events reject primitive payloads and keep a native element with indexed children', () => withDom(win => {
+  const host = listener();
+  const element = win.document.createElement('form');
+  Object.assign(element, { 0: win.document.createElement('input') });
+  const seen: string[] = [];
+  followDetailPages(host, body => seen.push(body.tagName));
+  const emit = (body: unknown, data: unknown) => host.emit('full', { type: 'complite', data, body });
+  emit(element, 'invalid');
+  emit(element, null);
+  emit(null, { movie: {} });
+  emit(1, { movie: {} });
+  emit(element, { movie: {} });
+  assert.deepEqual(seen, ['FORM']);
+}));

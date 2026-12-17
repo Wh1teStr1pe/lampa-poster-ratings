@@ -1,3 +1,4 @@
+import { databaseVersionAfterUpgrades } from '../../../infrastructure/repositories/indexeddb/schema/ratings_v1';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -89,4 +90,23 @@ test('the revised-card equivalence applies only to the guarded live transition',
   sample.mutants[0]!.replacement = 'card[source]';
   assert.equal(review({ [name]: sample }).equivalent.length, 1);
   assert.equal(review({ [name]: { ...sample, source: line.replace('revised', 'unknown') } }).equivalent.length, 0);
+});
+
+test('the v1 upgrade shortcut is reviewed only for a single-step schema', () => {
+  const file = 'src/infrastructure/repositories/indexeddb/indexeddb_connection.ts';
+  const source = '        for (const step of upgrades.slice(event.oldVersion)) step(request.result);';
+  const sample = guard(source, 'upgrades.slice(event.oldVersion)');
+  const change = sample.mutants[0]!;
+  change.mutatorName = 'MethodExpression';
+  change.replacement = 'upgrades';
+  assert.equal(review({ [file]: sample }).equivalent.length, 1);
+  assert.equal(databaseVersionAfterUpgrades, 1, 'revisit the oldVersion slice equivalence before upgrading');
+});
+
+test('query cache equivalences require review on an engine upgrade', () => {
+  const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as { dependencies: Record<string, string> };
+  const reviewed = JSON.parse(readFileSync('.github/ci/reviewed-mutants.json', 'utf8')) as { file: string; reason: string }[];
+  const queries = reviewed.filter(rule => rule.file === 'src/infrastructure/system/query_engine.ts');
+  assert.ok(queries.length);
+  for (const rule of queries) assert.ok(rule.reason.includes('Query Core ' + manifest.dependencies['@tanstack/query-core']));
 });

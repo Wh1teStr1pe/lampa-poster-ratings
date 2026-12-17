@@ -97,3 +97,24 @@ test('the CUB mutation runs include every adapter suite, including cooldown and 
     assert.ok(filters.some(filter => file === filter || (filter.endsWith('/') && file.startsWith(filter))), file);
   }
 });
+
+test('monthly jobs execute the behavioral suites for each mutated boundary', () => {
+  const { jobs } = yaml.parse(readFileSync('.github/workflows/maintenance.yml', 'utf8')) as Schedule;
+  type Part = { sources: string; command: string };
+  const full = jobs.full as Job & { strategy: { matrix: { include: Part[] } } };
+  const matrix = full.strategy.matrix.include;
+  for (const [file, suites] of [
+    ['src/domain/entities/rated_title.ts', ['integration/application', 'unit/domain']],
+    ['src/infrastructure/repositories/indexeddb/indexeddb_connection.ts', ['integration/indexeddb_connection.test.ts']],
+    ['src/infrastructure/repositories/indexeddb/schema/ratings_v1.ts', ['integration/indexeddb.test.ts']],
+    ['src/infrastructure/system/session_diagnostics.ts', ['integration/system_ports_contract.test.ts']],
+    ['src/presentation/lampa/host/host_event.ts', ['integration/host_events.test.ts', 'integration/presentation']],
+    ['src/presentation/lampa/views/detail_ratings_view.ts', ['integration/detail_ratings.test.ts', 'integration/presentation']],
+  ] as const) {
+    const part = matrix.find(row => row.sources.split(',').some(pattern => globSync(pattern).includes(file)));
+    assert.ok(part, file);
+    if (!file.endsWith('/indexeddb_connection.ts')) assert.ok(!part.command.includes('indexeddb_connection.test.ts'));
+    const tests = part.command.split(' ').filter(token => token.startsWith('src/tests/')).flatMap(pattern => globSync(pattern));
+    for (const suite of suites) assert.ok(tests.includes('src/tests/' + suite), file + ' needs ' + suite);
+  }
+});
