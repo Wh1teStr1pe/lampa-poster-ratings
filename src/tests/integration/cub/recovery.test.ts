@@ -246,3 +246,50 @@ test('a native fallback has no remaining budget at the exact direct deadline', (
     await assert.rejects(request('fixture'), { kind: 'timeout' });
     assert.equal(hosts, 0);
   }));
+
+test('both recovery probes work without an optional diagnostics callback', () =>
+  timeline(async clock => {
+    let calls = 0;
+    const run = automaticTransport({
+      direct: async () => {
+        if (++calls === 1) throw new DirectUnavailable();
+        if (calls === 2) throw new Throttled(1000);
+        return 'online';
+      },
+      native: async () => 'host', useHost: () => false, fallback() {},
+    });
+    assert.equal(await run('offline'), 'host');
+    await clock.advance(30000);
+    await assert.rejects(run('retry'), { kind: 'rate_limited' });
+    await clock.advance(1000);
+    assert.equal(await run('probe'), 'online');
+  }));
+
+test('a late direct success cannot close a circuit opened by a sibling', async () => {
+  let finish!: () => void;
+  const run = automaticTransport({
+    direct: async url => {
+      if (url === 'offline') throw new DirectUnavailable();
+      if (url === 'pending') await new Promise<void>(resolve => { finish = resolve; });
+      return 'direct';
+    },
+    native: async () => 'host', useHost: () => false, fallback() {},
+  });
+  const pending = run('pending');
+  assert.equal(await run('offline'), 'host');
+  finish();
+  assert.equal(await pending, 'direct');
+  assert.equal(await run('later'), 'host');
+});
+
+test('a token is required even on the exact cooldown boundary', () =>
+  timeline(async clock => {
+    const run = sourcePause(() => {}, () => {});
+    await assert.rejects(run(async () => { throw new Throttled(1000); }), { kind: 'rate_limited' });
+    await clock.advance(1000);
+    for (let index = 0; index < 12; index++) await run(async () => {});
+    const next = run(async () => 'ready');
+    assert.deepEqual(clock.delays(), [20]);
+    await clock.advance(20);
+    assert.equal(await next, 'ready');
+  }));

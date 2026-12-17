@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { bindCancellation, checkAdmission } from '../../../infrastructure/external/cub/cancellation';
 import { nativeTransport } from '../../../infrastructure/external/cub/cub_request';
 import { fetchTransport } from '../../../infrastructure/external/cub/fetch_transport';
+import { cubRatings } from '../../../infrastructure/external/cub/ratings_source';
+import { key } from '../../support/builders';
 import { retryAfter } from '../../../infrastructure/external/cub/retry_after';
 
 test('native admission checks cancellation and detaches the guard exactly once', () => {
@@ -42,7 +44,7 @@ test('invalid direct JSON and an aborted body retain distinct failures', async (
 });
 
 test('partial browser APIs never advertise physical cancellation', () => {
-  for (const override of [{ fetch: null }, { AbortController: null }, { AbortController: class {} }, { Request: class {} }]) {
+  for (const override of [{ fetch: null }, { AbortController: null }, { AbortController: { prototype: { abort() {} } } }, { AbortController: class {} }, { Request: class {} }]) {
     const host = Object.assign({ fetch, Request, AbortController }, override);
     assert.equal(fetchTransport(host as Parameters<typeof fetchTransport>[0]), undefined);
   }
@@ -61,4 +63,27 @@ test('native transport passes JSON values through and rejects functions carrying
 test('the absolute Retry-After deadline must fit in a safe integer', () => {
   assert.equal(retryAfter('1', Number.MAX_SAFE_INTEGER - 1000), 1000);
   assert.equal(retryAfter('1', Number.MAX_SAFE_INTEGER - 999), undefined);
+});
+
+test('a native fallback that fails during construction retains the actual host failure', async () => {
+  const cause = new TypeError('bridge unavailable');
+  const native = nativeTransport(() => { throw cause; });
+  await assert.rejects(native('title'), { kind: 'transport', reason: cause });
+});
+
+test('callable host objects are neither JSON titles nor HTTP throttling responses', async () => {
+  const object = Object.assign(() => {}, { id: 42, imdb_rating: 8, status: 429 });
+  const source = cubRatings({
+    apiKey: () => 'fixture', language: () => 'en', domain: () => 'cub.example',
+    createRequest: () => ({ native(_url, ok) { ok(object); } }),
+  });
+  await assert.rejects(source.fetch(key('movie', 42)), { kind: 'malformed' });
+  const run = nativeTransport(() => ({ native(_url, _ok, fail) { fail(object); } }));
+  await assert.rejects(run('title'), { kind: 'transport' });
+});
+
+test('partial legacy dates are never valid response headers', () => {
+  for (const header of ['ThuThursday, 17-Dec-26 00:01:00 GMT', 'Thursday, 17-Dec-26 00:01:00 GMT trailing']) {
+    assert.equal(retryAfter(header, Date.UTC(2026, 11, 17)), undefined);
+  }
 });
