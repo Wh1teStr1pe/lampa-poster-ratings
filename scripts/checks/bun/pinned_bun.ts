@@ -20,7 +20,8 @@ export function bunVersionMismatch(pinned: string | null, running: string): stri
 export function bunPinMismatches(packageJson: unknown, miseToml: string): string[] {
   const pinned = pinnedBunVersion(packageJson);
   if (pinned === null) return [];
-  const engines = String(field(field(packageJson, 'engines'), 'bun') ?? 'none');
+  const engine = field(field(packageJson, 'engines'), 'bun');
+  const engines = typeof engine === 'string' ? engine : 'none';
   const mise = miseToolVersion(miseToml, 'bun') ?? 'none';
   return [
     ...(engines === pinned ? [] : ['package.json engines.bun is ' + engines + ', not ' + pinned]),

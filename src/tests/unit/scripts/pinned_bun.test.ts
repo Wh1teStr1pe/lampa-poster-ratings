@@ -33,3 +33,8 @@ test('a pin or a running Bun with a suffix is not the pinned release', () => {
 test('the packageManager pin is a dotted version, not any three numbers', () => {
   for (const pin of ['bun@1x3x10', 'bun@1.3', 'bun@v1.3.10', 'npm@1.3.10', 'xbun@1.3.10', 'bun@1.3.10 ']) assert.equal(pinnedBunVersion({ packageManager: pin }), null, pin);
 });
+
+test('a non-string engine cannot impersonate the pinned Bun release', () => {
+  const pkg = { packageManager: 'bun@1.3.10', engines: { bun: ['1.3.10'] } };
+  assert.equal(bunPinMismatches(pkg, '[tools]\nbun = "1.3.10"\n').length, 1);
+});

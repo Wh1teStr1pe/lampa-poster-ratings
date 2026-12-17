@@ -1,3 +1,4 @@
+import { readCard } from '../../presentation/lampa/host/read_card';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Window } from 'happy-dom';
@@ -102,4 +103,9 @@ test('without a host or enabled sources we do not claim a previous observation',
   preload.sync();
   preload.sync();
   assert.deepEqual(seen, [false, false]);
+});
+
+test('a numeric zero source cannot impersonate an unlabelled TMDB title', () => {
+  const input = readCard({ id: 7, source: 0 });
+  assert.equal(input?.catalog, '0');
 });
