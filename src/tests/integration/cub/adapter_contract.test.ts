@@ -119,3 +119,10 @@ test('native 429 replies tolerate an absent, inaccessible or non-callable header
   }
   assert.equal(reads, 0);
 });
+
+test('asctime timestamps must occupy the entire Retry-After header', () => {
+  const now = Date.UTC(2026, 11, 17);
+  for (const header of ['ignored Thu Dec 17 00:01:00 2026', 'Thu Dec 17 00:01:00 2026 ignored']) {
+    assert.equal(retryAfter(header, now), undefined);
+  }
+});
