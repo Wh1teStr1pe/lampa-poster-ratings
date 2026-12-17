@@ -1,0 +1,303 @@
+name: Maintenance
+on:
+  schedule:
+    - cron: '17 4 * * *'
+    - cron: '37 4 * * 2'
+    - cron: '17 5 1 * *'
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Run maintenance checks without publishing
+        required: true
+        type: choice
+        options: [daily, weekly, monthly]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maintenance-${{ github.event.schedule || inputs.suite }}
+  cancel-in-progress: false
+
+jobs:
+
+  dependencies:
+    name: security / dependencies
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '17 4 * * *' || inputs.suite == 'daily')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - &tools
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.4
+          sha256: afd33f0ecd6682a1760541af388d3b3edb005b7b225193af87221cba0bc45128
+          cache: false
+      - &install
+        run: bun install --frozen-lockfile
+      - run: bun audit --audit-level=high
+      - run: bash .github/ci/osv.sh
+
+  workflows:
+    name: security / workflows
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '17 4 * * *' || inputs.suite == 'daily')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - *checkout
+      - *tools
+      - run: actionlint
+      - run: zizmor .github/workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  smoke:
+    name: publish / smoke
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '17 4 * * *' || inputs.suite == 'daily')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - *checkout
+      - *tools
+      - *install
+      - run: bunx playwright-core install --with-deps chromium
+      - name: Download the published Stable reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git show "refs/tags/$tag:poster-ratings.js" > "$RUNNER_TEMP/stable.js"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - run: bun src/tests/support/live_downloads.ts
+
+  secrets:
+    name: security / secrets
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '37 4 * * 2' || inputs.suite == 'weekly')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - *checkout
+      - *tools
+      - run: prek run gitleaks-history --hook-stage pre-push --all-files
+
+  codeql:
+    name: security / codeql
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '37 4 * * 2' || inputs.suite == 'weekly')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read # Resolve workflow metadata for CodeQL.
+      security-events: write # Submit results to code scanning only.
+    steps:
+      - *checkout
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: javascript-typescript
+          build-mode: none
+          config: |
+            paths:
+              - src
+              - scripts
+              - site
+            paths-ignore:
+              - src/tests
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:javascript-typescript
+          output: sarif
+      - run: bash .github/ci/check-sarif.sh sarif/*.sarif
+
+  scorecard:
+    name: security / scorecard
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '37 4 * * 2' || inputs.suite == 'weekly')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - *checkout
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: scorecard.json
+          results_format: json
+          publish_results: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scorecard
+          path: scorecard.json
+          if-no-files-found: error
+          retention-days: 30
+
+  property:
+    name: test / property
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '37 4 * * 2' || inputs.suite == 'weekly')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - *checkout
+      - *tools
+      - *install
+      - name: Explore new command sequences and record the seed
+        run: |
+          mkdir -p reports
+          set -o pipefail
+          RATINGS_EXTENDED=1 bun test --timeout 180000 src/tests/integration/application/session_model.test.ts 2>&1 | tee reports/property.log
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: property
+          path: reports/property.log
+          retention-days: 14
+
+  compatibility:
+    name: test / compatibility
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '37 4 * * 2' || inputs.suite == 'weekly')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - *checkout
+      - *tools
+      - *install
+      - run: bunx playwright-core install --with-deps chromium
+      - name: Verify the current browser and slow, native, missing and blocked transports
+        run: bun scripts/test.ts e2e
+      - name: Verify the preceding browser line
+        run: |
+          cp -R .github/ci/compat "$RUNNER_TEMP/previous"
+          npm ci --prefix "$RUNNER_TEMP/previous" --ignore-scripts --no-audit --no-fund
+          cli="$RUNNER_TEMP/previous/node_modules/playwright-core"
+          node "$cli/cli.js" install chromium
+          executable=$(node -p 'require(process.argv[1]).chromium.executablePath()' "$cli")
+          test -x "$executable"
+          RATINGS_BROWSER="$executable" bun scripts/test.ts e2e
+
+  integrity:
+    name: release / integrity
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '37 4 * * 2' || inputs.suite == 'weekly')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - *checkout
+      - *tools
+      - name: Verify the immutable release, tag and provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/release.json"
+          tag=$(jq -er 'select(.immutable == true) | .tag_name' "$RUNNER_TEMP/release.json")
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor "refs/tags/$tag" "$GITHUB_SHA"
+          gh release download "$tag" --dir "$RUNNER_TEMP/assets"
+          gh attestation verify "$RUNNER_TEMP/assets/poster-ratings.js" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/delivery.yml"
+          mkdir "$RUNNER_TEMP/tag"
+          git archive "refs/tags/$tag" | tar -xf - -C "$RUNNER_TEMP/tag"
+      - name: Reproduce and compare the tagged release
+        run: |
+          assets="$RUNNER_TEMP/assets"
+          (cd "$assets" && sha256sum --check poster-ratings.js.sha256)
+          cd "$RUNNER_TEMP/tag"
+          cmp poster-ratings.js "$assets/poster-ratings.js"
+          jq -e '[.components[].name] as $names | (input.dependencies | keys) - $names == []' "$assets/sbom.cdx.json" package.json
+          bun install --frozen-lockfile --ignore-scripts
+          bun run build
+          cmp poster-ratings.js "$assets/poster-ratings.js"
+
+  mutation:
+    name: test / mutation
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '37 4 * * 2' || inputs.suite == 'weekly')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - *checkout
+      - *tools
+      - *install
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: reports/stryker-incremental.json
+          key: mutation-${{ hashFiles('bun.lock', 'stryker.config.json', 'src/tests/**/*.ts') }}-${{ github.run_id }}
+          restore-keys: |
+            mutation-${{ hashFiles('bun.lock', 'stryker.config.json', 'src/tests/**/*.ts') }}-
+      - name: Run bounded mutation tests
+        timeout-minutes: 30
+        run: bun run mutation
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-weekly
+          path: reports/mutation/
+          retention-days: 14
+          if-no-files-found: error
+
+  full:
+    name: test / mutation-full
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '17 5 1 * *' || inputs.suite == 'monthly')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - layer: domain
+            sources: src/domain/**/*.ts
+            command: bun test src/tests/unit/domain
+          - layer: application
+            sources: src/application/**/*.ts
+            command: bun test src/tests/unit/application src/tests/integration/application
+          - layer: infrastructure
+            sources: src/infrastructure/**/*.ts
+            command: bun test src/tests/integration/application src/tests/integration/*contract.test.ts src/tests/integration/transport_edges.test.ts
+          - layer: presentation
+            sources: src/presentation/**/*.ts
+            command: bun test src/tests/unit/presentation src/tests/integration/badge.test.ts src/tests/integration/poster_controller.test.ts src/tests/integration/presentation_edges.test.ts src/tests/integration/observe_cards.test.ts
+          - layer: bootstrap
+            sources: src/bootstrap.ts
+            command: bun run build && bun test src/tests/integration/local_metrics.test.ts
+    steps:
+      - *checkout
+      - *tools
+      - *install
+      - if: matrix.layer == 'bootstrap'
+        run: bunx playwright-core install --with-deps chromium
+      - name: Run bounded full mutation analysis for this layer
+        timeout-minutes: 30
+        env:
+          SOURCES: ${{ matrix.sources }}
+          TEST_COMMAND: ${{ matrix.command }}
+        run: bun run mutation --force --mutate "$SOURCES" --commandRunner.command "$TEST_COMMAND"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-monthly-${{ matrix.layer }}
+          path: reports/mutation/
+          retention-days: 14
+          if-no-files-found: error
+
+  endurance:
+    name: test / endurance
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '17 5 1 * *' || inputs.suite == 'monthly')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - *checkout
+      - *tools
+      - *install
+      - run: bunx playwright-core install --with-deps chromium
+      - name: Measure retained resources with simulated traffic
+        timeout-minutes: 30
+        run: |
+          mkdir -p reports
+          set -o pipefail
+          bun src/tests/support/endurance.ts | tee reports/endurance.jsonl
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: endurance
+          path: reports/endurance.jsonl
+          retention-days: 14

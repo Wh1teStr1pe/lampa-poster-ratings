@@ -3,12 +3,16 @@
   "entry": [
     "src/bootstrap.ts",
     "scripts/release/{prepare,site}.ts",
+    "scripts/coverage/report.ts",
     "scripts/checks/**/check_*.ts",
-    "src/tests/**/*.test.ts"
+    "src/tests/**/*.test.ts",
+    "src/tests/support/coverage_preload.ts",
+    "visual/*.spec.ts"
   ],
   "project": [
     "src/**/*.ts",
-    "scripts/**/*.ts"
+    "scripts/**/*.ts",
+    "visual/*.ts"
   ],
   "ignoreExportsUsedInFile": {
     "interface": true,
@@ -17,6 +21,7 @@
   "ignoreBinaries": [
     "gitleaks",
     "git-cliff",
+    "jq",
     "actionlint",
     "typos"
   ]

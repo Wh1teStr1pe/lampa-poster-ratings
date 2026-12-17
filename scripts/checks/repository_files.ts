@@ -22,11 +22,11 @@ function fileChanges(output: string): FileChange[] {
   const fields = entries(output);
   const changes: FileChange[] = [];
   for (let index = 0; index < fields.length;) {
-    const status = (fields[index++] ?? '').charAt(0);
+    const status = (fields[index++]!).charAt(0);
     if (status === 'R' || status === 'C') {
-      const previous = fields[index++] ?? '';
-      changes.push({ status, path: fields[index++] ?? '', previous });
-    } else changes.push({ status, path: fields[index++] ?? '' });
+      const previous = fields[index++]!;
+      changes.push({ status, path: fields[index++]!, previous });
+    } else changes.push({ status, path: fields[index++]! });
   }
   return changes;
 }
@@ -64,7 +64,7 @@ export function commitChangeSet(commit: string): ChangeSet {
 
 // The commits that `to` and every local branch and tag add over the remotes and over `from`,
 // oldest first. A push names one range, so commits on the other refs it sends are included.
-export function commitsBetween(from: string | null, to: string, scope: 'push' | 'event' = 'push'): string[] {
+export function commitsBetween(from: string | null, to: string, scope: 'push' | 'event'): string[] {
   // A CI checkout can already have the tip under refs/remotes/origin.
   const refs = scope === 'event' ? [] : ['--branches', '--tags', '--not', '--remotes'];
   return entries(git(['log', '--format=%H', '-z', '--reverse', to, ...(from ? ['^' + from] : []), ...refs]));

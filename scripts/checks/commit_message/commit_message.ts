@@ -50,7 +50,7 @@ export function commitMessageProblems(raw: string, merge = false): string[] {
   const end = templateIndex(all);
   const lines = end === -1 ? all : all.slice(0, end);
   const first = lines.findIndex(line => line.trim() !== '');
-  const subject = lines[first] ?? '';
+  const subject = lines[first]!;
   if (subject.startsWith('#')) return ['the message starts with a comment; start it with the subject'];
   const content = lines.filter(line => !line.startsWith('#'));
   const problems: string[] = [];

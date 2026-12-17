@@ -77,3 +77,26 @@ test('the browser scheduler reports a typed refusal when a host timer cannot sta
   finally { globalThis.setTimeout = schedule; }
   assert.ok(error instanceof Error && 'code' in error && typeof error.code === 'function' && error.code() === 'request.failed');
 });
+
+import { sessionDiagnostics } from '../../infrastructure/system/session_diagnostics';
+
+test('diagnostics ignore invalid samples and leave an existing host reader intact', () => {
+  const target = { lampaPosterRatingsMetrics: () => 'original' };
+  const existing = sessionDiagnostics(consoleDiagnostics, target);
+  existing.measure?.('failures', NaN);
+  assert.equal(target.lampaPosterRatingsMetrics(), 'original');
+  const fresh = {} as { lampaPosterRatingsMetrics(): unknown };
+  sessionDiagnostics(consoleDiagnostics, fresh).measure?.('queueMs', Infinity);
+  assert.deepEqual(fresh.lampaPosterRatingsMetrics(), {});
+});
+
+test('stopping a subscriber during a grouped delivery discards its pending messages', () => {
+  const a = signalChannel<number>(), b = signalChannel<number>();
+  const seen: number[] = [];
+  const stop = b.listen(value => { seen.push(value); stop(); });
+  const release = a.listen(() => { b.send(1); b.send(2); });
+  a.send(1);
+  b.send(3);
+  assert.deepEqual(seen, [1]);
+  release();
+});

@@ -194,3 +194,37 @@ test('a failed transaction abort with no completion event still releases the sto
   ]);
   assert.equal(result, 'timeout');
 });
+
+test('two silent opens cap queued work and a late failure cannot reset the next opener', async () => {
+  const requests: Record<string, any>[] = [];
+  const factory = { open() { const open = {}; requests.push(open); return open; } } as unknown as IDBFactory;
+  const repo = indexedDbTitleRepository(factory);
+  await assert.rejects(repo.clear(), { kind: 'timeout' });
+  await assert.rejects(repo.clear(), { kind: 'timeout' });
+  await assert.rejects(repo.clear(), { kind: 'timeout' });
+  assert.equal(requests.length, 2);
+  requests[0]!.onerror();
+  await assert.rejects(repo.clear(), { kind: 'timeout' });
+  assert.equal(requests.length, 3);
+});
+
+test('a finished transaction that loses its final event cannot occupy the write queue forever', async () => {
+  const { factory } = scriptedFactory(() => {}, { abort() { throw new DOMException('finished', 'InvalidStateError'); } });
+  await assert.rejects(indexedDbTitleRepository(factory).clear(), { kind: 'timeout' });
+});
+
+test('a late timeout callback cannot remove a connection that has since opened', async () => {
+  const { factory, record } = scriptedFactory(completes);
+  const repo = indexedDbTitleRepository(factory);
+  const original = globalThis.setTimeout;
+  let expire!: () => void;
+  try {
+    Object.assign(globalThis, { setTimeout(handler: () => void) { expire = handler; return 0; } });
+    const first = repo.clear();
+    const stale = expire;
+    await first;
+    stale();
+    await repo.clear();
+    assert.equal(record.opens, 1);
+  } finally { globalThis.setTimeout = original; }
+});

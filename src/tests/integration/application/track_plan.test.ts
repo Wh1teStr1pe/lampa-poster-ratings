@@ -175,3 +175,27 @@ test('a detached view whose current check throws releases its remaining work', a
   assert.equal(tracking.pending, false);
   assert.equal(log.filter(entry => entry === 'diag view.failed').length, 1);
 });
+
+test('a priority callback that fails on a covered title cannot strand its view', async () => {
+  const errors: string[] = [];
+  const { plan, timers, calls } = track({ covers: () => true, diagnostics: { report(e) { errors.push(e.code); } } });
+  const view = plan({ media, card: scores(), selection: both, enrich: true }).start({
+    isCurrent: () => true, show() {}, priority() { throw Error('detached'); },
+  });
+  timers.runDue();
+  await settle();
+  assert.equal(view.pending, false);
+  assert.ok(calls.includes('refresh'));
+  assert.deepEqual(errors, ['view.failed']);
+  view.dispose();
+});
+
+test('a view disposed while checking priority cannot subscribe after its close', async () => {
+  const { plan, timers, calls } = track({ covers: () => true });
+  const view = plan({ media, card: scores(), selection: both, enrich: true }).start({
+    isCurrent: () => true, show() {}, priority() { view.dispose(); return 'visible'; },
+  });
+  timers.runDue();
+  await settle();
+  assert.ok(!calls.includes('refresh'));
+});

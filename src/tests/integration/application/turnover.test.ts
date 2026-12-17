@@ -123,3 +123,37 @@ test('a failed last join releases the abandoned interruptible owner', async () =
   queue.clear();
   assert.equal(stopped, 1);
 });
+
+test('a provider losing singleflight cannot manufacture a response from a join', async () => {
+  const calls: string[] = [];
+  let release!: () => void;
+  const pool = engine.requests<Attempt, number>();
+  const queue = createRefreshQueue<number>(createCacheEpoch(), { report(event) { calls.push(event.code); } }, {
+    ...pool, run(_id, work) { return work(() => {}); },
+  }, flows(lifecycle).createJob, dispatch);
+  queue.subscribe(key('movie', 1), () => calls.push('result'), async () => {
+    await new Promise<void>(ok => { release = ok; }); return 7;
+  });
+  queue.joinRunning?.(key('movie', 1), () => calls.push('fake'));
+  await settle();
+  release();
+  await settle();
+  assert.ok(calls.includes('ratings_lookup.failed'));
+  assert.ok(!calls.includes('fake'));
+});
+
+test('a stale interrupt detacher cannot disarm the next stage', async () => {
+  const queue = createRefreshQueue<number>(createCacheEpoch(), { report() {} }, engine.requests(), flows(lifecycle).createJob, dispatch);
+  const stopped: string[] = [];
+  const leave = queue.subscribe(key('movie', 1), () => {}, async (_, register) => {
+    const old = register!(() => stopped.push('early'));
+    await new Promise<void>(ok => {
+      register!(() => { stopped.push('late'); ok(); });
+      old();
+    });
+    return 7;
+  });
+  leave();
+  await settle();
+  assert.deepEqual(stopped, ['late']);
+});

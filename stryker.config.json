@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "bun test src/tests/unit/domain src/tests/unit/application src/tests/integration/application src/tests/integration/transport_edges.test.ts src/tests/integration/cub_transport_contract.test.ts"
+  },
+  "coverageAnalysis": "off",
+  "mutate": ["src/domain/**/*.ts", "src/application/{session,use_cases}/**/*.ts", "src/infrastructure/external/cub/**/*.ts"],
+  "concurrency": 2,
+  "ignorePatterns": ["/.coverage-work", "/site", "/test-results"],
+  "reporters": ["clear-text", "json", "html"],
+  "incremental": true,
+  "incrementalFile": "reports/stryker-incremental.json"
+}

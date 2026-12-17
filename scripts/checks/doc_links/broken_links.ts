@@ -28,17 +28,17 @@ const label = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 
 // The URLs of an attribute: one, or each candidate of a srcset.
 const attributeUrls = (name: string, value: string) => name.toLowerCase() === 'srcset'
-  ? value.split(',').map(candidate => candidate.trim().split(/\s+/)[0] ?? '').filter(Boolean)
+  ? value.split(',').map(candidate => candidate.trim().split(/\s+/)[0]!).filter(Boolean)
   : [value];
 
 // Inline links with an optional title, angle-bracket destinations or balanced parentheses.
 const inlineTargets = (body: string): LinkTarget[] =>
-  [...body.matchAll(inlineLink)].map(match => ({ at: match.index, target: match[1] ?? match[2] ?? '' }));
+  [...body.matchAll(inlineLink)].map(match => ({ at: match.index, target: match[1] ?? match[2]! }));
 
 // The href, src, srcset and poster attributes of HTML tags, whose attributes may span lines.
 const htmlTargets = (body: string): LinkTarget[] => [...body.matchAll(htmlTag)].flatMap(tag =>
   [...tag[0].matchAll(linkAttribute)].flatMap(attribute =>
-    attributeUrls(attribute[1] ?? '', attribute[2] ?? attribute[3] ?? attribute[4] ?? '')
+    attributeUrls(attribute[1]!, attribute[2] ?? attribute[3] ?? attribute[4]!)
       .map(url => ({ at: tag.index + attribute.index, target: url }))));
 
 // Reference definitions, also inside lists and quotes, and references to labels no definition names.
@@ -52,13 +52,13 @@ function referenceTargets(lines: readonly string[], body: string): LinkTarget[] 
     const definition: RegExpExecArray | null = blockStart || content !== line ? referenceDefinition.exec(content) : null;
     blockStart = definition !== null || footnote.test(content) || endsBlock(content);
     if (definition) {
-      labels.add(label(definition[1] ?? ''));
-      found.push({ at: offset, target: definition[2] ?? definition[3] ?? '' });
+      labels.add(label(definition[1]!));
+      found.push({ at: offset, target: definition[2] ?? definition[3]! });
     }
     offset += line.length + 1;
   }
   for (const match of body.matchAll(referenceLink)) {
-    const name = match[2] || match[1] || '';
+    const name = match[2] || match[1]!;
     if (!labels.has(label(name))) found.push({ at: match.index, target: '[' + name + ']', undefinedLabel: true });
   }
   return found;
@@ -96,8 +96,8 @@ export function brokenLinks(documents: ReadonlyMap<string, string>, exists: (pat
     for (const { target, undefinedLabel } of targetsOf(text)) {
       if (undefinedLabel) { broken.push({ document, target }); continue; }
       if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(target) || target === '#') continue;
-      const [location = '', anchor] = target.split('#');
-      const file = decoded(location.split('?')[0] ?? '');
+      const [location, anchor] = target.split('#');
+      const file = decoded(location!.split('?')[0]!);
       const fromRoot = file.startsWith('/');
       const path = file ? normalize(fromRoot ? file.slice(1) : join(dirname(document), file)).replace(/\/$/, '') : document;
       const targetText = documents.get(path);

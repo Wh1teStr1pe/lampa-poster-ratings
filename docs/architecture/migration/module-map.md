@@ -31,3 +31,5 @@ Use this index to find the owner before changing code. Paths are relative to `sr
 | Executable specifications and shared fakes | `tests/unit/{domain,application,presentation,types,scripts}/`, `tests/integration/` (with `application/` for the composed graph and `scripts/` for the repository check commands), `tests/support/`, browser HTML in `tests/integration/fixtures/` |
 
 The moves to this structure kept the database name, version, store, keys and fields, and the settings keys.
+
+The [delivery guide](../../delivery.md) maps CI jobs to checks. PR policy lives in `scripts/ci/`, aggregate coverage in `scripts/coverage/`, the measurement harness in `src/tests/support/`, and visual comparisons in `visual/`.

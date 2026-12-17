@@ -123,3 +123,19 @@ test('a synchronous reset cannot leak an active transport', async () => {
   assert.equal(stopped, 1);
   assert.equal(q.pending(), 0);
 });
+
+test('late cancellation subscribers are notified immediately and missing records can be removed twice', async () => {
+  const data = engine.records<string, object>();
+  data.put('old', {});
+  data.remove('old');
+  data.remove('old');
+  assert.equal(data.get('old'), undefined);
+  const pool = engine.requests<string, number>();
+  let stop!: (cancel: () => void) => void;
+  const call = pool.run('task', onStop => { stop = onStop; return new Promise<number>(() => {}); });
+  pool.clear();
+  await assert.rejects(call, { kind: 'cancelled' });
+  let notified = 0;
+  stop(() => { notified++; });
+  assert.equal(notified, 1);
+});

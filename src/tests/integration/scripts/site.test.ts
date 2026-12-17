@@ -11,7 +11,7 @@ const digest = (data: string) => createHash('sha256').update(data).digest('hex')
 function files() {
   const root = mkdtempSync(join(tmpdir(), 'ratings-pages-'));
   const published = join(root, 'site');
-  for (const channel of ['beta', 'stable']) {
+  for (const channel of ['preview', 'stable']) {
     mkdirSync(join(root, channel));
     writeFileSync(join(root, channel, bundle), channel);
     writeFileSync(join(root, channel, bundle + '.sha256'), digest(channel) + '  ' + bundle + '\n');
@@ -21,7 +21,7 @@ function files() {
   return {
     published,
     run(tag?: string) {
-      return spawnSync(process.execPath, ['scripts/release/site.ts', join(root, 'beta'), published,
+      return spawnSync(process.execPath, ['scripts/release/site.ts', join(root, 'preview'), published,
         ...(tag ? [tag, join(root, 'stable')] : [])], { encoding: 'utf8' });
     },
     corrupt(channel: string) { writeFileSync(join(root, channel, bundle), 'changed'); },
@@ -30,35 +30,43 @@ function files() {
   };
 }
 
-test('the first beta never advertises an unpublished stable download', () => {
+test('the first preview never advertises an unpublished stable download', () => {
   const site = files();
   try {
     const run = site.run();
     assert.equal(run.status, 0, run.stderr);
-    assert.equal(site.read('beta/' + bundle), 'beta');
+    assert.equal(site.read('preview/' + bundle), 'preview');
+    assert.ok(!existsSync(join(site.published, 'beta')));
+    assert.equal(site.read('preview/' + bundle + '.sha256'), digest('preview') + '  ' + bundle + '\n');
+    assert.ok(site.read('index.html').includes('/preview/' + bundle));
+    assert.ok(!site.read('index.html').includes('/beta/' + bundle));
     assert.ok(!existsSync(join(site.published, bundle)));
     assert.doesNotMatch(site.read('index.html'), /data-channel="stable"/);
-    assert.match(site.read('index.html'), /data-channel="beta"/);
+    assert.match(site.read('index.html'), /data-channel="preview"/);
   } finally { site.close(); }
 });
 
-test('a later beta preserves the released bytes and changelog, and copies only public files', () => {
+test('a later preview preserves the released bytes and changelog, and copies only public files', () => {
   const site = files();
   try {
     const run = site.run('v1.0.0');
     assert.equal(run.status, 0, run.stderr);
     assert.equal(site.read(bundle), 'stable');
-    assert.equal(site.read('beta/' + bundle), 'beta');
+    assert.equal(site.read('preview/' + bundle), 'preview');
+    assert.ok(!existsSync(join(site.published, 'beta')));
+    assert.equal(site.read('preview/' + bundle + '.sha256'), digest('preview') + '  ' + bundle + '\n');
+    assert.ok(site.read('index.html').includes('/preview/' + bundle));
+    assert.ok(!site.read('index.html').includes('/beta/' + bundle));
     assert.equal(site.read('CHANGELOG.md'), 'changes for stable');
     assert.ok(!existsSync(join(site.published, 'private.txt')));
-    assert.ok(!existsSync(join(site.published, 'beta/private.txt')));
+    assert.ok(!existsSync(join(site.published, 'preview/private.txt')));
     assert.match(site.read('index.html'), /v1\.0\.0/);
     assert.match(site.read('index.html'), /data-channel="stable"/);
   } finally { site.close(); }
 });
 
 test('tampering with either channel or passing a malformed tag fails before publication', () => {
-  for (const fault of ['stable', 'beta', 'tag']) {
+  for (const fault of ['stable', 'preview', 'tag']) {
     const site = files();
     try {
       if (fault !== 'tag') site.corrupt(fault);

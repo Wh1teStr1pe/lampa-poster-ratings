@@ -156,3 +156,18 @@ test('a read that finishes after the cache epoch moved yields nothing and keeps 
   release();
   assert.deepEqual([await loading, titles.current(media)], [null, undefined]);
 });
+
+test('a failed query provider reports an unreadable title without authorizing blind writes', async () => {
+  let saved = 0;
+  const errors: string[] = [];
+  const titles = createTitleStore({
+    openChannel: signalChannel, repository: entryRepository({ write() { saved++; } }), epoch: createCacheEpoch(),
+    reads: { ...engine.requests(), async run() { throw Error('provider failed'); } }, memory: createTitleMemory(engine.records()),
+    unreadable: createUnreadableTitles(), order: createPersistenceOrder(), diagnostics: { report(e) { errors.push(e.code); } },
+  });
+  const provisional = await titles.acquire(media);
+  titles.save(provisional);
+  await settle();
+  assert.equal(saved, 0);
+  assert.deepEqual(errors, ['ratings_storage.read_unavailable']);
+});

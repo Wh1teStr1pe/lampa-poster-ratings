@@ -31,7 +31,10 @@ const entities: Readonly<Record<string, string>> = Object.freeze({ amp: '&', lt:
 
 // The text an HTML entity stands for; an unknown entity stays as written.
 const withoutEntities = (text: string) => text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
-  if (name.startsWith('#')) return String.fromCodePoint(Number(name[1]?.toLowerCase() === 'x' ? '0' + name.slice(1) : name.slice(1)));
+  if (name.startsWith('#')) {
+    const value = Number(name[1]?.toLowerCase() === 'x' ? '0' + name.slice(1) : name.slice(1));
+    return value <= 0x10ffff ? String.fromCodePoint(value) : entity;
+  }
   return entities[name.toLowerCase()] ?? entity;
 });
 
@@ -47,6 +50,16 @@ function withoutFrontMatter(lines: readonly string[]): readonly string[] {
   if (lines[0] !== '---') return lines;
   const end = lines.findIndex((line, index) => index > 0 && (line === '---' || line === '...'));
   return end === -1 ? lines : lines.slice(end + 1);
+}
+
+// A removed inner tag may expose an outer one. Each pass strictly shortens the heading.
+function headingText(value: string) {
+  let previous: string;
+  do {
+    previous = value;
+    value = value.replace(/<[^<>]*>/g, '');
+  } while (previous !== value);
+  return value;
 }
 
 // The text of each ATX or setext heading, also inside quotes and lists. A setext underline ends a
@@ -79,7 +92,7 @@ export function headingAnchors(text: string): Set<string> {
   const seen = new Map<string, number>();
   const anchors = new Set<string>();
   for (const heading of headings(prose(text))) {
-    const plain = withoutEntities(withoutEmphasis(heading.replace(/<[^>]*>/g, '')
+    const plain = withoutEntities(withoutEmphasis(headingText(heading)
       .replace(/!?\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/g, '$1').replace(/`/g, '')));
     const base = plain.toLowerCase().replace(/[^\p{L}\p{N}\p{M} _-]/gu, '').replace(/ /g, '-');
     let anchor = base;
@@ -98,7 +111,7 @@ export function headingAnchors(text: string): Set<string> {
 // The id and name attributes of the HTML in a document's prose, outside code spans and comments,
 // which GitHub keeps as anchors.
 export function htmlAnchors(text: string): Set<string> {
-  const body = prose(text).map(withoutCodeSpans).join('\n').replace(/<!--[\s\S]*?-->/g, '');
+  const body = prose(text).map(withoutCodeSpans).join('\n').replace(/<!--[\s\S]*?-->/g, ' ');
   return new Set([...body.matchAll(/<[a-z][a-z0-9]*\s[^>]*>/gi)].flatMap(tag =>
-    [...tag[0].matchAll(/\s(?:id|name)=(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)].map(match => match[1] ?? match[2] ?? match[3] ?? '')));
+    [...tag[0].matchAll(/\s(?:id|name)=(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)].map(match => match[1] ?? match[2] ?? match[3]!)));
 }

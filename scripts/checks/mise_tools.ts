@@ -4,10 +4,10 @@ export function miseToolVersion(miseToml: string, tool: string): string | null {
   let table = '';
   for (const line of miseToml.split(/\r?\n/)) {
     const header = /^\s*\[\s*([^\]]+?)\s*\]\s*(?:#.*)?$/.exec(line);
-    if (header) { table = header[1] ?? ''; continue; }
+    if (header) { table = header[1]!; continue; }
     if (table !== 'tools') continue;
     const entry = /^\s*(?:"([^"]+)"|'([^']+)'|([\w-]+))\s*=\s*(?:"([^"]*)"|'([^']*)')\s*(?:#.*)?$/.exec(line);
-    if (entry && (entry[1] ?? entry[2] ?? entry[3]) === tool) return entry[4] ?? entry[5] ?? null;
+    if (entry && (entry[1] ?? entry[2] ?? entry[3]) === tool) return entry[4] ?? entry[5]!;
   }
   return null;
 }
