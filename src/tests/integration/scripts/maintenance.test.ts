@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import ts from 'typescript';
 
 type Job = { name: string; if: string; permissions?: Record<string, string>; steps: {uses?: string; run?: string}[] };
 type Schedule = { on: { schedule: {cron: string}[]; workflow_dispatch: unknown }; jobs: Record<string, Job> };
@@ -76,5 +77,23 @@ test('a cold weekly run splits the complete mutation scope without overlapping w
   for (const key of ['key', 'restore-keys', 'name']) {
     const value = steps.find(step => step.with?.[key])?.with?.[key];
     assert.ok(value?.includes('${{ matrix.shard }}'), key);
+  }
+});
+
+test('the CUB mutation runs include every adapter suite, including cooldown and HTTP-date tests', () => {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> };
+  const mutation = JSON.parse(readFileSync('stryker.config.json', 'utf8')) as { commandRunner: { command: string } };
+  const { jobs } = yaml.parse(readFileSync('.github/workflows/maintenance.yml', 'utf8')) as Schedule;
+  const monthly = jobs.full as Job & { strategy: { matrix: { include: { layer: string; command: string }[] } } };
+  const infrastructure = monthly.strategy.matrix.include.find(item => item.layer === 'infrastructure')!;
+  const weekly = jobs.mutation!.steps.find(step => step.run?.includes('bun run mutation'))!;
+  for (const command of [mutation.commandRunner.command, infrastructure.command, weekly.run!]) {
+    assert.match(command, /\bbun run test:cub\b/);
+  }
+  const filters = pkg.scripts['test:cub']!.split(' ').slice(2);
+  for (const file of globSync('src/tests/integration/**/*.test.ts')) {
+    const { importedFiles } = ts.preProcessFile(readFileSync(file, 'utf8'));
+    if (!importedFiles.some(item => item.fileName.includes('/infrastructure/external/cub/'))) continue;
+    assert.ok(filters.some(filter => file === filter || (filter.endsWith('/') && file.startsWith(filter))), file);
   }
 });

@@ -235,14 +235,21 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: reports/stryker-incremental.json
-          key: mutation-${{ matrix.shard }}-${{ hashFiles('bun.lock', 'stryker.config.json', 'src/tests/**/*.ts') }}-${{ github.run_id }}
+          key: mutation-${{ matrix.shard }}-${{ hashFiles('bun.lock', 'package.json', 'stryker.config.json', '.github/workflows/maintenance.yml', 'src/tests/**/*.ts') }}-${{ github.run_id }}
           restore-keys: |
-            mutation-${{ matrix.shard }}-${{ hashFiles('bun.lock', 'stryker.config.json', 'src/tests/**/*.ts') }}-
+            mutation-${{ matrix.shard }}-${{ hashFiles('bun.lock', 'package.json', 'stryker.config.json', '.github/workflows/maintenance.yml', 'src/tests/**/*.ts') }}-
       - name: Run bounded mutation tests
         timeout-minutes: 30
         env:
           SOURCES: ${{ matrix.sources }}
-        run: bun run mutation --mutate "$SOURCES"
+          SHARD: ${{ matrix.shard }}
+        run: |
+          if [[ "$SHARD" == cub ]]; then
+            command='bun run test:cub --bail'
+          else
+            command='bun test --bail src/tests/unit/domain src/tests/unit/application src/tests/integration/application src/tests/integration/transport_edges.test.ts src/tests/integration/cub_transport_contract.test.ts'
+          fi
+          bun run mutation --mutate "$SOURCES" --commandRunner.command "$command"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -268,7 +275,7 @@ jobs:
             command: bun test src/tests/unit/application src/tests/integration/application
           - layer: infrastructure
             sources: src/infrastructure/**/*.ts
-            command: bun test src/tests/integration/application src/tests/integration/*contract.test.ts src/tests/integration/transport_edges.test.ts
+            command: bun run test:cub --bail src/tests/integration/application src/tests/integration/*contract.test.ts
           - layer: presentation
             sources: src/presentation/**/*.ts
             command: bun test src/tests/unit/presentation src/tests/integration/badge.test.ts src/tests/integration/poster_controller.test.ts src/tests/integration/presentation_edges.test.ts src/tests/integration/observe_cards.test.ts
