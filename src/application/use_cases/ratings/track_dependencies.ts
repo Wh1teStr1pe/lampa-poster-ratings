@@ -8,9 +8,10 @@ import type { EpochTickets } from '../../session/cache_epoch';
 import type { TitleHolds, TitleReadiness } from '../../session/title_roles';
 import type { ObserveCard } from './observe_card';
 import type { ShowPosterRatings } from './show_poster_ratings';
-import type { RefreshTitleRatings } from './refresh_title_ratings';
+import type { ViewRefresh } from './refresh_title_ratings';
 
 export interface TrackDependencies {
+  readonly displayed?: PreloadScope['displayed'];
   readonly covers?: PreloadScope['covers'];
   readonly createView: Factory;
   readonly titles: TitleReadiness & TitleHolds;
@@ -21,5 +22,5 @@ export interface TrackDependencies {
   readonly diagnostics: Diagnostics;
   readonly show: ShowPosterRatings;
   readonly observe: ObserveCard;
-  readonly refresh: RefreshTitleRatings;
+  readonly refresh: ViewRefresh;
 }

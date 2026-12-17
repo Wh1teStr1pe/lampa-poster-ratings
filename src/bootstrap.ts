@@ -29,7 +29,7 @@ whenLampaReady(host => {
     native: nativeTransport(connection.createRequest),
     useHost: connection.useHost,
     rateLimited: () => diagnostics.measure?.('rateLimited'),
-    probe: () => diagnostics.measure?.('probes'),
+    probe: kind => diagnostics.measure?.(kind === 'source' ? 'sourceProbes' : 'routeProbes'),
     attempt: route => diagnostics.measure?.(route === 'direct' ? 'directAttempts' : 'nativeAttempts'),
     fallback: () => diagnostics.report({ code: 'ratings_source.native_fallback' }),
   });

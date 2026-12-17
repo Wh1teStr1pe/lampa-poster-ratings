@@ -7,7 +7,7 @@ export interface RatingsView {
   show(ratings: TitleRatings): unknown;
   // Whether the view still shows this query. The view may rebind itself when it does not.
   isCurrent(): boolean;
-  // Read only when choosing among queued titles.
+  // Read when prioritizing work and counting a foreground display of a warmed title.
   priority?(): 'detail' | 'visible' | 'background';
 }
 

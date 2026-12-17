@@ -19,6 +19,7 @@ export type Signal =
   | 'LOCAL'
   | 'TIMER'
   | 'JOIN'
+  | 'REFUSED'
   | 'RESULT'
   | 'CLOSE'
   | 'START'

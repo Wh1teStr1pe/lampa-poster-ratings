@@ -51,7 +51,9 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
             first = -1;
           }
           shown = ratings;
-          return view.show(ratings);
+          const result = view.show(ratings);
+          if (identified && Object.values(ratings).some(Boolean)) deps.displayed?.(identified.media, view.priority);
+          return result;
         }
         function isActive() {
           if (!ticket.valid() || !interest.active) return false;
@@ -109,31 +111,35 @@ export function createTrackPosterRatings(deps: TrackDependencies): TrackPosterRa
         };
         const release = deps.refresh.hold?.(media);
         if (release) interest.add(release);
-        interest.add(
-          scheduler.after(visibilityDelayMs, () => {
-            if (!isActive()) return;
-            flow.send('TIMER');
-            // A recovery read must not restart the visibility timer.
-            void observed
-              ?.then(() => {
-                if (!isActive()) return;
-                let deferred = false;
-                if (deps.covers?.(media)) {
-                  try {
-                    deferred = view.priority?.() === 'background';
-                  } catch {
-                    diagnostics.report({ code: 'view.failed' });
-                  }
+        const refreshVisible = () => {
+          if (!isActive()) return;
+          flow.send('TIMER');
+          // A recovery read must not restart the visibility timer.
+          void observed
+            ?.then(() => {
+              if (!isActive()) return;
+              let deferred = false;
+              if (deps.covers?.(media)) {
+                try {
+                  deferred = view.priority?.() === 'background';
+                } catch {
+                  diagnostics.report({ code: 'view.failed' });
                 }
-                if (settled(active) || deferred) void report(refreshed, deps.show({ ...query, card: noRatings }));
-                else {
-                  flow.send('JOIN');
-                  if (flow.state() === 'subscribed') interest.add(deps.refresh(media, refreshed, view.priority));
-                }
-              })
-              .finally(release);
-          })
-        );
+              }
+              if (settled(active) || deferred) void report(refreshed, deps.show({ ...query, card: noRatings }));
+              else {
+                flow.send('JOIN');
+                if (flow.state() === 'subscribed') interest.add(deps.refresh(media, refreshed, view.priority, () => flow.send('REFUSED')));
+              }
+            })
+            .finally(release);
+        };
+        try { interest.add(scheduler.after(visibilityDelayMs, refreshVisible)); }
+        catch {
+          release?.();
+          flow.send('REFUSED');
+          diagnostics.report({ code: 'ratings_lookup.failed' });
+        }
         return tracking;
       },
     };

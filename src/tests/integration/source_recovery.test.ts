@@ -8,6 +8,13 @@ let browser: Browser;
 before(async () => { browser = await launchBrowser(); });
 after(async () => { await closeBrowser(browser); });
 
+async function probes(page: Page) {
+  return page.evaluate(() => {
+    const metrics = (window as Window & { lampaPosterRatingsMetrics?(): Record<string, number> }).lampaPosterRatingsMetrics?.() ?? {};
+    return [metrics.sourceProbes ?? 0, metrics.routeProbes ?? 0, metrics.prefetchProbes ?? 0];
+  });
+}
+
 test('a 429 pauses other titles, then admits one probe without a per-film penalty', async () => {
   const page = await browser.newPage();
   try {
@@ -32,6 +39,7 @@ test('a 429 pauses other titles, then admits one probe without a per-film penalt
     await page.evaluate(() => document.dispatchEvent(new Event('answer')));
     await page.clock.runFor(500);
     assert.deepEqual(await requests.jsonValue(), [1, 2, 3, 4]);
+    assert.deepEqual(await probes(page), [1, 0, 0]);
     await cards(page, [1]);
     assert.deepEqual(await requests.jsonValue(), [1, 2, 3, 4, 1]);
   } finally { await page.close(); }
@@ -49,6 +57,7 @@ test('a temporary direct failure recovers after a cooldown without changing prox
     });
     await page.clock.runFor(31000);
     await cards(page, [3]);
+    assert.deepEqual(await probes(page), [0, 1, 0]);
     assert.deepEqual(await page.locator('.lampa-poster-ratings').allTextContents(), ['IMDb 9.0']);
     assert.deepEqual(await host(), ['direct 1', 'host 1', 'host 2']);
   } finally { await page.close(); }

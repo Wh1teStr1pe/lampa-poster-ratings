@@ -41,9 +41,19 @@ function requestJson(request: CubRequest, url: string, budgetMs = deadlineMs): P
       try { await request.clear?.(); }
       catch { /* The lookup has already failed. Host cleanup is best effort. */ }
     }, budgetMs);
+    function received(raw: unknown) {
+      // Promise resolution assimilates thenables. A JSON response has no executable then.
+      try {
+        if (raw && (typeof raw === 'object' || typeof raw === 'function') && 'then' in raw) {
+          return fail(new RatingsSourceError('malformed'));
+        }
+      } catch { return fail(new RatingsSourceError('malformed')); }
+      clearTimeout(timer);
+      resolve(raw);
+    }
     try {
       request.timeout?.(Math.min(hostTimeoutMs, budgetMs));
-      request.native(url, raw => { clearTimeout(timer); resolve(raw); }, response => fail(nativeFailure(response)), null, { dataType: 'json' });
+      request.native(url, received, response => fail(nativeFailure(response)), null, { dataType: 'json' });
     } catch (error) { fail(new RatingsSourceError('transport', error)); }
   });
 }

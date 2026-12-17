@@ -6,9 +6,9 @@ export function flows(engine: Engine) {
     createView: engine('new', {
       new: { LOCAL: 'local', DELAY: 'delay' },
       local: close,
-      delay: { TIMER: 'reading', ...close },
+      delay: { REFUSED: 'settled', TIMER: 'reading', ...close },
       reading: { JOIN: 'subscribed', RESULT: 'settled', ...close },
-      subscribed: { RESULT: 'settled', ...close },
+      subscribed: { REFUSED: 'settled', RESULT: 'settled', ...close },
       settled: close,
       disposed: {},
     }),

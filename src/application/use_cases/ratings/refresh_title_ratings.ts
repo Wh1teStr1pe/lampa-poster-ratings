@@ -18,10 +18,16 @@ export type RefreshOutput = (ratings: TitleRatings) => unknown;
 
 // Looks a title up when its ratings are due, and delivers the resulting ratings.
 export interface RefreshTitleRatings {
-  (media: MediaKey, output: RefreshOutput, priority?: LookupPriority): Cancel;
+  (media: MediaKey, output: RefreshOutput, priority?: LookupPriority, failed?: () => void): Cancel;
   readonly joinRunning?: JoinRunning<TitleRatings>;
   hold?(media: MediaKey): Cancel;
 }
+
+// Waiting consumers must release their wait on refusal. Only the view holds
+// a delayed interest and only a replacement list joins before its first read.
+type WaitingRefresh = (media: MediaKey, output: RefreshOutput, priority: LookupPriority | undefined, failed: () => void) => Cancel;
+export type ViewRefresh = WaitingRefresh & Pick<RefreshTitleRatings, 'hold'>;
+export type ListRefresh = WaitingRefresh & Pick<RefreshTitleRatings, 'joinRunning'>;
 
 export interface RefreshDependencies {
   readonly titles: TitleRecords;
@@ -85,13 +91,13 @@ export function createRefreshTitleRatings(deps: RefreshDependencies): RefreshTit
     return titleRatingsOf(title.ratings);
   }
 
-  const refresh: RefreshTitleRatings = (media, output, priority) => {
+  const refresh: RefreshTitleRatings = (media, output, priority, failed) => {
     const queued = clock.now();
     return deps.queue.subscribe(media, output, (interested, onCancel) => {
       diagnostics.measure?.('queueMs', clock.now() - queued);
       diagnostics.measure?.('queueSamples');
       return lookup(media, interested, onCancel);
-    }, priority);
+    }, priority, failed);
   };
   const { joinRunning, hold } = deps.queue;
   return Object.assign(refresh, { joinRunning, hold });

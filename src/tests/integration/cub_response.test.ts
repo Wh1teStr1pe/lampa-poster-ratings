@@ -176,3 +176,7 @@ test('a host may use capital letters and hyphens between its labels', async () =
     assert.ok(url.startsWith('https://tmdb.' + host + '/3/movie/'), host);
   }
 });
+
+test('a throwing host field is contained as a typed malformed response', async () => {
+  await assert.rejects(lookup({ get id() { throw new Error('host field'); } }), { kind: 'malformed' });
+});

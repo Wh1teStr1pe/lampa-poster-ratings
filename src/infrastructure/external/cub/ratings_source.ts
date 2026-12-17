@@ -30,7 +30,10 @@ export function cubRatings(connection: CubConnection, transport: CubTransport = 
         if (error instanceof URIError) throw new RatingsSourceError('not_configured', error);
         throw error;
       }
-      const decoded = decodeCubTitle(await transport(url, onCancel), media);
+      const raw = await transport(url, onCancel);
+      let decoded: ReturnType<typeof decodeCubTitle>;
+      try { decoded = decodeCubTitle(raw, media); }
+      catch { throw new RatingsSourceError('malformed'); }
       if (typeof decoded === 'string') throw new RatingsSourceError(decoded);
       return decoded;
     },

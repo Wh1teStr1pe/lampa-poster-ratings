@@ -12,6 +12,9 @@ export class RequestError extends Error {
   }
 }
 export type Work<T> = (onStop: (stop: Cancel) => void) => Promise<T>;
+// A rejection before work starts belongs to the caller. Once started, work
+// owns its resources even if the request promise settles earlier on cancellation.
+// A failed join cannot cancel a different subscriber's running operation.
 export interface Requests<K extends string | object, T> {
   run(key: K, work: Work<T>): Promise<T>;
   cancel(key: K): void;

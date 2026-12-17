@@ -134,3 +134,35 @@ test('changing only a local vote cannot roll back an IMDb score from a different
     assert.deepEqual(await badges.allTextContents(), ['IMDb 8.0 · KP 6.0 · TMDB 5.5', 'IMDb 8.0 · KP 6.0 · TMDB 6.0']);
   } finally { await page.close(); }
 });
+
+test('disabling CUB withdraws pending interests even when the host suspends rendering', async () => {
+  const page = await browser.newPage();
+  try {
+    const calls = await setup(page, 'stall');
+    await cards(page, [1, 2, 3]);
+    await page.evaluate(() => {
+      window.requestAnimationFrame = () => 1;
+      document.dispatchEvent(new Event('disable'));
+    });
+    await page.clock.runFor(100);
+    assert.deepEqual(await calls(), ['direct 1', 'direct 2', 'abort 1', 'abort 2']);
+  } finally { await page.close(); }
+});
+
+test('a same-row activity update rechecks preferences for unmounted titles', async () => {
+  const page = await browser.newPage();
+  try {
+    const calls = await setup(page, 'stall');
+    await page.evaluate(() => {
+      const row = Object.assign(document.createElement('div'), { className: 'items-line' });
+      document.querySelector('.activity')!.replaceChildren(row);
+      document.dispatchEvent(new CustomEvent('line', { detail: {
+        type: 'toggle', line: { html: row }, data: { results: [1, 2, 3].map(id => ({ id })) },
+      } }));
+    });
+    await page.clock.runFor(100);
+    await page.evaluate(() => document.dispatchEvent(new Event('disable')));
+    await page.clock.runFor(100);
+    assert.deepEqual(await calls(), ['direct 1', 'direct 2', 'abort 1', 'abort 2']);
+  } finally { await page.close(); }
+});

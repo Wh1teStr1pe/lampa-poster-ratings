@@ -49,5 +49,9 @@ export function present(host: LampaHost, service: PosterRatingsService, document
     observe(header);
     if (visible.has(header)) update(header);
   });
-  followScreenChanges(host, refresh);
+  followScreenChanges(host, refresh, () => {
+    // Network consent must take effect even if Lampa suspends the next frame.
+    const flags = readPreferences();
+    if (!flags.enrich || !(flags.imdb || flags.kp)) refresh();
+  });
 }

@@ -14,4 +14,4 @@ export type Metric =
   | 'memoryHits' | 'trackedTitles' | 'diskReads' | 'diskHits' | 'joined' | 'cancelled'
   | 'directAttempts' | 'nativeAttempts' | 'fallbacks' | 'withScores' | 'emptyResponses'
   | 'firstScoreMs' | 'firstScoreSamples' | 'queueMs' | 'queueSamples' | 'failures'
-  | 'rateLimited' | 'preempted' | 'deferred' | 'probes' | 'backgroundUseful' | 'backgroundSamples';
+  | 'rateLimited' | 'preempted' | 'deferred' | 'sourceProbes' | 'routeProbes' | 'prefetchProbes' | 'backgroundViewed' | 'backgroundUseful' | 'backgroundSamples';

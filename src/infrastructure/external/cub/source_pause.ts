@@ -1,3 +1,4 @@
+import { bindCancellation } from './cancellation';
 import { transportBudget } from './transport_budget';
 import { RatingsSourceError, type RegisterCancellation } from '../../../application/ports/external/ratings_source';
 import { Throttled } from './retry_after';
@@ -17,19 +18,18 @@ export function sourcePause(limited: () => void, probe: () => void) {
 
   function delay(ms: number, register?: RegisterCancellation): Promise<void> {
     return new Promise((resolve, reject) => {
-      let detach: Stop | undefined;
+      const binding = bindCancellation(register, cancel);
       const timer = Number.isFinite(ms) ? setTimeout(resume, Math.min(ms, 2_147_483_647)) : undefined;
       function finish() {
         if (!waiting.delete(resume)) return false;
         clearTimeout(timer);
-        detach?.();
+        binding.release();
         return true;
       }
       function resume() { if (finish()) resolve(); }
       waiting.add(resume);
-      detach = register?.(() => {
-        if (finish()) reject(new RatingsSourceError('cancelled'));
-      });
+      function cancel() { if (finish()) reject(new RatingsSourceError('cancelled')); }
+      try { binding.attach(); } catch { cancel(); }
     });
   }
 

@@ -33,7 +33,7 @@ export interface PosterRatingsOutput {
   show(ratings: DisplayedRatings): unknown;
   // Whether the output still shows the prepared card. It may rebind itself when it does not.
   isCurrent(): boolean;
-  // Read only when choosing among queued titles.
+  // Read when prioritizing work and counting a foreground display of a warmed title.
   priority?(): 'detail' | 'visible' | 'background';
 }
 

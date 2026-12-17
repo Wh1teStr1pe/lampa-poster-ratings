@@ -25,7 +25,7 @@ This plugin applies a reference Clean Architecture and DDD proposal of 13 decisi
 | D11 Serialization at the boundary | The domain has no storage format; `schema/ratings_v1.ts` encodes and decodes titles | `src/infrastructure/repositories/indexeddb/schema/` |
 | D12 Placement rules | [Layer guide](guides/layers.md#where-code-belongs); use cases grouped by context in `use_cases/<context>/` and returning response models | ADR [0020](../adr/0020-strict-ddd-roles.md) |
 | D13 Limits and constants | Each limit lives with its owner | ADR [0017](../adr/0017-constants-and-policies.md) |
-| D14 Errors | `RatingsSourceError` and `RatingsStorageError` with `kind` and `code()` | ADR [0016](../adr/0016-typed-errors-and-diagnostics.md) |
+| D14 Errors | `RatingsSourceError`, `RatingsStorageError` and `RequestError` with `kind` and `code()` | ADR [0016](../adr/0016-typed-errors-and-diagnostics.md) |
 | D15 Logging | Use cases and the session parts that recover from failures (title store, refresh queue, listener delivery) report them through the `Diagnostics` port | ADR [0016](../adr/0016-typed-errors-and-diagnostics.md) |
 | D16 Translation | Presentation owns the settings labels and error message for 14 Lampa interface languages. English is the fallback. The TMDB request language remains independent. | [Settings language](guides/rendering.md#settings-language) |
 | D17 Testing | Unit, integration, contract, browser and architecture tests | [testing](guides/testing.md) |

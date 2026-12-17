@@ -1,3 +1,4 @@
+import { bindCancellation } from './cancellation';
 import { RatingsSourceError, type RegisterCancellation } from '../../../application/ports/external/ratings_source';
 import { httpFailure } from './retry_after';
 import { deadlineMs, DirectUnavailable, type CubTransport } from './cub_transport';
@@ -40,12 +41,12 @@ function cancellableRead(browser: Browser, url: string, onCancel?: RegisterCance
     try { controller = new browser.AbortController(); }
     catch { reject(new DirectUnavailable()); return; }
     let finished = false;
-    let detach: (() => void) | undefined;
+    const binding = bindCancellation(onCancel, () => stop('cancelled'));
     function finish() {
       if (finished) return false;
       finished = true;
       clearTimeout(timer);
-      detach?.();
+      binding.release();
       return true;
     }
     function stop(kind: 'timeout' | 'cancelled') {
@@ -54,7 +55,7 @@ function cancellableRead(browser: Browser, url: string, onCancel?: RegisterCance
       interrupt(controller);
     }
     const timer = setTimeout(() => stop('timeout'), deadlineMs);
-    detach = onCancel?.(() => stop('cancelled'));
+    try { binding.attach(); } catch { stop('cancelled'); }
     if (finished) return;
     void read(browser, url, controller).then(
       result => { if (finish()) resolve(result); },

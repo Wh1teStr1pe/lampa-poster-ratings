@@ -54,3 +54,9 @@ A mutation run changes one rule at a time and runs the whole suite. A mutant tha
 ## Generated sequences
 
 The integration suite runs 2,500 fast-check sequences with seed 421712. The independent model checks both listeners, cancellation, memory and the persisted record after each event. Reproduce failures using the seed and the minimal counterexample printed by fast-check. Keep the minimized scenario as a deterministic regression when fixing a failure.
+
+## Failure injection and review
+
+Run `bun test src/tests/integration/application` for the composed request graph. The `async_lifecycle` suite injects failures through the dispatch, request and timer ports and checks the public view and preload contracts. The `turnover` suite forces subscriber interleavings. Use `cub_transport_contract`, `indexeddb_connection` and `system_ports_contract` for adapter failures. Run browser suites individually after rebuilding, then run `bun run test` for the entire project. See the [resource ownership table](threading.md#completion-and-cancellation-contracts).
+
+At each await or callback boundary, check who can finish the operation, who can still consume it, how the last interest leaves, and which events are legal after reset. Check both the waiting subscriber and the physical worker. Verify the next item and a subsequent attempt separately. A failure injector should preserve the contract of every unaffected port.

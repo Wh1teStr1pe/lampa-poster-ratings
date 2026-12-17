@@ -10,7 +10,7 @@ import { prefetchWindow } from './prefetch_window';
 import { selectSources, sameRatings } from '../../dto/title_ratings';
 import type { TitleReadiness } from '../../session/title_roles';
 import type { ObserveCard } from './observe_card';
-import type { RefreshTitleRatings } from './refresh_title_ratings';
+import type { ListRefresh } from './refresh_title_ratings';
 
 export type PreloadRatings = (queries: readonly PosterQuery[], previous?: readonly PosterQuery[]) => Cancel;
 type IdentifiedQuery = PosterQuery & { readonly media: NonNullable<PosterQuery['media']> };
@@ -31,7 +31,7 @@ function distinctTitles(queries: readonly PosterQuery[]) {
 
 // Preserve a running operation across synchronous list replacement. The
 // window bounds both storage reads and the follow-up network subscriptions.
-export function createPreloadRatings(titles: TitleReadiness, observe: ObserveCard, refresh: RefreshTitleRatings,
+export function createPreloadRatings(titles: TitleReadiness, observe: ObserveCard, refresh: ListRefresh,
   scope: PreloadScope, clock: Clock, policy: RatingsPolicy, diagnostics: Diagnostics): PreloadRatings {
   return (queries, previous) => {
     const prior = previous && distinctTitles(previous);
@@ -62,16 +62,18 @@ export function createPreloadRatings(titles: TitleReadiness, observe: ObserveCar
       if (!batch.active() || !enrich || titles.peek(media)?.satisfies(card, selection, clock.now(), policy)) return;
 
       await new Promise<void>(resolve => {
+        const completed = () => { forget(); resolve(); };
         const stop = refresh(media, after => {
-          forget();
+          completed();
           if (batch.active() && titles.peek(media)?.lookupVerdict(clock.now(), policy) === 'fresh') {
-            warming.feedback(!sameRatings(selectSources(before, selection), selectSources(after, selection)));
+            const useful = !sameRatings(selectSources(before, selection), selectSources(after, selection));
+            warming.feedback(useful);
+            if (useful) batch.warmed(media);
           }
-          resolve();
-        }, () => 'background');
+        }, () => 'background', completed);
         const forget = batch.add(() => { stop(); resolve(); });
       });
-    }, batch.active);
+    }, batch.active, batch.fastNavigation);
     return batch.close;
   };
 }

@@ -92,3 +92,46 @@ test('sparse sampling still records inline scores from skipped parts of a list',
   for (let id = 25; id <= 70; id++) assert.equal(app.peek(key('movie', id)).imdb, '8.0');
   stop();
 });
+
+test('moving faster than the first useful answer reduces speculative reads until the new list produces scores', async () => {
+  let now = 0, reads = 0;
+  let resume!: () => void;
+  let gate = new Promise<void>(ok => { resume = ok; });
+  const calls: number[] = [];
+  const app = createCore(entryRepository({ read() { reads++; return null; } }), {
+    async fetch(media) { calls.push(Number(media.id)); await gate; return { imdb: 8, kp: 7 }; },
+  }, () => now);
+  const first = app.service.preload([card(100)], flags);
+  await settle();
+  now = 500;
+  resume();
+  await settle();
+  first();
+  now = 1000;
+  const second = app.service.preload([card(101)], flags);
+  await settle();
+  second();
+  now = 1050;
+  reads = 0;
+  gate = new Promise<void>(ok => { resume = ok; });
+  const close = app.service.preload(list, flags);
+  await settle();
+  const initial = reads;
+  now = 1600;
+  resume();
+  await settle();
+  assert.equal(initial, 2);
+  assert.equal(reads, 70);
+  assert.equal(new Set(calls).size, 72);
+  close();
+  await app.clear();
+  reads = 0;
+  gate = new Promise<void>(ok => { resume = ok; });
+  const next = app.service.preload(list, flags);
+  await settle();
+  const afterClear = reads;
+  next();
+  resume();
+  await settle();
+  assert.equal(afterClear, 4);
+});

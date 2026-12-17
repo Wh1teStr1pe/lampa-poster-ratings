@@ -61,9 +61,9 @@ export function composePosterRatingsParts(ports: PosterRatingsPorts) {
   const observe = createObserveCard(titles, epoch, clock, policy);
   const refresh = createRefreshTitleRatings({ titles, queue, source, epoch, clock, policy, diagnostics });
   const show = createShowPosterRatings(titles);
-  const scope = preloadScope(epoch);
+  const scope = preloadScope(epoch, diagnostics, clock);
   const track = createTrackPosterRatings({
-    covers: scope.covers,
+    covers: scope.covers, displayed: scope.displayed,
     createView,
     titles,
     epoch,

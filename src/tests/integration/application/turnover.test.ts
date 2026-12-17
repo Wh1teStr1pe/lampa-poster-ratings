@@ -1,3 +1,5 @@
+import type { Attempt } from '../../../application/session/lookup_admission';
+import { RequestError } from '../../../application/ports/system/query_engine';
 import { dispatch } from '../../../infrastructure/system/dispatch';
 import { flows } from '../../../application/session/flows';
 import { engine as lifecycle } from '../../../infrastructure/system/machine';
@@ -80,4 +82,44 @@ test('a scheduler refusal discards its pending attempt without retrying in a mic
   queue.subscribe(key('movie', 1), () => events.push('fresh'), async () => 2);
   await settle(2);
   assert.deepEqual(events, ['ratings_lookup.failed', 'fresh']);
+});
+
+test('a late registration after the last listener left stops before a new transport may start', async () => {
+  const queue = createRefreshQueue<number>(createCacheEpoch(), { report() {} }, engine.requests(), flows(lifecycle).createJob, dispatch);
+  let start!: () => void;
+  let admitted = false;
+  const leave = queue.subscribe(key('movie', 1), () => {}, async (_, register) => {
+    await new Promise<void>(resolve => { start = resolve; });
+    let stopped = false;
+    const detach = register?.(() => { stopped = true; });
+    detach?.();
+    admitted = !stopped;
+    return 1;
+  });
+  leave();
+  start();
+  await settle();
+  assert.equal(admitted, false);
+});
+
+test('a failed last join releases the abandoned interruptible owner', async () => {
+  const requests = engine.requests<Attempt, number>();
+  let joins = 0, stops = 0;
+  const queue = createRefreshQueue<number>(createCacheEpoch(), { report() {} }, {
+    ...requests,
+    run(id, work) {
+      if (++joins === 2) return Promise.reject(new RequestError('failed'));
+      return requests.run(id, work);
+    },
+  }, flows(lifecycle).createJob, dispatch);
+  const leave = queue.subscribe(key('movie', 1), () => {}, async (_, register) => {
+    await new Promise<void>(resolve => { register?.(() => { stops++; resolve(); }); });
+    return 8;
+  });
+  queue.joinRunning?.(key('movie', 1), () => {});
+  leave();
+  await settle();
+  const stopped = stops;
+  queue.clear();
+  assert.equal(stopped, 1);
 });

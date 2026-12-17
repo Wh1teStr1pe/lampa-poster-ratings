@@ -18,7 +18,9 @@ export type JoinRunning<T> = (media: MediaKey, listener: Listener<T>, priority?:
 export interface RefreshSubscriptions<T> {
   readonly joinRunning?: JoinRunning<T>;
   hold?(media: MediaKey): Cancel;
-  subscribe(media: MediaKey, listener: Listener<T>, run: LookupJob<T>, priority?: LookupPriority): Cancel;
+  // Exactly one result or failure for an active subscriber. Disposing or
+  // resetting withdraws both callbacks. The owner ends its wait on withdrawal.
+  subscribe(media: MediaKey, listener: Listener<T>, run: LookupJob<T>, priority?: LookupPriority, failed?: () => void): Cancel;
 }
 export interface RefreshReset {
   clear(): void;
@@ -50,7 +52,7 @@ export function createRefreshQueue<T>(
       requests.cancel(slot.attempt);
     });
   }
-  function subscribe(media: MediaKey, listener: Listener<T>, run: LookupJob<T>, priority: LookupPriority = () => 'visible') {
+  function subscribe(media: MediaKey, listener: Listener<T>, run: LookupJob<T>, priority: LookupPriority = () => 'visible', failed?: () => void) {
     const id = mediaKeyId(media),
       ticket = epoch.ticket();
     const slot = gate.reserve(id, priority);
@@ -60,16 +62,16 @@ export function createRefreshQueue<T>(
     const valid = () => ticket.valid() && gate.current(id) === task;
     const interested = () => valid() && (task.listeners.size > 0 || holds.has(id));
     const result = requests.run(task.attempt, async onStop => {
-      onStop(() => task.interrupt?.());
+      task.claimed = true;
       const execute = () =>
         run(interested, stop => {
-          if (!valid()) {
+          if (!interested()) {
+            if (valid()) gate.discard(task);
             stop();
             return () => {};
           }
           task.interrupt = stop;
           task.flow.send('ARM');
-          if (!interested()) review(id);
           return () => {
             if (task.interrupt === stop) {
               task.interrupt = undefined;
@@ -78,6 +80,7 @@ export function createRefreshQueue<T>(
           };
         });
       try {
+        onStop(() => task.interrupt?.());
         for (;;) {
           if (!task.running) await task.wait();
           if (!valid()) throw new RequestError('cancelled');
@@ -98,18 +101,26 @@ export function createRefreshQueue<T>(
         value => {
           if (open && ticket.valid() && !task.discarded) void deliver(listener, value, diagnostics);
         },
-        () => {}
+        () => {
+          // A backend may reject before calling work. Once work has started,
+          // its finally owns the physical slot, even after cancellation.
+          if (valid()) {
+            if (!task.claimed) { gate.discard(task); gate.finish(task); }
+            diagnostics.report({ code: 'ratings_lookup.failed' });
+          }
+          if (open && ticket.valid() && failed) void deliver(failed, undefined, diagnostics);
+        }
       )
-      .finally(() => {
-        open = false;
-        task.listeners.delete(lease);
-      });
-    return () => {
+      .finally(close);
+    // A refused join may have been the last interest keeping another
+    // subscriber's attempt alive. Use the same release path as disposal.
+    function close() {
       if (!open) return;
       open = false;
       task.listeners.delete(lease);
       if (gate.current(id) === task) review(id);
-    };
+    }
+    return close;
   }
   return {
     subscribe,

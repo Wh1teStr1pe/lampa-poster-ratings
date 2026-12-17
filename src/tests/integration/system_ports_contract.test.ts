@@ -59,3 +59,21 @@ test('signals notify current observers only, including identical successive even
   channel.send(3);
   assert.deepEqual(values, [2, 2]);
 });
+
+test('a broken debug console cannot throw into recovery or cancellation', () => {
+  const original = console.debug;
+  console.debug = () => { throw new Error('host logging unavailable'); };
+  try { consoleDiagnostics.report({ code: 'ratings_lookup.failed' }); }
+  finally { console.debug = original; }
+});
+
+test('the browser scheduler reports a typed refusal when a host timer cannot start', () => {
+  const schedule = globalThis.setTimeout;
+  let error: unknown;
+  try {
+    Object.defineProperty(globalThis, 'setTimeout', { configurable: true, writable: true, value: () => { throw Error('host'); } });
+    browserScheduler.after(1, () => {});
+  } catch (reason) { error = reason; }
+  finally { globalThis.setTimeout = schedule; }
+  assert.ok(error instanceof Error && 'code' in error && typeof error.code === 'function' && error.code() === 'request.failed');
+});

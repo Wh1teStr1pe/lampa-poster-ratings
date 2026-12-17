@@ -14,6 +14,7 @@ function reservation(id: MediaKeyId, sequence: number, createJob: Factory) {
     id,
     attempt: { id, sequence },
     listeners: new Map<object, LookupPriority>(),
+    claimed: false,
     yielded: false,
     interrupt: undefined as Cancel | undefined,
     flow,

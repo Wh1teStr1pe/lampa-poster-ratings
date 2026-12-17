@@ -17,7 +17,7 @@ Use this index to find the owner before changing code. Paths are relative to `sr
 | Shared request and response models | `application/dto/poster_query.ts`, `title_ratings.ts` |
 | Public contract and its implementation | `application/contracts/poster_ratings.ts`, `application/facade/poster_ratings_service.ts`, `application/mappers/*` |
 | Object graph | `application/composition/compose_poster_ratings.ts` |
-| CUB query, transport and decoding | `infrastructure/external/cub/cub_detail_url.ts`, `cub_transport.ts`, `automatic_transport.ts`, `transport_budget.ts`, `retry_after.ts`, `source_pause.ts`, `fetch_transport.ts`, `cub_request.ts`, `cub_title_payload.ts`, `ratings_source.ts` |
+| CUB query, transport and decoding | `infrastructure/external/cub/cub_detail_url.ts`, `cub_transport.ts`, `automatic_transport.ts`, `transport_budget.ts`, `retry_after.ts`, `source_pause.ts`, `cancellation.ts`, `fetch_transport.ts`, `cub_request.ts`, `cub_title_payload.ts`, `ratings_source.ts` |
 | IndexedDB connection, eviction and stored record v1 | `infrastructure/repositories/indexeddb/indexeddb_connection.ts`, `stored_titles_limit.ts`, `indexeddb_title_repository.ts`, `schema/ratings_v1.ts` |
 | Browser clock, timers, diagnostics, queries, dispatch, state machines and signal channels | `infrastructure/system/*` |
 | Lampa globals, readiness, CUB settings, catalogs, events, card payloads and visibility | `presentation/lampa/host/*` |

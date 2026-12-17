@@ -1,4 +1,5 @@
-import { RatingsSourceError } from '../../../application/ports/external/ratings_source';
+import { checkAdmission } from './cancellation';
+import { RatingsSourceError, type RegisterCancellation } from '../../../application/ports/external/ratings_source';
 import { deadlineMs, DirectUnavailable, type CubTransport } from './cub_transport';
 import { Throttled } from './retry_after';
 import { sourcePause } from './source_pause';
@@ -10,7 +11,7 @@ interface TransportOptions {
   readonly attempt?: (route: 'direct' | 'native') => void;
   readonly fallback: () => void;
   readonly rateLimited?: () => void;
-  readonly probe?: () => void;
+  readonly probe?: (kind: 'source' | 'route') => void;
 }
 
 // Direct connectivity and service throttling are independent. Changing route
@@ -18,7 +19,7 @@ interface TransportOptions {
 export function automaticTransport(options: TransportOptions): CubTransport {
   const request = sourcePause(
     () => options.rateLimited?.(),
-    () => options.probe?.()
+    () => options.probe?.('source')
   );
   let blockedUntil = 0,
     failures = 0,
@@ -35,17 +36,18 @@ export function automaticTransport(options: TransportOptions): CubTransport {
       return true;
     }
   }
-  function host(url: string, budget?: number) {
+  function host(url: string, register: RegisterCancellation | undefined, budget?: number) {
+    checkAdmission(register);
     options.attempt?.('native');
     return options.native(url, undefined, budget);
   }
   const attempt: CubTransport = (url, onCancel) =>
     request(async beforeHandoff => {
-      if (!options.direct || hostRoute() || probing || blockedUntil > Date.now()) return host(url);
+      if (!options.direct || hostRoute() || probing || blockedUntil > Date.now()) return host(url, onCancel);
       const testing = blockedUntil !== 0;
       if (testing) {
         probing = true;
-        options.probe?.();
+        options.probe?.('route');
       }
       options.attempt?.('direct');
       const started = Date.now();
@@ -65,7 +67,7 @@ export function automaticTransport(options: TransportOptions): CubTransport {
         await beforeHandoff();
         const remaining = deadlineMs - Math.max(0, Date.now() - started);
         if (remaining <= 0) throw new RatingsSourceError('timeout');
-        return host(url, remaining);
+        return host(url, onCancel, remaining);
       } finally {
         if (testing) probing = false;
       }

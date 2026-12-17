@@ -154,3 +154,62 @@ test('native status metadata, when available, carries an isolated 429 delay', as
   }));
   await assert.rejects(request('ignored'), { kind: 'rate_limited', waitMs: 15000 });
 });
+
+test('synchronous cancellation detaches the registration returned after the stop call', async () => {
+  const { ratings, calls } = source(async () => Response.json({ id: 42 }));
+  let detached = 0;
+  await assert.rejects(ratings.fetch(movie, stop => {
+    stop();
+    return () => { detached++; };
+  }), { kind: 'cancelled' });
+  assert.deepEqual([detached, calls], [1, []]);
+});
+
+test('a native payload with a callable then cannot bypass the deadline or run host code', async () => {
+  let invoked = false;
+  const transport = nativeTransport(() => ({
+    native(_url, done) { done({ then() { invoked = true; } }); },
+  }));
+  const outcome = await Promise.race([
+    transport('fixture', undefined, 20).then(() => 'accepted', (error: RatingsSourceError) => error.kind),
+    new Promise(resolve => setTimeout(() => resolve('stalled'), 100)),
+  ]);
+  assert.deepEqual([outcome, invoked], ['malformed', false]);
+});
+
+test('a broken cancellation detacher cannot strand an already completed response', async () => {
+  const { ratings } = source(async () => Response.json({ id: 42, imdb_rating: 8 }));
+  const outcome = await Promise.race([
+    ratings.fetch(movie, () => () => { throw new Error('already detached'); }),
+    new Promise(resolve => setTimeout(() => resolve('stalled'), 100)),
+  ]);
+  assert.deepEqual(outcome, scores(8));
+});
+
+test('reset between direct failure and native admission prevents the handoff', async () => {
+  let reset = false, calls = 0;
+  const direct = fetchTransport({ AbortController, Request, fetch: async () => { throw new TypeError('connection failed'); } });
+  const request = automaticTransport({
+    direct, useHost: () => false,
+    fallback() { queueMicrotask(() => { reset = true; }); },
+    native: async () => { calls++; },
+  });
+  await assert.rejects(request('fixture', stop => {
+    if (reset) stop();
+    return () => {};
+  }), { kind: 'cancelled' });
+  assert.equal(calls, 0);
+});
+
+test('synchronous cancellation of a source pause releases the waiting registration', async () => {
+  const request = automaticTransport({
+    direct: undefined, useHost: () => false, fallback() {},
+    native: nativeTransport(() => ({ native(_url, _ok, fail) {
+      fail({ status: 429, getResponseHeader: () => '10' });
+    } })),
+  });
+  await assert.rejects(request('first'), { kind: 'rate_limited' });
+  let released = 0;
+  await assert.rejects(request('waiting', stop => { stop(); return () => { released++; }; }), { kind: 'cancelled' });
+  assert.equal(released, 1);
+});

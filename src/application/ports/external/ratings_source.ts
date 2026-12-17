@@ -10,8 +10,9 @@ export class RatingsSourceError extends PortError<RatingsSourceErrorKind> {
   override readonly name = 'RatingsSourceError';
 }
 
-// A source registers only work that it can interrupt. The returned function
-// detaches the callback before completion or handoff to another transport.
+// A source registers one interruptible step at a time, including the last
+// admission check before handing work to the host. An expired owner stops it
+// synchronously. Detach the callback before completion or handoff.
 export type RegisterCancellation = (stop: () => void) => () => void;
 
 export interface RatingsSource {

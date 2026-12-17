@@ -12,7 +12,7 @@ const failure = (promise: Promise<unknown>) => promise.then(() => assert.fail('e
 interface Record_ { opens: number; closes: number; aborts: number; modes: string[]; dbs: Record<string, any>[] }
 
 // A database whose transactions follow a script, to reach the paths fake-indexeddb cannot.
-function scriptedFactory(script: (tx: Record<string, any>) => void, options: { abort?: () => void; transaction?: () => void } = {}) {
+function scriptedFactory(script: (tx: Record<string, any>) => void, options: { abort?: () => void; transaction?: () => void; count?: () => void } = {}) {
   const record: Record_ = { opens: 0, closes: 0, aborts: 0, modes: [], dbs: [] };
   const factory = {
     open() {
@@ -23,7 +23,7 @@ function scriptedFactory(script: (tx: Record<string, any>) => void, options: { a
           options.transaction?.();
           record.modes.push(mode);
           const tx: Record<string, any> = {
-            objectStore: () => ({ get: () => ({}), put: () => ({}), count: () => ({}), clear: () => ({}) }),
+            objectStore: () => ({ get: () => ({}), put: () => ({}), count: () => { options.count?.(); return {}; }, clear: () => ({}) }),
             abort() { record.aborts++; options.abort?.(); queueMicrotask(() => tx.onabort?.()); },
           };
           queueMicrotask(() => script(tx));
@@ -161,4 +161,36 @@ test('another tab upgrading the database is not blocked by this connection', asy
     request.onerror = () => resolve(false);
   });
   assert.equal(upgraded, true);
+});
+
+test('a synchronous eviction failure rolls back the put already issued in this transaction', async () => {
+  const { factory: scripted, record } = scriptedFactory(completes, {
+    count() { throw new DOMException('count failed', 'InvalidStateError'); },
+  });
+  const result = await failure(indexedDbTitleRepository(scripted).save(someTitle()));
+  assert.equal(result.kind, 'unavailable');
+  assert.equal(record.aborts, 1);
+});
+
+test('a silent open can be retried and its late success cannot replace the recovered connection', async () => {
+  const late: Record<string, any> = {};
+  const { factory: healthy, record } = scriptedFactory(completes);
+  let opens = 0, closed = 0;
+  const factory = { open() { return ++opens === 1 ? late : healthy.open('test'); } } as unknown as IDBFactory;
+  const repository = indexedDbTitleRepository(factory);
+  await assert.rejects(repository.clear(), { kind: 'timeout' });
+  await repository.clear();
+  late.result = { close() { closed++; } };
+  late.onsuccess();
+  await repository.clear();
+  assert.deepEqual([opens, closed, record.modes.length], [2, 1, 2]);
+});
+
+test('a failed transaction abort with no completion event still releases the storage queue', async () => {
+  const { factory } = scriptedFactory(() => {}, { abort() { throw new Error('bridge unavailable'); } });
+  const result = await Promise.race([
+    failure(indexedDbTitleRepository(factory).clear()).then(reason => reason.kind),
+    pause(850).then(() => 'stuck'),
+  ]);
+  assert.equal(result, 'timeout');
 });
