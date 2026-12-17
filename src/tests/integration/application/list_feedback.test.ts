@@ -64,3 +64,32 @@ test('only the first active completion counts as a useful sample and closing sto
     assert.deepEqual(metrics, expected, mode);
   }
 });
+
+test('a queued inline observation preserves each score updated during the wait', async () => {
+  for (const mode of ['new', 'changed', 'evicted', 'same', 'empty', 'fresh']) {
+    const title = (imdb: string | null, expires = 0) => titleFrom(movie, { imdb, kp: null, expires });
+    const before = mode === 'new' ? undefined : title('7.0', mode === 'fresh' ? 100 : 0);
+    const after = mode === 'evicted' ? undefined : mode === 'same' ? title('7.0') :
+      mode === 'empty' ? title(null) : title('8.0');
+    let waiting = true;
+    const diagnostics = { report() {} };
+    const seen: ReturnType<typeof scores>[] = [];
+    const scope = preloadScope(createCacheEpoch(), diagnostics, clock);
+    const preload = createPreloadRatings({
+      peek: key => key.id === '1' ? (waiting ? before : after) : undefined,
+      needsRecovery: () => false,
+    }, async (key, card) => {
+      if (key.id === '1') seen.push(card);
+      return card;
+    }, () => { throw Error('disabled'); }, scope, clock, policy, diagnostics);
+    const snapshot = mode === 'fresh' ? scores() : scores(6, 9);
+    const stop = preload([...Array.from({ length: 4 }, (_, n) => ({
+      ...query, media: key('movie', n + 2), enrich: false,
+    })), { ...query, card: snapshot, enrich: false }]);
+    waiting = false;
+    await settle();
+    const expected = mode === 'fresh' ? [] : [mode === 'new' || mode === 'changed' ? scores(null, 9) : snapshot];
+    assert.deepEqual(seen, expected, mode);
+    stop();
+  }
+});
