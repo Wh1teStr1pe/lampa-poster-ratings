@@ -86,3 +86,13 @@ test('after a write settles the key shares the idle read barrier again', async (
     assert.equal(order.readable(titleId(1)), idle);
   }
 });
+
+test('closing a retained batch drops its callback references before a late withdrawal', () => {
+  const scope = preloadScope(createCacheEpoch(), { report() {} }, { now: () => 1 });
+  const batch = scope.open(new Set());
+  let stopped = 0;
+  const forget = batch.add(() => { stopped++; });
+  batch.close();
+  assert.equal(stopped, 1);
+  assert.equal(forget(), false, 'the closed batch must not still own the callback');
+});

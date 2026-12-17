@@ -242,3 +242,16 @@ test('a provider that loses its coalesced entry cannot start a second owner or r
   await settle();
   assert.deepEqual(starts, [1, 2, 3]);
 });
+
+test('closing a completed subscriber does not review a new owner created in its listener', async () => {
+  const { gate, events } = queue();
+  let resolve!: (value: number) => void;
+  gate.subscribe(movie, () => {
+    const leave = gate.subscribe(movie, () => {}, () => new Promise(ok => { resolve = ok; }));
+    leave();
+  }, async () => 1);
+  await settle();
+  assert.equal(events.filter(x => x === 'LEAVE').length, 1);
+  resolve(2);
+  await settle();
+});
