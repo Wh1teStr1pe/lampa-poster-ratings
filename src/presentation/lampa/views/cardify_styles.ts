@@ -5,17 +5,20 @@ const detail = '.' + m.detailActive;
 const score = '.' + m.detailScore;
 const cardify = l.cardifyControls + ':has(> ' + l.cardifyRatings + ' > ' + detail + ')';
 const panel = cardify + ' > ' + l.cardifyRatings;
-const fitted = cardify + '[data-lpr-fit]';
-const probe = fitted + '[data-lpr-probe]';
+const probe = cardify + '[data-lpr-probe]';
 const withButtons = cardify + ':where(:has(> ' + l.cardifyActions + ' > ' + l.buttons + '))';
 const actions = withButtons + ' > ' + l.cardifyActions;
-const closed = probe + '[data-lpr-probe="closed"] > ' + l.cardifyRatings + ' > ' + l.reactions;
-const probingGroup = probe + '[data-lpr-probe="open"]' + ' > ' + l.cardifyRatings + ' > ' + l.reactions;
-const open = fitted + ':not([data-lpr-probe="closed"]):is([data-lpr-probe],:has(' + l.reactions + '.focus))';
+const reactionGroup = ' > ' + l.cardifyRatings + ' > ' + l.reactions;
+const closed = cardify + '[data-lpr-probe="closed"]' + reactionGroup;
+const probingGroup = cardify + '[data-lpr-probe="open"]' + reactionGroup;
+// Use the same layout for an actual focus change and the expanded width measurement.
+const focused = ':has(' + reactionGroup + '.focus ' + l.reaction + ')';
+const open = cardify + ':not([data-lpr-labels="measure"],[data-lpr-probe="closed"]):is([data-lpr-probe="open"],' + focused + ')';
 const expandedPanel = open + ' > ' + l.cardifyRatings;
-const group = expandedPanel + ' > ' + l.reactions;
+const group = open + reactionGroup;
 const row = expandedPanel + ' > ' + detail;
-const collapsedReaction = panel + ' ' + l.reactions + ':not(.focus) ' + l.reaction;
+const collapsed = cardify + ':not([data-lpr-probe])' + reactionGroup + ':not(.focus)';
+const collapsedReaction = ':is(' + collapsed + ',' + closed + ') ' + l.reaction;
 
 // Keep the panel together until it no longer fits beside the controls. The count
 // participates in layout, regardless of which reaction leads the vote.
@@ -41,30 +44,26 @@ export const cardifyStyle = `
   ${actions} { display:contents }
   ${actions} > :not(${l.buttons}) { flex:0 0 100%;min-width:0 }
   ${actions} > ${l.buttons} { flex:1 0 max-content }
-  ${fitted}[data-lpr-fit="stack"] > ${l.cardifyRatings} {
+  ${cardify}[data-lpr-stack] > ${l.cardifyRatings} {
     flex-basis:100%;margin-top:.5em;min-height:var(--lpr-height,3.6em)
   }
-  ${open}[data-lpr-fit="hide"] ${detail} > ${l.status} { display:none!important }
+  /* Keep the nodes live for late scores. Drop the label line break when the scores are hidden. */
+  ${row} > ${score} { display:none!important }
+  ${row}::after { content:none }
+  ${row} > :is(${l.detailLabels}) { margin-top:0 }
+  ${row} > ${score} + :is(${l.detailLabels}) { margin-left:0!important }
 
-  /* Interpolate all horizontal gaps together. Keep the vertical sizes and the type unchanged. */
+  /* Only the reaction group needs to compress while expanded. */
   ${expandedPanel} { column-gap:calc(.62em - .29em * var(--lpr-tight)) }
   ${group} > div { padding-inline:calc(.5em - .3em * var(--lpr-tight)) }
   ${group} ${l.reactionCount} { padding-inline:calc(.5em - .2em * var(--lpr-tight)) calc(.5em - .5em * var(--lpr-tight)) }
-  ${row} > ${score} + ${score} { margin-left:calc(.45em - .22em * var(--lpr-tight))!important }
-  ${row} > ${score} + :is(${l.detailLabels}) { margin-left:calc(1em - .53em * var(--lpr-tight))!important }
-  ${row} > :not(${score}):has(+ ${l.status}) { margin-right:calc(1em - .53em * var(--lpr-tight))!important }
-  ${open}[data-lpr-fit="hide"] ${detail} > :has(+ ${l.status}) { margin-right:0!important }
 
   /* Measure the expanded row without moving focus or changing host content. */
-  ${probe}:not([data-lpr-fit="stack"]) > ${l.cardifyRatings} { width:max-content;max-width:none }
+  ${probe}:not([data-lpr-stack]) > ${l.cardifyRatings} { width:max-content;max-width:none }
   ${probe} ${l.buttons} { flex:none;width:max-content }
   ${probe} ${l.buttons} ${l.actionButton} > span { display:none }
   ${closed} > div:not(:first-child) { display:none }
-  ${closed} ${l.reaction} { padding:0 }
-  ${closed} ${l.reactionIcon} { box-sizing:content-box;padding:.5em }
-  ${closed} ${l.reactionCount} { font-size:1.2em;font-weight:500;padding:0 0 0 .4em;white-space:nowrap }
+  ${closed} ${l.reactionCount} { font-size:1.2em;font-weight:500 }
   ${probingGroup} > div { display:block }
-  ${probingGroup} ${l.reaction} { padding:.5em }
-  ${probingGroup} ${l.reactionIcon} { padding:0 }
   ${probingGroup} ${l.reactionCount} { position:static;font-size:1.1em;font-weight:600 }
 `;
