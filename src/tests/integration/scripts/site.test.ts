@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { readdirSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -111,7 +111,7 @@ test('Pages ships the shared brand, three approved posters and no build-only fil
       const source = asset.startsWith('assets/') ? asset : 'site/' + asset;
       assert.ok(readFileSync(join(site.published, asset)).equals(readFileSync(source)), asset);
     }
-    assert.ok(!existsSync(join(site.published, 'assets/brand/mark.svg.d.ts')));
+    assert.deepEqual(readdirSync(join(site.published, 'assets/brand')).sort(), ['mark.svg', 'wordmark.svg']);
     assert.ok(!existsSync(join(site.published, 'preview.png')));
     assert.doesNotMatch(html, /\.\.\/assets|\{\{version\}\}/);
   } finally { site.close(); }

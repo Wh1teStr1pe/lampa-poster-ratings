@@ -72,3 +72,20 @@ test('the README directs existing and new users to Ratemify without pinning a sp
     'https://wh1testr1pe.github.io/ratemify/preview/ratemify.js',
   ]);
 });
+
+test('fixed-color brand exports keep the original paths and work without theme support', () => {
+  const read = (file: string) => readFileSync(join(root, 'assets/brand', file + '.svg'), 'utf8');
+  const geometry = (svg: string) => ({
+    viewBox: svg.match(/viewBox="[^"]+"/)?.[0],
+    paths: svg.match(/<path[^>]+>/g),
+  });
+  for (const asset of ['mark', 'wordmark']) {
+    const source = geometry(read(asset));
+    for (const [variant, fill] of [['black', '#000'], ['white', '#fff']] as const) {
+      const file = read(asset + '-' + variant);
+      assert.deepEqual(geometry(file), source);
+      assert.ok(file.includes('fill="' + fill + '"'));
+      assert.doesNotMatch(file, /<style|currentColor|<script|<image|<text|\bhref=|\bon\w+=/i);
+    }
+  }
+});
