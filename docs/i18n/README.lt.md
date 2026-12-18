@@ -39,15 +39,15 @@ Jei „GitHub Pages“ nepasiekiama, atsisiųskite ratemify.js iš naujausios St
 
 | Gerai įvertinti filmai | Katalogo tinklelis |
 | --- | --- |
-| ![Gerai įvertinti filmai](../../assets/screenshots/catalog.webp) | ![Katalogo tinklelis](../../assets/screenshots/grid.webp) |
+| ![Gerai įvertinti filmai](../../assets/screenshots/lt/catalog.webp) | ![Katalogo tinklelis](../../assets/screenshots/lt/grid.webp) |
 
 | Filmo puslapis | Puslapis su „Cardify“ |
 | --- | --- |
-| ![Filmo puslapis](../../assets/screenshots/standard.webp) | ![Puslapis su „Cardify“](../../assets/screenshots/cardify.webp) |
+| ![Filmo puslapis](../../assets/screenshots/lt/standard.webp) | ![Puslapis su „Cardify“](../../assets/screenshots/lt/cardify.webp) |
 
 | Srautas | Nustatymai |
 | --- | --- |
-| ![Srautas](../../assets/screenshots/feed.webp) | ![Nustatymai](../../assets/screenshots/settings.webp) |
+| ![Srautas](../../assets/screenshots/lt/feed.webp) | ![Nustatymai](../../assets/screenshots/lt/settings.webp) |
 
 ## Nustatymai
 

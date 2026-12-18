@@ -11,11 +11,12 @@ function navigation(code: Language, base: string) {
     '[' + lang.toUpperCase() + '](' + relative(base, file(lang)).split('\\').join('/') + ')').join(' · ');
 }
 
-function gallery(m: Messages, root: string) {
-  const images = screenshots.map(key => '![' + m[key] + '](' + root + 'assets/screenshots/' + key + '.webp)');
-  return [0, 2, 4].map(i =>
+function gallery(m: Messages, root: string, code: Language) {
+  const images = screenshots.map(key => '![' + m[key] + '](' + root + 'assets/screenshots/' + code + '/' + key + '.webp)');
+  const tables = [0, 2, 4].map(i =>
     '| ' + m[screenshots[i]!] + ' | ' + m[screenshots[i + 1]!] + ' |\n| --- | --- |\n| ' +
     images[i] + ' | ' + images[i + 1] + ' |').join('\n\n');
+  return code === 'he' ? '<div dir="ltr">\n\n' + tables + '\n\n</div>' : tables;
 }
 
 function block(body: string, type = 'sh') {
@@ -54,7 +55,7 @@ function render(code: Language, m: Messages) {
     '[' + m.installTitle + '](' + home + '?lang=' + code + ') · [Stable](' + github + '/releases/latest) · [' +
       m.changes + '](' + home + 'CHANGELOG.md)',
     '<details>\n<summary>' + m.tryPreview + '</summary>', m.preview, block(home + 'preview/ratemify.js', 'text'),
-    m.backup, '</details>', '## ' + m.gallery, gallery(m, root),
+    m.backup, '</details>', '## ' + m.gallery, gallery(m, root, code),
     '## ' + m.settings, '**' + m.imdb + ' · ' + m.kp + '**', m.controls,
     '**' + m.update + '**', m.refresh, '**' + m.reset + '**', m.clear,
     '## ' + m.trouble, [m.missing, m.different, m.duplicate, m.expiry, m.proxy].map(line => '- ' + line).join('\n'),

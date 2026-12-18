@@ -39,15 +39,15 @@ https://wh1testr1pe.github.io/ratemify/preview/ratemify.js
 
 | Филми с висок рейтинг | Решетка на каталога |
 | --- | --- |
-| ![Филми с висок рейтинг](../../assets/screenshots/catalog.webp) | ![Решетка на каталога](../../assets/screenshots/grid.webp) |
+| ![Филми с висок рейтинг](../../assets/screenshots/bg/catalog.webp) | ![Решетка на каталога](../../assets/screenshots/bg/grid.webp) |
 
 | Страница на филма | Страница с Cardify |
 | --- | --- |
-| ![Страница на филма](../../assets/screenshots/standard.webp) | ![Страница с Cardify](../../assets/screenshots/cardify.webp) |
+| ![Страница на филма](../../assets/screenshots/bg/standard.webp) | ![Страница с Cardify](../../assets/screenshots/bg/cardify.webp) |
 
 | Лента | Настройки |
 | --- | --- |
-| ![Лента](../../assets/screenshots/feed.webp) | ![Настройки](../../assets/screenshots/settings.webp) |
+| ![Лента](../../assets/screenshots/bg/feed.webp) | ![Настройки](../../assets/screenshots/bg/settings.webp) |
 
 ## Настройки
 

@@ -39,15 +39,15 @@ Pokud GitHub Pages není dostupný, stáhněte ratemify.js z posledního vydán�
 
 | Vysoce hodnocené filmy | Mřížka katalogu |
 | --- | --- |
-| ![Vysoce hodnocené filmy](../../assets/screenshots/catalog.webp) | ![Mřížka katalogu](../../assets/screenshots/grid.webp) |
+| ![Vysoce hodnocené filmy](../../assets/screenshots/cs/catalog.webp) | ![Mřížka katalogu](../../assets/screenshots/cs/grid.webp) |
 
 | Detail filmu | Detail s Cardify |
 | --- | --- |
-| ![Detail filmu](../../assets/screenshots/standard.webp) | ![Detail s Cardify](../../assets/screenshots/cardify.webp) |
+| ![Detail filmu](../../assets/screenshots/cs/standard.webp) | ![Detail s Cardify](../../assets/screenshots/cs/cardify.webp) |
 
 | Kanál | Nastavení |
 | --- | --- |
-| ![Kanál](../../assets/screenshots/feed.webp) | ![Nastavení](../../assets/screenshots/settings.webp) |
+| ![Kanál](../../assets/screenshots/cs/feed.webp) | ![Nastavení](../../assets/screenshots/cs/settings.webp) |
 
 ## Nastavení
 

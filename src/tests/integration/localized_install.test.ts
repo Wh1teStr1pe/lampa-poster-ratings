@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { translateSetting } from '../../presentation/lampa/settings/settings_translations';
-import { readMessages } from '../../../scripts/release/catalog';
+import { readMessages, screenshots } from '../../../scripts/release/catalog';
 import { checksum } from '../../../scripts/release/artifact';
 import { closeBrowser, launchBrowser } from '../support/browser';
 
@@ -77,13 +77,28 @@ test('published site follows browser language, switches without resetting contex
   } finally { await closeBrowser(browser); rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('each README has the same screenshots, addresses and links to the other languages', () => {
+test('each README uses its own six screenshots in the same order and links to the other languages', () => {
+  const scenes = ['catalog', 'grid', 'standard', 'cardify', 'feed', 'settings'] as const;
+  const digests = new Set<string>();
   for (const lang of languages) {
     const file = lang === 'en' ? 'README.md' : 'docs/i18n/README.' + lang + '.md';
     const text = readFileSync(file, 'utf8');
     if (lang !== 'en') assert.ok(!text.includes('[Git hooks]'), file);
-    if (lang === 'he') assert.ok(text.includes('<div dir="rtl">'));
-    assert.equal(text.match(/assets\/screenshots\/\w+\.webp/g)?.length, 6, file);
+    if (lang === 'he') {
+      assert.ok(text.includes('<div dir="rtl">'));
+      assert.match(text, /<div dir="ltr">[^]*?catalog\.webp[^]*?settings\.webp[^]*?<\/div>/);
+    }
+    const messages = readMessages(lang);
+    const paths = scenes.map(scene => (lang === 'en' ? '' : '../../') + 'assets/screenshots/' + lang + '/' + scene + '.webp');
+    const images = text.match(/!\[[^\]]+\]\([^)]+\.webp\)/g);
+    assert.deepEqual(images, scenes.map((scene, i) => '![' + messages[scene] + '](' + paths[i] + ')'), file);
+    for (const path of paths) {
+      const bytes = readFileSync(join(dirname(file), path));
+      assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', path);
+      const digest = checksum(bytes);
+      assert.ok(!digests.has(digest), 'Repeated screenshot in ' + file + ': ' + path);
+      digests.add(digest);
+    }
     for (const other of languages.filter(code => code !== lang)) assert.ok(text.includes('[' + other.toUpperCase() + ']('), other);
     for (const prefix of ['', 'preview/']) assert.ok(text.includes('https://wh1testr1pe.github.io/ratemify/' + prefix + 'ratemify.js'));
   }
@@ -170,6 +185,33 @@ test('the language arrow is centered and inset from the frame in both directions
           assert.ok(arrow.width >= 6 * scale / 100 && Math.abs(arrow.center) <= 1.5, label);
         }
       }
+    }
+  } finally { await closeBrowser(browser); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('all localized screenshots decode at full HD resolution', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gallery-'));
+  const browser = await launchBrowser();
+  try {
+    const file = join(dir, 'index.html');
+    writeFileSync(file, '<!doctype html><title>Gallery</title>');
+    const page = await browser.newPage();
+    await page.goto(pathToFileURL(file).href);
+    for (const lang of languages) {
+      const urls = screenshots.map(scene => pathToFileURL(join('assets/screenshots', lang, scene + '.webp')).href);
+      const failures = await page.evaluate(async sources => {
+        const invalid: string[] = [];
+        for (const src of sources) {
+          const image = new Image();
+          image.src = src;
+          try {
+            await image.decode();
+            if (image.naturalWidth !== 1920 || image.naturalHeight !== 1080) invalid.push(src);
+          } catch { invalid.push(src); }
+        }
+        return invalid;
+      }, urls);
+      assert.deepEqual(failures, [], lang);
     }
   } finally { await closeBrowser(browser); rmSync(dir, { recursive: true, force: true }); }
 });

@@ -39,17 +39,21 @@ https://wh1testr1pe.github.io/ratemify/preview/ratemify.js
 
 ## Ratemify בתוך Lampa
 
+<div dir="ltr">
+
 | סרטים בדירוג גבוה | תצוגת הקטלוג |
 | --- | --- |
-| ![סרטים בדירוג גבוה](../../assets/screenshots/catalog.webp) | ![תצוגת הקטלוג](../../assets/screenshots/grid.webp) |
+| ![סרטים בדירוג גבוה](../../assets/screenshots/he/catalog.webp) | ![תצוגת הקטלוג](../../assets/screenshots/he/grid.webp) |
 
 | עמוד הסרט | עמוד הסרט עם Cardify |
 | --- | --- |
-| ![עמוד הסרט](../../assets/screenshots/standard.webp) | ![עמוד הסרט עם Cardify](../../assets/screenshots/cardify.webp) |
+| ![עמוד הסרט](../../assets/screenshots/he/standard.webp) | ![עמוד הסרט עם Cardify](../../assets/screenshots/he/cardify.webp) |
 
 | פיד | הגדרות |
 | --- | --- |
-| ![פיד](../../assets/screenshots/feed.webp) | ![הגדרות](../../assets/screenshots/settings.webp) |
+| ![פיד](../../assets/screenshots/he/feed.webp) | ![הגדרות](../../assets/screenshots/he/settings.webp) |
+
+</div>
 
 ## הגדרות
 
