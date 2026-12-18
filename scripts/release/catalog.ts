@@ -7,10 +7,10 @@ export const screenshots = ['catalog', 'grid', 'standard', 'cardify', 'feed', 's
 const webKeys = [
   'name', 'language', 'brand', 'intro', 'theme', 'art', 'install', 'installTitle', 'open', 'paste', 'sources',
   'copy', 'copyStable', 'copyPreview', 'copied', 'manual', 'notes', 'changes', 'tryPreview', 'preview', 'report',
-  'gallery', ...screenshots,
 ] as const;
 const keys = [
-  ...webKeys, 'migration', 'backup', 'controls', 'refresh', 'clear', 'trouble', 'missing', 'different',
+  ...webKeys, 'gallery', ...screenshots,
+  'migration', 'backup', 'controls', 'refresh', 'clear', 'trouble', 'missing', 'different',
   'duplicate', 'expiry', 'proxy', 'development', 'setup', 'commands', 'build', 'types', 'tests', 'checks',
   'metrics', 'docs', 'security', 'delivery', 'rules', 'architecture', 'cache', 'tv', 'license', 'notices',
   'imdb', 'kp', 'update', 'reset', 'hooks',

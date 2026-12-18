@@ -43,7 +43,8 @@ test('published site follows browser language, switches without resetting contex
       assert.equal(await root.getAttribute('dir'), language === 'he' ? 'rtl' : 'ltr');
       assert.equal(await root.getAttribute('data-theme'), theme);
       assert.ok(await page.locator('details[open] code').isVisible());
-      assert.equal(await page.locator('.gallery a img').count(), 6);
+      assert.equal(await page.locator('.guide + details[data-channel="preview"]').count(), 1);
+      assert.equal(await page.locator('img[src*="screenshots/"]').count(), 0);
       headings.add(await page.locator('.guide h2').innerText());
       for (const size of [100, 200]) {
         assert.ok(await page.evaluate(percent => {
@@ -99,6 +100,7 @@ test('all guides keep Lampa compatibility visible, including on narrow screens',
     const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
     await page.goto(publish(dir));
     assert.ok(await page.getByText('Lampa 3.x', { exact: false }).first().isVisible());
+    assert.ok(await page.locator('nav').evaluate(el => el.clientHeight < 75), 'phone header should fit one row');
     for (const lang of languages) {
       await page.locator('select').selectOption(lang);
       assert.ok(await page.locator('.copy').first().evaluate(e => e.getBoundingClientRect().bottom <= innerHeight), lang);
@@ -122,4 +124,52 @@ test('translated instructions use Lampa menu labels and match the actual setting
     if (lang === 'pl') assert.equal(m.feed, 'Kanał');
     if (lang === 'cs') assert.equal(m.feed, 'Kanál');
   }
+});
+
+test('the language arrow is centered and inset from the frame in both directions and themes', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'language-picker-'));
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 720 } });
+    await page.goto(publish(dir));
+    const select = page.getByRole('combobox');
+    for (const locale of ['ru', 'he']) {
+      await select.selectOption(locale);
+      for (const dark of [true, false]) {
+        await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' });
+        for (const scale of [100, 200]) {
+          await page.evaluate(size => { document.documentElement.style.fontSize = size + '%'; }, scale);
+          const png = (await select.screenshot()).toString('base64');
+          const arrow = await page.evaluate(async options => {
+            const image = new Image();
+            image.src = 'data:image/png;base64,' + options.png;
+            await image.decode();
+            const canvas = document.createElement('canvas');
+            canvas.width = image.width;
+            canvas.height = image.height;
+            const context = canvas.getContext('2d')!;
+            context.drawImage(image, 0, 0);
+            const pixels = context.getImageData(0, 0, image.width, image.height).data;
+            const distances: number[] = [];
+            const rows: number[] = [];
+            for (let y = 2; y < image.height - 2; y++) {
+              for (let d = 2; d < 28 * options.scale / 100; d++) {
+                const x = options.rtl ? d : image.width - 1 - d;
+                const ink = pixels[(y * image.width + x) * 4]!;
+                if (options.dark ? ink > 156 : ink < 105) {
+                  distances.push(d);
+                  rows.push(y);
+                }
+              }
+            }
+            return { inset: Math.min(...distances), width: Math.max(...distances) - Math.min(...distances),
+              center: (Math.min(...rows) + Math.max(...rows) + 1 - image.height) / 2 };
+          }, { png, dark, rtl: locale === 'he', scale });
+          const label = JSON.stringify({ locale, scale, dark, arrow });
+          assert.ok(arrow.inset >= 8 * scale / 100 && arrow.inset <= 16 * scale / 100, label);
+          assert.ok(arrow.width >= 6 * scale / 100 && Math.abs(arrow.center) <= 1.5, label);
+        }
+      }
+    }
+  } finally { await closeBrowser(browser); rmSync(dir, { recursive: true, force: true }); }
 });
