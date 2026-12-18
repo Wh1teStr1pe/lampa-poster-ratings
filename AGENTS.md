@@ -2,7 +2,7 @@
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the affected module in the [module map](docs/architecture/migration/module-map.md), then follow the relevant [topic guide](docs/architecture/README.md).
 
-- Write all repository text in English, including this file, documentation, code comments, UI strings, and commit messages.
+- Write all repository text in English, including this file, documentation, code comments, UI strings, and commit messages. Translations belong in the settings catalog and installation catalogs. Generate translated READMEs with `bun scripts/release/readmes.ts .`.
 - Every change must strictly follow all five SOLID principles, including changes to plugin code, tests, build scripts and repository checks. Apply the [SOLID review](docs/architecture/guides/checks.md#solid-review) before committing and after every fix. Resolve violations before proceeding.
 - Write plugin source in strict TypeScript. Treat unknown Lampa and CUB payloads as `unknown` and validate them at the adapter boundary.
 - Use `bun run typecheck` to check core, browser, test and script types, Bun for tests and browser builds, and a single IIFE file named `ratemify.js` for distribution.

@@ -34,3 +34,16 @@ test('a file that is not UTF-8 is reported once, and a UTF-8 file by each line w
   assert.deepEqual(englishProblems('a.md', new TextEncoder().encode('fine\nx \u0434\n')), ['a.md:2:3']);
   assert.deepEqual(englishProblems('a.md', new TextEncoder().encode('fine\n')), []);
 });
+
+test('localized install text is allowed only in named catalogs and translated guides', () => {
+  const value = new TextEncoder().encode('\u0422');
+  for (const locale of ['ru', 'be', 'uk', 'bg']) {
+    for (const path of ['site/i18n/' + locale + '.json', 'docs/i18n/README.' + locale + '.md']) {
+      assert.deepEqual(englishProblems(path, value), []);
+      assert.deepEqual(englishProblems(path, new Uint8Array([0xff])), [path + ': not UTF-8']);
+    }
+  }
+  for (const path of ['site/i18n/en.json', 'site/i18n/ru.json.ts', 'docs/i18n/README.md', 'README.md']) {
+    assert.equal(englishProblems(path, value).length, 1);
+  }
+});

@@ -14,3 +14,39 @@ extend-glob = ["settings_translations.ts"]
 [type.settings-translations.extend-words]
 # French preposition in the settings title.
 sur = "sur"
+
+[type.install-translations]
+extend-glob = ["{cs,es,fr,pl,pt,ro}.json", "README.{cs,es,fr,pl,pt,ro}.md"]
+
+[type.install-translations.extend-words]
+# Local words that overlap the English typo dictionary.
+adres = "adres"
+alege = "alege"
+alternar = "alternar"
+appareil = "appareil"
+apreciate = "apreciate"
+ative = "ative"
+branche = "branche"
+clonez = "clonez"
+compilare = "compilare"
+complets = "complets"
+compteurs = "compteurs"
+comune = "comune"
+contribuer = "contribuer"
+copie = "copie"
+exemples = "exemples"
+extensiones = "extensiones"
+hace = "hace"
+historial = "historial"
+instale = "instale"
+memorie = "memorie"
+minut = "minut"
+problemas = "problemas"
+projet = "projet"
+separat = "separat"
+stran = "stran"
+sur = "sur"
+tema = "tema"
+valide = "valide"
+versiones = "versiones"
+visibles = "visibles"

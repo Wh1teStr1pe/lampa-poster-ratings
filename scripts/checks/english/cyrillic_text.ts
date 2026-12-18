@@ -28,6 +28,7 @@ export function englishProblems(path: string, bytes: Uint8Array): string[] {
   let text: string;
   try { text = utf8.decode(bytes); }
   catch { return [path + ': not UTF-8']; }
+  if (/^(?:site\/i18n\/(?:ru|uk|be|bg)\.json|docs\/i18n\/README\.(?:ru|uk|be|bg)\.md)$/.test(path)) return [];
   if (path === 'src/presentation/lampa/settings/settings_translations.ts' || path === 'ratemify.js') {
     text = text.replace(localizedValue, '');
   }

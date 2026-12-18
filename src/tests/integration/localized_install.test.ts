@@ -1,0 +1,125 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
+import { translateSetting } from '../../presentation/lampa/settings/settings_translations';
+import { readMessages } from '../../../scripts/release/catalog';
+import { checksum } from '../../../scripts/release/artifact';
+import { closeBrowser, launchBrowser } from '../support/browser';
+
+const languages = ['en', 'ru', 'uk', 'be', 'zh', 'pt', 'bg', 'he', 'cs', 'ro', 'fr', 'pl', 'lt', 'es'] as const;
+
+function publish(dir: string, preview = false) {
+  const output = join(dir, preview ? 'preview' : 'stable');
+  const bytes = Buffer.from('script');
+  writeFileSync(join(dir, 'ratemify.js'), bytes);
+  writeFileSync(join(dir, 'ratemify.js.sha256'), checksum(bytes));
+  writeFileSync(join(dir, 'CHANGELOG.md'), '');
+  execFileSync(process.execPath, ['scripts/release/site.ts', dir, output, ...(preview ? [] : ['v2.1.1', dir])]);
+  return pathToFileURL(join(output, 'index.html')).href;
+}
+
+test('published site follows browser language, switches without resetting context and remembers the choice', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'localized-pages-'));
+  const browser = await launchBrowser();
+  try {
+    const url = publish(dir);
+    const page = await browser.newPage({ locale: 'ru-RU', viewport: { width: 320, height: 720 } });
+    await page.goto(url);
+    const root = page.locator('html');
+    assert.equal(await root.getAttribute('lang'), 'ru');
+    const select = page.locator('select');
+    assert.deepEqual(await select.locator('option').evaluateAll(items => items.map(e => e.getAttribute('value'))), languages);
+    await page.locator('summary').click();
+    await page.locator('#theme').click();
+    const theme = await root.getAttribute('data-theme');
+    const headings = new Set<string>();
+    for (const language of languages) {
+      await select.selectOption(language);
+      assert.equal(await root.getAttribute('lang'), language);
+      assert.equal(await root.getAttribute('dir'), language === 'he' ? 'rtl' : 'ltr');
+      assert.equal(await root.getAttribute('data-theme'), theme);
+      assert.ok(await page.locator('details[open] code').isVisible());
+      assert.equal(await page.locator('.gallery a img').count(), 6);
+      headings.add(await page.locator('.guide h2').innerText());
+      for (const size of [100, 200]) {
+        assert.ok(await page.evaluate(percent => {
+          document.documentElement.style.fontSize = percent + '%';
+          return document.documentElement.scrollWidth <= innerWidth &&
+            [...document.querySelectorAll('code')].every(e => e.scrollWidth <= e.clientWidth + 1);
+        }, size), language + ' at ' + size);
+      }
+    }
+    assert.equal(headings.size, languages.length);
+    await page.goto(url);
+    assert.equal(await select.inputValue(), 'es');
+    await page.goto(url + '?lang=he');
+    assert.equal(await select.inputValue(), 'he');
+    assert.equal(await page.locator('code').first().textContent(), 'https://wh1testr1pe.github.io/ratemify/ratemify.js');
+    assert.equal(await page.locator('code').first().evaluate(e => getComputedStyle(e).direction), 'ltr');
+    const fallback = await browser.newPage({ locale: 'de-DE' });
+    await fallback.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw Error('Blocked'); } }));
+    await fallback.goto(publish(dir, true) + '?lang=constructor');
+    assert.equal(await fallback.locator('html').getAttribute('lang'), 'en');
+    await fallback.locator('select').selectOption('fr');
+    assert.equal(await fallback.locator('html').getAttribute('lang'), 'fr');
+    assert.equal(await fallback.locator('[data-channel="stable"]').count(), 0);
+    await fallback.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    assert.ok(!(await fallback.locator('ol').innerText()).includes('Stable'));
+    assert.ok((await fallback.locator('ol').innerText()).includes('Preview'));
+    await fallback.locator('.copy').click();
+    assert.match(await fallback.locator('[role=status]').innerText(), /manuellement/);
+    assert.equal(await fallback.evaluate(() => getSelection()?.toString()), 'https://wh1testr1pe.github.io/ratemify/preview/ratemify.js');
+  } finally { await closeBrowser(browser); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('each README has the same screenshots, addresses and links to the other languages', () => {
+  for (const lang of languages) {
+    const file = lang === 'en' ? 'README.md' : 'docs/i18n/README.' + lang + '.md';
+    const text = readFileSync(file, 'utf8');
+    if (lang !== 'en') assert.ok(!text.includes('[Git hooks]'), file);
+    if (lang === 'he') assert.ok(text.includes('<div dir="rtl">'));
+    assert.equal(text.match(/assets\/screenshots\/\w+\.webp/g)?.length, 6, file);
+    for (const other of languages.filter(code => code !== lang)) assert.ok(text.includes('[' + other.toUpperCase() + ']('), other);
+    for (const prefix of ['', 'preview/']) assert.ok(text.includes('https://wh1testr1pe.github.io/ratemify/' + prefix + 'ratemify.js'));
+  }
+});
+
+test('all guides keep Lampa compatibility visible, including on narrow screens', async () => {
+  for (const lang of languages) {
+    const file = lang === 'en' ? 'README.md' : 'docs/i18n/README.' + lang + '.md';
+    assert.ok(readFileSync(file, 'utf8').includes('Lampa 3.x'), file);
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'mobile-guides-'));
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
+    await page.goto(publish(dir));
+    assert.ok(await page.getByText('Lampa 3.x', { exact: false }).first().isVisible());
+    for (const lang of languages) {
+      await page.locator('select').selectOption(lang);
+      assert.ok(await page.locator('.copy').first().evaluate(e => e.getBoundingClientRect().bottom <= innerHeight), lang);
+    }
+  } finally { await closeBrowser(browser); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('translated instructions use Lampa menu labels and match the actual settings on every device locale', () => {
+  for (const lang of languages) {
+    const m = readMessages(lang);
+    assert.equal(m.imdb, translateSetting('Show IMDb', lang));
+    assert.equal(m.kp, translateSetting('Show Kinopoisk', lang));
+    assert.equal(m.update, translateSetting('Update ratings via CUB', lang));
+    assert.equal(m.reset, translateSetting('Clear cached ratings', lang));
+    for (const step of [m.open, m.paste, m.sources]) assert.match(step, /^[^*]*\*\*[^*]+\*\*[^*]*$/);
+    assert.ok(m.open.includes(m.settings) && m.sources.includes(m.settings), lang);
+    assert.ok(m.preview.includes('main') && m.paste.includes('Stable'), lang);
+    assert.ok(m.copyPreview.includes('Preview') && m.copyStable.includes('Stable'), lang);
+    assert.ok(m.intro.includes('IMDb') && m.intro.includes('TMDB'), lang);
+    if (lang === 'be') assert.ok(m.open.includes('\u041f\u0430\u0448\u044b\u0440\u044d\u043d\u043d\u044f'));
+    if (lang === 'pl') assert.equal(m.feed, 'Kanał');
+    if (lang === 'cs') assert.equal(m.feed, 'Kanál');
+  }
+});
