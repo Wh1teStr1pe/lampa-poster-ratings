@@ -137,7 +137,7 @@ test('a torrent target gets detail priority and never borrows a title from a dif
     const activity = { body: header.parentElement };
     const movie = { id: 1, vote_average: 7 };
     let current: unknown = { component: 'torrents', activity, movie };
-    const target = createRatingTargets(new WeakMap(), () => assert.fail('unexpected feed'), () => false,
+    const { read: target } = createRatingTargets(new WeakMap(), () => assert.fail('unexpected feed'), () => false,
       { Activity: { active: () => current } });
     assert.equal(target(header)?.priority?.(), 'detail');
     assert.equal(target(header)?.input?.catalogId, 1);

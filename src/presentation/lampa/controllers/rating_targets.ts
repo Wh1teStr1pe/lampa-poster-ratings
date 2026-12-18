@@ -8,6 +8,7 @@ import { drawBadge } from '../views/badge_view';
 import { drawDetailRatings } from '../views/detail_ratings_view';
 import { drawTorrentRatings } from '../views/torrent_ratings_view';
 import { drawFeedRatings } from '../views/feed_ratings_view';
+import { createDetailHandoff } from './detail_handoff';
 import type { RatingTarget } from './rating_bindings';
 
 // Pair each host input with its own presentation. A new layout need not change subscription handling.
@@ -17,16 +18,23 @@ export function createRatingTargets(
   inViewport: (card: Card) => boolean,
   host: Pick<LampaHost, 'Activity'> = {},
 ) {
-  return (card: Card): RatingTarget | null => {
+  const handoff = createDetailHandoff();
+  function read(card: Card): RatingTarget | null {
     const detail = details.has(card);
     const element = activeRatingsView(card, detail);
     if (!element) return null;
-    if (detail) return {
-      element, input: readCard(details.get(card)), priority: () => 'detail',
-      show: (ratings, tmdb) => drawDetailRatings(element, presentDetailRatings(ratings, tmdb)),
-    };
+    if (detail) {
+      const input = readCard(details.get(card));
+      return {
+        element, input, priority: () => 'detail',
+        show(ratings, tmdb) {
+          drawDetailRatings(element, presentDetailRatings(ratings, tmdb));
+          handoff.displayed(input, ratings);
+        },
+      };
+    }
     if (isTorrentHeader(card)) return {
-      element, input: readTorrentCard(card, host), priority: () => 'detail',
+      element, input: handoff.forSidebar(readTorrentCard(card, host)), priority: () => 'detail',
       show: (ratings, tmdb) => drawTorrentRatings(element, presentDetailRatings(ratings, tmdb)),
     };
     if (isFeedItem(card)) {
@@ -40,5 +48,6 @@ export function createRatingTargets(
       element, input: readPosterCard(card), priority: () => inViewport(card) ? 'visible' : 'background',
       show: (ratings, tmdb) => drawBadge(element, presentPosterBadge(ratings, tmdb)),
     };
-  };
+  }
+  return { read, advance: handoff.advance, reset: handoff.reset };
 }

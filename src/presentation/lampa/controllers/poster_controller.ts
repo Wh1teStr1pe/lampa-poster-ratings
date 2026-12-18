@@ -19,12 +19,13 @@ export function present(host: LampaHost, service: PosterRatingsService, document
   installStyles(document);
   const feed = followFeedCards(host, document, refresh);
   const currentRow = followCatalogRows(host, () => preload.sync());
-  const readTarget = createRatingTargets(detailMovies, feed.read, card => inViewport(card), host);
+  const targets = createRatingTargets(detailMovies, feed.read, card => inViewport(card), host);
   const readPreferences = registerSettings(host, () => {
     preload.stop();
     refresh();
   }, async () => {
     preload.stop();
+    targets.reset();
     try {
       await service.clear();
     } finally {
@@ -33,7 +34,7 @@ export function present(host: LampaHost, service: PosterRatingsService, document
     }
   });
   const preload = createListPreload(service, () => feed.current() ?? currentRow(), readPreferences);
-  const { update, detach, preview } = createRatingBindings(readTarget, (input, previous) => service.prepare(input, readPreferences(), previous));
+  const { update, detach, preview } = createRatingBindings(targets.read, (input, previous) => service.prepare(input, readPreferences(), previous));
   const { visible, observe, inViewport, redrawPreviews } = observeCards(document, update, detach,
     card => detailMovies.has(card), ownedSelector, preload.sync, preview, showExtensionIcon);
 
@@ -50,7 +51,9 @@ export function present(host: LampaHost, service: PosterRatingsService, document
     observe(header);
     if (visible.has(header)) update(header);
   });
-  followScreenChanges(host, refresh, () => {
+  followScreenChanges(host, refresh, type => {
+    // Lampa also emits archive directly after start when returning to a screen.
+    if (type === 'start') targets.advance();
     // Network consent must take effect even if Lampa suspends the next frame.
     const flags = readPreferences();
     if (!flags.enrich || !(flags.imdb || flags.kp)) refresh();

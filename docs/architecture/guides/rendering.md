@@ -38,6 +38,8 @@ Each bound view holds its title in memory and receives updates for the same medi
 
 The host adapter reads the active title when the plugin starts after a completed detail event. Normal full events continue to supply newer observations. For torrents, accept only the current torrent activity whose body owns the explorer header. Reuse the same service, detail priority, source order and score blocks. The current card supplies TMDB. The plugin never reads search results or starts playback.
 
+A user can leave a detail before its first visibility callback or while storage is still loading. Carry the last displayed IMDb and KP values and their catalog identity for one screen transition. Advance on `start` only, since a restored screen may also emit `archive`. The application validates the identity against the destination's canonical media key and current source selection. A sidebar uses the transferred scores only to fill missing display values. It gets TMDB from its own card. The transfer never writes to the cache or starts a request. Another transition, a new detail or a cache reset discards the fallback.
+
 Draw the in-memory preview on mount before the intersection observer runs. Only the normal visible binding owns further work. Preserve the native vote, year and certification. On narrow screens the row scales to the sidebar width and can wrap on older browsers without container units.
 
 ## Feed

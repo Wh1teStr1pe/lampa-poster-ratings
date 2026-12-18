@@ -112,6 +112,12 @@ export function observeCards(document: Document, update: (card: Card) => void, d
     }
   }, true);
   const shown: ReadonlySet<Card> = visible;
-  return { visible: shown, observe, inViewport: (card: Card) => onscreen.has(card),
-    redrawPreviews: () => nearby.redraw(preview) };
+  return {
+    visible: shown, observe, inViewport: (card: Card) => onscreen.has(card),
+    redrawPreviews: () => {
+      nearby.redraw(preview);
+      // A settings change or cache reset can happen before the first visibility event.
+      document.querySelectorAll<Card>(lampa.torrentHeader).forEach(preview);
+    },
+  };
 }

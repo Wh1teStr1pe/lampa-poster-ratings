@@ -249,7 +249,7 @@ test('viewport changes reprioritize both poster and feed without a new target', 
   const page = new Window(), document = page.document as unknown as Document;
   try {
     let visible = false;
-    const target = createRatingTargets(new WeakMap(), () => ({ info: null, metadata: '', input: null }), () => visible);
+    const { read: target } = createRatingTargets(new WeakMap(), () => ({ info: null, metadata: '', input: null }), () => visible);
     document.body.innerHTML = '<div class="feed-item"><header class="feed-item__head"></header></div><div class="card"><div class="card__view"></div></div>';
     for (const item of document.querySelectorAll<HTMLElement>('.feed-item,.card')) {
       visible = false;
@@ -320,7 +320,7 @@ test('feed scores belong to the header and read its own input, not poster data',
     item.className = 'feed-item';
     item.innerHTML = '<div class="feed-item__head"></div>';
     const input = { type: 'movie', catalogId: 6, tmdbId: null, catalog: null, kp: null, imdb: 8 } as const;
-    const target = createRatingTargets(new WeakMap(), () => ({ info: null, metadata: '', input }), () => true);
+    const { read: target } = createRatingTargets(new WeakMap(), () => ({ info: null, metadata: '', input }), () => true);
     const feed = target(item)!;
     assert.equal(feed.input, input);
     feed.show({ imdb: '8.0', kp: null }, null);

@@ -1,7 +1,7 @@
 // The public contract between the Lampa presentation and the application.
 // It has no imports, so presentation never sees domain or application internals.
 
-export interface CardRatingsInput {
+interface CatalogIdentity {
   readonly type: 'movie' | 'tv';
   // An explicit TMDB ID on the card.
   readonly tmdbId: string | number | null;
@@ -9,10 +9,14 @@ export interface CardRatingsInput {
   readonly catalogId: string | number | null;
   // The catalog that produced the card, if the card names one.
   readonly catalog: string | null;
+}
+
+export interface CardRatingsInput extends CatalogIdentity {
   // The catalog's own average is local to this card, outside the shared ratings cache.
   readonly voteAverage?: string | number | null;
   // Inline metadata can change independently of its poster. Display it locally.
-  readonly inline?: DisplayedRatings;
+  // Data handed over from another screen must identify its original title.
+  readonly inline?: DisplayedRatings & { readonly owner?: CatalogIdentity };
   readonly imdb: string | number | null;
   readonly kp: string | number | null;
 }
