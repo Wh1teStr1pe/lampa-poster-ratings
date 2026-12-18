@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bundleName, checksum, releaseTag } from './artifact';
-import { screenshots, webCatalog } from './catalog';
+import { webCatalog } from './catalog';
 
 function readChannel(directory: string, name = bundleName) {
   const bundle = readFileSync(join(directory, name));
@@ -25,7 +25,7 @@ const changes = released && readFileSync(join(released, 'CHANGELOG.md'));
 const page = readFileSync('site/index.html', 'utf8')
   .replace(/<!-- stable -->([\s\S]*?)<!-- end stable -->/, tag ? '$1' : ' ')
   .replaceAll('{{version}}', tag ?? '')
-  .replaceAll('../assets/', 'assets/')
+  .replaceAll('../assets/brand/', 'assets/brand/')
   .replace('<script id="catalog" type="application/json">{}</script>', () =>
     '<script id="catalog" type="application/json">' + webCatalog() + '</script>');
 
@@ -39,11 +39,6 @@ writeFileSync(join(output, 'index.html'), page);
 mkdirSync(join(output, 'assets/brand'), { recursive: true });
 for (const name of ['mark.svg', 'wordmark.svg']) {
   copyFileSync(join('assets/brand', name), join(output, 'assets/brand', name));
-}
-mkdirSync(join(output, 'assets/screenshots'));
-for (const name of screenshots) {
-  const path = join('assets/screenshots', name + '.webp');
-  copyFileSync(path, join(output, path));
 }
 mkdirSync(join(output, 'posters'));
 for (const name of ['low-tide.webp', 'eclipse.webp', 'departure.webp']) {

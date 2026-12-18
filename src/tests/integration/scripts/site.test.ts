@@ -117,18 +117,16 @@ test('Pages ships the shared brand, three approved posters and no build-only fil
   } finally { site.close(); }
 });
 
-test('Pages includes all six real screenshots and no private source files', () => {
-  const site = files();
-  try {
-    assert.equal(site.run('v2.1.1').status, 0);
-    const html = site.read('index.html');
-    for (const name of ['catalog', 'grid', 'standard', 'cardify', 'feed', 'settings']) {
-      const file = 'assets/screenshots/' + name + '.webp';
-      assert.ok(html.includes('href="' + file + '"'), file);
-      assert.ok(readFileSync(join(site.published, file)).equals(readFileSync(file)));
-    }
-    assert.ok(!existsSync(join(site.published, 'i18n')));
-  } finally { site.close(); }
+test('both Pages builds exclude README screenshots and captions from the published site', () => {
+  for (const tag of [undefined, 'v2.1.1']) {
+    const site = files();
+    try {
+      assert.equal(site.run(tag).status, 0);
+      assert.deepEqual(readdirSync(join(site.published, 'assets')), ['brand']);
+      assert.ok(!existsSync(join(site.published, 'i18n')));
+      assert.doesNotMatch(site.read('index.html'), /screenshots\/|"gallery"|\.shots\b/);
+    } finally { site.close(); }
+  }
 });
 
 test('the published guides are reproducible and stale or missing translations stop publication', () => {

@@ -43,7 +43,8 @@ test('published site follows browser language, switches without resetting contex
       assert.equal(await root.getAttribute('dir'), language === 'he' ? 'rtl' : 'ltr');
       assert.equal(await root.getAttribute('data-theme'), theme);
       assert.ok(await page.locator('details[open] code').isVisible());
-      assert.equal(await page.locator('.gallery a img').count(), 6);
+      assert.equal(await page.locator('.guide + details[data-channel="preview"]').count(), 1);
+      assert.equal(await page.locator('img[src*="screenshots/"]').count(), 0);
       headings.add(await page.locator('.guide h2').innerText());
       for (const size of [100, 200]) {
         assert.ok(await page.evaluate(percent => {

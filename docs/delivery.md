@@ -27,7 +27,7 @@ Pages uses the shared [brand assets](../assets/brand/) and three covers from [si
 
 The installation page and GitHub guides share 14 [translation catalogs](../site/i18n/). Edit these files and run `bun scripts/release/readmes.ts .` to regenerate the English README and the guides in [docs/i18n](i18n/). The repository tests compare every generated guide to the committed copy. Keep the four setting names consistent with Lampa. Only the web strings are embedded in Pages. The URL parameter `?lang=fr` takes precedence over a saved language and browser preferences. Without a supported language the page uses English.
 
-The six [WebP screenshots](../assets/screenshots/) show the Russian Lampa interface on Ugoos AM9 Pro. Replace them only with reviewed captures free of account details and private viewing history. The captions are localized. Neither screenshots nor web translations enter the plugin bundle.
+The six [WebP screenshots](../assets/screenshots/) show the Russian Lampa interface on Ugoos AM9 Pro. Replace them only with reviewed captures free of account details and private viewing history. Only the GitHub READMEs include these images and their localized captions. Keep them out of the Pages build. Neither screenshots nor web translations enter the plugin bundle.
 
 Preview the next version locally in a fresh output directory.
 

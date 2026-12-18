@@ -142,22 +142,12 @@ footer { color: var(--muted); font-size: .91rem; padding: 1.2rem 0 1.6rem; gap: 
 }
 code, .score, .version { direction: ltr; unicode-bidi: isolate }
 .version { justify-self: start }
-.gallery { border-top: 1px solid var(--line); padding: 1.8rem 0 2.2rem }
-.shots { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.4rem 1rem; margin-top: 1.15rem }
-.shots a { display: block; color: var(--muted); font-size: .96rem }
-.shots img { display: block; width: 100%; height: auto; border-radius: .7rem; margin-bottom: .6rem }
-.shots a:hover img { outline: 2px solid var(--ink); outline-offset: 2px }
-@media (max-width: 54rem) {
-  .shots { grid-template-columns: repeat(2,minmax(0,1fr)) }
-}
 @media (max-width: 32rem) {
-  .shots { grid-template-columns: 1fr }
   .compat { display: block; max-width: 5rem; line-height: 1.3 }
   .compat i, .compat svg, .tools a span { display: none }
   .tools { gap: 0 }
   .tools a { width: 44px; justify-content: center }
   .tools a svg { width: 1.2rem; height: 1.2rem }
-  .gallery { padding: 1.4rem 0 }
 }
 </style>
 <script>
@@ -223,35 +213,6 @@ systemTheme.onchange = followTheme
       <li><div data-text="paste">Paste the <b>Stable URL</b>, add the extension and restart Lampa.</div></li>
       <li><div data-text="sources">Choose your sources in <b>Settings → Ratemify</b>.</div></li>
     </ol>
-  </section>
-  <section class="gallery" aria-labelledby="gallery-title">
-    <h2 id="gallery-title" data-text="gallery">Ratemify in Lampa</h2>
-    <div class="shots">
-      <a href="../assets/screenshots/catalog.webp">
-        <img src="../assets/screenshots/catalog.webp" width="1920" height="1080" alt="" loading="lazy">
-        <span data-text="catalog">Highly rated films</span>
-      </a>
-      <a href="../assets/screenshots/grid.webp">
-        <img src="../assets/screenshots/grid.webp" width="1920" height="1080" alt="" loading="lazy">
-        <span data-text="grid">Full catalog</span>
-      </a>
-      <a href="../assets/screenshots/standard.webp">
-        <img src="../assets/screenshots/standard.webp" width="1920" height="1080" alt="" loading="lazy">
-        <span data-text="standard">Title page</span>
-      </a>
-      <a href="../assets/screenshots/cardify.webp">
-        <img src="../assets/screenshots/cardify.webp" width="1920" height="1080" alt="" loading="lazy">
-        <span data-text="cardify">Title page with Cardify</span>
-      </a>
-      <a href="../assets/screenshots/feed.webp">
-        <img src="../assets/screenshots/feed.webp" width="1920" height="1080" alt="" loading="lazy">
-        <span data-text="feed">Feed</span>
-      </a>
-      <a href="../assets/screenshots/settings.webp">
-        <img src="../assets/screenshots/settings.webp" width="1920" height="1080" alt="" loading="lazy">
-        <span data-text="settings">Settings</span>
-      </a>
-    </div>
   </section>
   <details data-channel="preview">
     <summary><span data-text="tryPreview">Try Preview</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
