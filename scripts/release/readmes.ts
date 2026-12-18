@@ -46,6 +46,7 @@ function render(code: Language, m: Messages) {
   const root = code === 'en' ? '' : '../../';
   const content = [
     '<h1><img src="' + root + 'assets/brand/wordmark.svg" alt="' + m.brand + '" width="290"></h1>',
+    '[![Line coverage](' + home + 'coverage/badge.svg)](' + home + 'coverage/)',
     navigation(code, code === 'en' ? '.' : 'docs/i18n'),
     'Lampa 3.x · Cardify', m.intro, '## ' + m.install,
     '1. ' + m.open + '\n2. ' + m.paste + '\n3. ' + m.sources,

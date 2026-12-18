@@ -1,5 +1,7 @@
 <h1><img src="assets/brand/wordmark.svg" alt="Ratemify for Lampa" width="290"></h1>
 
+[![Line coverage](https://wh1testr1pe.github.io/ratemify/coverage/badge.svg)](https://wh1testr1pe.github.io/ratemify/coverage/)
+
 **EN** · [RU](docs/i18n/README.ru.md) · [UK](docs/i18n/README.uk.md) · [BE](docs/i18n/README.be.md) · [ZH](docs/i18n/README.zh.md) · [PT](docs/i18n/README.pt.md) · [BG](docs/i18n/README.bg.md) · [HE](docs/i18n/README.he.md) · [CS](docs/i18n/README.cs.md) · [RO](docs/i18n/README.ro.md) · [FR](docs/i18n/README.fr.md) · [PL](docs/i18n/README.pl.md) · [LT](docs/i18n/README.lt.md) · [ES](docs/i18n/README.es.md)
 
 Lampa 3.x · Cardify

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -109,5 +109,50 @@ test('only complementary branch outcomes in the same source can close the branch
     assert.match(fixture.run().stderr, /Uncovered plugin branches: 1/);
     fixture.put('web-1', { 'src/sample.ts': source([0, 1]) });
     assert.equal(fixture.run().status, 0);
+  } finally { fixture.close(); }
+});
+
+test('the public report links to both HTML trees and keeps raw data outside Pages', () => {
+  const fixture = collect(true);
+  try {
+    assert.equal(fixture.run().status, 0);
+    const root = join(fixture.dir, 'out/public');
+    const page = readFileSync(join(root, 'index.html'), 'utf8');
+    assert.match(readFileSync(join(root, 'badge.svg'), 'utf8'), /Line coverage: 100%/);
+    for (const scope of ['plugin', 'tools']) {
+      assert.ok(page.includes('href="' + scope + '/"'));
+      assert.match(readFileSync(join(root, scope, 'index.html'), 'utf8'), /sample.ts.html/);
+      assert.ok(readFileSync(join(root, scope, 'base.css')).length);
+    }
+    const names = readdirSync(root, { recursive: true, encoding: 'utf8' });
+    assert.ok(!names.some(name => /\.(json|xml|info|md)$/.test(name)));
+  } finally { fixture.close(); }
+});
+
+test('a failed gate still reports measured counts and a combined line percentage', () => {
+  const fixture = collect(true);
+  try {
+    fixture.put('web-1', { 'src/sample.ts': { hash: 'fixture', s: { 0: 1, 1: 0 }, f: {}, b: {} } });
+    assert.equal(fixture.run().status, 1);
+    const read = (name: string) => readFileSync(join(fixture.dir, 'out', name), 'utf8');
+    assert.match(read('public/badge.svg'), /Line coverage: 75%/);
+    assert.match(read('summary.md'), /Scope \| Lines \| Statements \| Functions \| Branches/);
+    assert.match(read('summary.md'), /Plugin \| 50% \(1\/2\) \| 50% \(1\/2\) \| — \| —/);
+    assert.match(read('summary.md'), /Tools \| 100% \(2\/2\)/);
+    assert.match(read('public/index.html'), /50% \(1\/2\)/);
+  } finally { fixture.close(); }
+});
+
+test('empty executable line maps cannot produce a green badge or pass the gate', () => {
+  const fixture = collect(true);
+  try {
+    const empty = { hash: 'fixture', s: {}, f: {}, b: {}, statementMap: {}, fnMap: {}, branchMap: {} };
+    for (const file of ['empty', 'bun-1', 'web-1']) {
+      fixture.put(file, { 'src/sample.ts': { ...empty, path: 'src/sample.ts' },
+        'scripts/sample.ts': { ...empty, path: 'scripts/sample.ts' } });
+    }
+    const result = fixture.run();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /No executable lines/);
   } finally { fixture.close(); }
 });
