@@ -1,3 +1,4 @@
+import { cardifyStyle } from './cardify_styles';
 import { displayOrder, displayedSources } from '../sources/displayed_sources';
 import { lampaMarkup } from '../markup/lampa_markup';
 import { pluginMarkers as m } from './plugin_markers';
@@ -40,12 +41,10 @@ const nativeScores = Object.freeze([...lampaMarkup.detailNativeScores, ...displa
 
 const detail = '.' + m.detailActive;
 const score = '.' + m.detailScore;
-const cardify = lampaMarkup.cardifyControls + ':has(> ' + lampaMarkup.cardifyRatings + ' > ' + detail + ')';
-const panel = cardify + ' > ' + lampaMarkup.cardifyRatings;
-const fire = panel + ' ' + lampaMarkup.reactions + ':not(.focus) ' + lampaMarkup.fire;
-
 // Lampa sets an important 1em margin on every item. Group the scores more tightly,
 // keeping the age label's own spacing between groups.
+const constrained = lampaMarkup.detailControls + '[data-lpr-labels] ' + detail;
+const separate = lampaMarkup.detailControls + '[data-lpr-labels="separate"] ' + detail;
 const detailStyle = `
   ${nativeScores.map(native => detail + ' > .' + native).join(',')} { display:none!important }
   ${score} > div:last-child { display:block }
@@ -53,19 +52,20 @@ const detailStyle = `
   ${detail} > ${score} { margin-right:0!important }
   ${detail} > ${score} + ${score} { margin-left:.45em!important }
   ${detail} > ${score} + :is(${lampaMarkup.detailLabels}) { margin-left:1em!important }
-`;
+  ${lampaMarkup.detailControls}:has(${detail}) { min-width:0 }
+  ${lampaMarkup.detailControls}[data-lpr-labels="measure"] ${detail} { width:max-content;flex:none }
+  ${constrained} > ${score} > div:last-child { padding-inline:calc(.5em - .1em * var(--lpr-label-tight,0)) }
+  ${constrained} > :last-child { margin-right:0!important }
+  ${constrained} > ${score} + ${score} { margin-left:calc(.45em - .22em * var(--lpr-label-tight,0))!important }
+  ${constrained} > ${score} + :is(${lampaMarkup.detailLabels}) { margin-left:calc(1em - .53em * var(--lpr-label-tight,0))!important }
+  ${constrained} > :not(${score}):has(+ ${lampaMarkup.status}) { margin-right:calc(1em - .53em * var(--lpr-label-tight,0))!important }
 
-// Keep the panel together until it no longer fits beside the controls. The count
-// participates in layout, with the original circular background on the fire icon.
-const cardifyStyle = `
-  ${cardify} { flex-wrap:wrap;row-gap:.5em }
-  ${cardify} > ${lampaMarkup.cardifyActions} { flex:1 0 min-content;max-width:100% }
-  ${panel} { margin-left:auto;max-width:100%;min-height:3.6em;flex-wrap:wrap;justify-content:flex-end;gap:.5em .62em }
-  ${panel} > ${lampaMarkup.reactions} { margin:0 }
-  ${fire} { padding:0;background:none }
-  ${fire} ${lampaMarkup.reactionIcon} { box-sizing:content-box;padding:.5em;border-radius:50%;background:rgba(0,0,0,.3) }
-  ${fire} ${lampaMarkup.reactionCount} { position:static;padding:0 0 0 .4em;white-space:nowrap }
-  ${panel} > ${detail} { margin-left:0;flex-wrap:wrap;justify-content:flex-end;row-gap:.5em }
+  /* Keep the native labels together below the scores when even the smallest gaps cannot fit. */
+  ${separate} { flex-wrap:wrap;row-gap:0!important;max-width:100% }
+  ${separate}::after { content:"";order:1;flex:0 0 100%;height:0 }
+  ${separate} > :is(${lampaMarkup.detailLabels}) { order:2;margin-top:.5em }
+  ${separate} > ${score} + :is(${lampaMarkup.detailLabels}) { margin-left:0!important }
+  ${separate} > ${lampaMarkup.status} { white-space:normal;overflow-wrap:anywhere;max-width:calc(100% - 5em) }
 `;
 
 // Match the native feed label's line height, vertical padding and corner radius.

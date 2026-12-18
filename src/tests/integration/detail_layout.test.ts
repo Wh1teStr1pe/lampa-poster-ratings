@@ -76,9 +76,9 @@ for (const theme of ['default', 'Cardify'] as const) {
           for (const gap of gaps.slice(-2)) assert.ok(Math.abs(gap - 1.12) < .02, 'Between groups: ' + gap);
         }
         if (theme === 'Cardify' && labels.length) {
-          const fire = await page.locator('.reaction:visible').first().boundingBox();
+          const leader = await page.locator('.reaction:visible').first().boundingBox();
           const first = await row.locator('.lpr-detail-score').first().boundingBox();
-          assert.ok(fire && first && first.x > fire.x + fire.width && Math.abs(first.y + first.height / 2 - fire.y - fire.height / 2) < 1);
+          assert.ok(leader && first && first.x > leader.x + leader.width && Math.abs(first.y + first.height / 2 - leader.y - leader.height / 2) < 1);
         }
         for (const badge of await row.locator('.lpr-detail-score > div').all()) {
           assert.ok(await badge.evaluate(el => {
@@ -186,35 +186,378 @@ test('Cardify wraps the reaction and scores below the controls and reserves the 
         data: { movie: { id: 1, vote_average: 8, imdb_rating: 7.5, kp_rating: 7.8 } } } }));
     });
     await page.locator('.lpr-detail-score').nth(2).waitFor({ timeout: 1500 });
-    for (const [width, count, focused] of [[1280, '100.1K', false], [720, '4.5K', false],
-      [720, '100.1K', false], [640, '100.1K', true], [1280, '4.5K', false]] as const) {
-      const layout = await page.evaluate(({ width, count, focused }) => {
+    const types = ['think', 'fire', 'nice', 'bore', 'shit', 'future'];
+    await page.evaluate(types => {
+      const group = document.querySelector('.full-start-new__reactions')!;
+      const template = group.firstElementChild!;
+      group.replaceChildren(...types.map(type => {
+        const item = template.cloneNode(true) as HTMLElement;
+        item.querySelector('.reaction')!.className = 'reaction reaction--' + type;
+        return item;
+      }));
+    }, types);
+    const cases = [[1280, '607', false], [1280, '100.1K', false], [720, '4.5K', false],
+      [720, '100.1K', false], [640, '100.1K', true], [1280, '4.5K', false]] as const;
+    const scenarios = types.flatMap(type => cases.flatMap(([width, count, focused]) =>
+      [false, true].map(voted => ({ type, width, count, focused, voted }))));
+    for (const scenario of scenarios) {
+      const { width, focused, voted } = scenario;
+      const layout = await page.evaluate(({ type, width, count, focused, voted }) => {
         const right = document.querySelector<HTMLElement>('.full-start-new__right')!;
         const em = Math.max(width / 84.17, 10.6);
         right.style.cssText = 'width:' + (width - 3 * em) + 'px;font-size:' + em + 'px';
         const reactions = right.querySelector('.full-start-new__reactions')!;
         reactions.classList.toggle('focus', focused);
-        const fire = reactions.querySelector('.reaction__count')!;
-        fire.textContent = count;
+        const leader = reactions.querySelector('.reaction--' + type)!;
+        reactions.prepend(leader.parentElement!);
+        leader.classList.toggle('reaction--voted', voted);
+        const counter = leader.querySelector('.reaction__count')!;
+        counter.textContent = count;
         const text = document.createRange();
-        text.selectNodeContents(fire);
+        text.selectNodeContents(counter);
         const first = right.querySelector('.lpr-detail-score')!.getBoundingClientRect();
         const controls = right.querySelector('.cardify__left')!.getBoundingClientRect();
         const panel = right.querySelector('.cardify__right')!.getBoundingClientRect();
         const boxes = [...right.querySelectorAll<HTMLElement>('.reaction__count, .lpr-detail-score, .full-start__pg, .full-start__status')]
           .filter(item => item.offsetWidth).map(item => item.getBoundingClientRect());
         return {
+          background: getComputedStyle(focused ? leader : leader.querySelector('.reaction__icon')!).backgroundColor,
+          visible: boxes.length,
           gap: (first.left - text.getBoundingClientRect().right) / em,
           wrapped: panel.top > controls.bottom,
           fits: boxes.every(b => b.left >= 0 && b.right <= right.getBoundingClientRect().right + 1),
           separate: boxes.every((b, i) => boxes.slice(0, i).every(a => a.right <= b.left || a.bottom <= b.top)),
         };
-      }, { width, count, focused });
-      const context = JSON.stringify({ width, count, focused, layout });
+      }, scenario);
+      const context = JSON.stringify({ ...scenario, layout });
+      assert.equal(layout.visible, 5 + (focused ? types.length : 1), context);
       assert.ok(layout.fits && layout.separate, context);
       if (!focused) assert.ok(Math.abs(layout.gap - 1.12) < .03, context);
       assert.equal(layout.wrapped, width <= 720, context);
+      assert.equal(layout.background, voted ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)', context);
     }
+  } finally { await page.close(); }
+});
+
+for (const theme of ['default', 'Cardify'] as const) {
+  test(theme + ' keeps the status with the age and fits short labels on the score line at 320px', async () => {
+    const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
+    try {
+      await page.setContent(fixture);
+      await page.evaluate(theme => {
+        document.body.style.cssText = 'margin:0;padding:0 1.5em;font-size:10.6px';
+        const right = document.querySelector<HTMLElement>('.full-start-new__right')!;
+        if (theme === 'Cardify') {
+          right.parentElement!.classList.add('cardify');
+          right.innerHTML = '<div class="cardify__left"><div class="full-start-new__buttons" style="width:22em;height:3.6em">More</div></div><div class="cardify__right"></div>';
+        }
+        const panel = right.querySelector('.cardify__right') ?? right;
+        for (const id of ['reactions', 'row']) panel.append(document.querySelector<HTMLTemplateElement>('#' + id)!.content.cloneNode(true));
+        const row = panel.querySelector<HTMLElement>('.full-start-new__rate-line')!;
+        row.style.fontSize = '.9em';
+        row.querySelector('.full-start__status')!.textContent = 'Now released';
+      }, theme);
+      await page.addScriptTag({ path: bundle });
+      await page.evaluate(() => {
+        document.dispatchEvent(new CustomEvent('full', { detail: { type: 'complite', body: document.querySelector('.activity'),
+          data: { movie: { id: 1, vote_average: 7.6, imdb_rating: 7.4, kp_rating: 7.5 } } } }));
+      });
+      await page.locator('.lpr-detail-score').nth(2).waitFor({ timeout: 1500 });
+      const states = await page.evaluate(async () => {
+        const get = (s: string) => document.querySelector<HTMLElement>(s)!;
+        const group = get('.full-start-new__reactions');
+        const status = get('.full-start__status');
+        const states = [];
+        for (const label of ['Now released', 'Returning series in production', 'Now released']) {
+          status.textContent = label;
+          for (const phase of ['closed', 'open', 'disabled']) {
+            group.classList.toggle('focus', phase === 'open');
+            if (phase === 'disabled') group.remove();
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const area = get('.full-start-new__right').getBoundingClientRect();
+            const boxes = [...document.querySelectorAll('.lpr-detail-score,.full-start__pg,.full-start__status')].map(e => e.getBoundingClientRect());
+            const middle = boxes.map(b => b.top + b.height / 2);
+            states.push({ label, phase, middle, fits: boxes.every(b => b.width > 0 && b.left >= area.left - .5 && b.right <= area.right + .5),
+              clipped: status.scrollWidth > status.clientWidth + 1 });
+          }
+          get('.full-start-new__rate-line').before(group);
+        }
+        return states;
+      });
+      for (const state of states) {
+        const context = JSON.stringify(state);
+        assert.ok(state.fits && !state.clipped, context);
+        const y = state.middle;
+        assert.ok(Math.abs(y[3]! - y[4]!) < 1, context);
+        assert.ok(y.slice(0, state.label === 'Now released' ? 5 : 3).every(pos => Math.abs(pos - y[0]!) < 1), context);
+      }
+    } finally { await page.close(); }
+  });
+}
+
+test('one reaction and two scores reserve the taller focus state on a narrow panel', async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
+  try {
+    await page.setContent(fixture);
+    await page.evaluate(() => {
+      document.body.style.cssText = 'margin:0;font-size:10.6px';
+      const header = document.querySelector('.full-start-new')!;
+      header.classList.add('cardify');
+      const right = header.firstElementChild!;
+      right.innerHTML = '<div class="cardify__left"><div class="full-start-new__buttons" style="width:22em;height:3.6em">More</div></div><div class="cardify__right"></div>';
+      const panel = right.lastElementChild!;
+      for (const id of ['reactions', 'row']) panel.append(document.querySelector<HTMLTemplateElement>('#' + id)!.content.cloneNode(true));
+      panel.querySelector('.full-start-new__reactions')!.lastElementChild!.remove();
+      panel.querySelector('.reaction__count')!.textContent = '1';
+      panel.querySelector('.full-start__status')!.textContent = 'In production';
+    });
+    await page.addScriptTag({ path: bundle });
+    await page.evaluate(() => {
+      document.dispatchEvent(new CustomEvent('full', { detail: { type: 'complite', body: document.querySelector('.activity'),
+        data: { movie: { id: 1, imdb_rating: 7.4, kp_rating: 7.5 } } } }));
+    });
+    await page.locator('.lpr-detail-score').nth(1).waitFor({ timeout: 1500 });
+    const cases = await page.evaluate(async () => {
+      const group = document.querySelector('.full-start-new__reactions')!;
+      const right = document.querySelector<HTMLElement>('.full-start-new__right')!;
+      const results = [];
+      for (let width = 270; width <= 350; width += 4) {
+        right.style.width = width + 'px';
+        group.querySelector('.reaction__count')!.textContent = '1';
+        await Promise.resolve();
+        const heights = [false, true, false].map(focus => {
+          group.classList.toggle('focus', focus);
+          return right.getBoundingClientRect().height;
+        });
+        results.push({ width, heights });
+      }
+      return results;
+    });
+    for (const entry of cases) assert.ok(Math.max(...entry.heights) - Math.min(...entry.heights) < .5, JSON.stringify(entry));
+  } finally { await page.close(); }
+});
+
+test('Cardify keeps controls and title still when moving from More to all five reactions and back', async () => {
+  const page = await browser.newPage();
+  try {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.setContent(fixture);
+    await page.evaluate(() => {
+      document.body.style.margin = '0';
+      const right = document.querySelector<HTMLElement>('.full-start-new__right')!;
+      right.parentElement!.classList.add('cardify');
+      right.innerHTML = `<div class="cardify__left">
+        <div class="full-start-new__title" style="overflow:hidden;white-space:nowrap">A very long title that must keep its width across focus changes</div>
+        <div class="full-start-new__buttons"><div class="button--options focus" style="width:22em;height:3.6em">More</div></div>
+        </div><div class="cardify__right"></div>`;
+      const panel = right.querySelector('.cardify__right')!;
+      for (const id of ['reactions', 'row']) panel.append(document.querySelector<HTMLTemplateElement>('#' + id)!.content.cloneNode(true));
+      const group = panel.querySelector('.full-start-new__reactions')!;
+      const template = group.firstElementChild!;
+      group.replaceChildren(...['think', 'fire', 'nice', 'shit', 'bore'].map((type, i) => {
+        const item = template.cloneNode(true) as HTMLElement;
+        item.querySelector('.reaction')!.className = 'reaction reaction--' + type;
+        item.querySelector('.reaction__count')!.textContent = String(607 - i * 70);
+        return item;
+      }));
+      panel.querySelector('.full-start__status')!.textContent = 'In production';
+    });
+    await page.addScriptTag({ path: bundle });
+    await page.evaluate(() => {
+      document.dispatchEvent(new CustomEvent('full', { detail: { type: 'complite', body: document.querySelector('.activity'),
+        data: { movie: { id: 1, vote_average: 7.6, imdb_rating: 7.4, kp_rating: 7.5 } } } }));
+    });
+    await page.locator('.lpr-detail-score').nth(2).waitFor({ timeout: 1500 });
+    const results = await page.evaluate(async () => {
+      const right = document.querySelector<HTMLElement>('.full-start-new__right')!;
+      const find = (selector: string) => right.querySelector<HTMLElement>(selector)!;
+      const group = find('.full-start-new__reactions');
+      const more = find('.button--options');
+      const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      async function sample(focused: boolean) {
+        group.classList.toggle('focus', focused);
+        more.classList.toggle('focus', !focused);
+        await frame();
+        const bounds = right.getBoundingClientRect();
+        const button = more.getBoundingClientRect();
+        const title = find('.full-start-new__title').getBoundingClientRect();
+        const visible = (selector: string) => [...right.querySelectorAll<HTMLElement>(selector)].filter(e => e.offsetWidth);
+        const boxes = visible('.button--options,.reaction,.lpr-detail-score,.full-start__pg,.full-start__status').map(e => e.getBoundingClientRect());
+        const scores = visible('.lpr-detail-score');
+        const age = find('.full-start__pg').getBoundingClientRect();
+        const em = parseFloat(getComputedStyle(right).fontSize);
+        const gap = (a: Element, b: Element) => (b.getBoundingClientRect().left - a.getBoundingClientRect().right) / em;
+        return {
+          anchor: [bounds.height, bounds.bottom - button.bottom, title.width, title.height].map(Math.round),
+          stacked: group.getBoundingClientRect().top >= button.bottom,
+          status: !!find('.full-start__status').offsetWidth,
+          reactions: visible('.reaction').length,
+          labels: scores.map(e => e.textContent),
+          age: age.width > 0,
+          scoreGap: gap(scores[0]!, scores[1]!),
+          ageGap: gap(scores[2]!, find('.full-start__pg')),
+          safe: boxes.every((b, i) => b.left >= bounds.left - 1 && b.right <= bounds.right + 1 &&
+            boxes.slice(0, i).every(a => a.right <= b.left || a.bottom <= b.top || a.left >= b.right || a.top >= b.bottom)),
+        };
+      }
+      const errors: string[] = [];
+      window.addEventListener('error', event => errors.push(event.message));
+      const rows = [];
+      for (const width of [1280, 960, 768, 720, 640, 1920, 3840]) for (const scale of [1, .9, 1.05]) {
+        const em = Math.max(width / 84.17 * scale, 10.6);
+        right.style.cssText = 'width:' + (width - 3 * em) + 'px;font-size:' + em + 'px';
+        // Finish the resize delivery and its layout frame before testing remote focus.
+        await frame();
+        rows.push({ width, scale, before: await sample(false), open: await sample(true), after: await sample(false) });
+      }
+      group.remove();
+      await frame();
+      return { rows, errors, withoutReactions: find('.full-start-new__title').offsetWidth, width: right.clientWidth };
+    });
+    assert.deepEqual(errors, []);
+    assert.deepEqual(results.errors, []);
+    assert.equal(results.withoutReactions, results.width);
+    const modes = new Set<string>();
+    for (const result of results.rows) {
+      const { before, open, after } = result;
+      const context = JSON.stringify(result);
+      assert.deepEqual(open.anchor, before.anchor, context);
+      assert.deepEqual(after, before, context);
+      assert.ok(before.status && before.reactions === 1 && open.reactions === 5, context);
+      for (const state of [before, open]) {
+        assert.ok(state.safe && state.age && state.ageGap > state.scoreGap && state.scoreGap > .3, context);
+        assert.deepEqual(state.labels, ['7.4IMDB', '7.5KP', '7.6TMDB']);
+      }
+      modes.add(open.stacked ? 'stack' : !open.status ? 'hide' : open.scoreGap < .63 ? 'compact' : 'regular');
+    }
+    assert.deepEqual([...modes].sort(), ['compact', 'hide', 'regular', 'stack']);
+  } finally { await page.close(); }
+});
+
+test('a late status and a rebuilt Cardify panel preserve the reserved second line for a single reaction', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await page.evaluate(() => {
+      const header = document.querySelector('.full-start-new')!;
+      header.classList.add('cardify');
+      header.replaceChildren();
+    });
+    await page.addScriptTag({ path: bundle });
+    await page.evaluate(async () => {
+      const header = document.querySelector('.full-start-new')!;
+      const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      document.dispatchEvent(new CustomEvent('full', { detail: { type: 'complite', body: header,
+        data: { movie: { id: 1, vote_average: 7.6, imdb_rating: 7.4, kp_rating: 7.5 } } } }));
+      await frame();
+      header.innerHTML = `<div class="full-start-new__right" style="font-size:11px;width:57em">
+        <div class="cardify__left"><div class="full-start-new__buttons"><div style="width:22em;height:3.6em">More</div></div></div>
+        <div class="cardify__right"></div></div>`;
+      const panel = header.querySelector('.cardify__right')!;
+      for (const id of ['reactions', 'row']) panel.append(document.querySelector<HTMLTemplateElement>('#' + id)!.content.cloneNode(true));
+      panel.querySelector('.full-start-new__reactions')!.lastElementChild!.remove();
+    });
+    await page.locator('.lpr-detail-score').nth(2).waitFor({ timeout: 1500 });
+    const check = () => page.evaluate(async () => {
+      const root = document.querySelector('.full-start-new__right')!;
+      const group = root.querySelector('.full-start-new__reactions')!;
+      const status = root.querySelector('.full-start__status')!;
+      const positions = [];
+      for (const focus of [false, true, false]) {
+        group.classList.toggle('focus', focus);
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        positions.push(Math.round(root.getBoundingClientRect().bottom - root.querySelector('.full-start-new__buttons')!.getBoundingClientRect().bottom));
+      }
+      return { positions, status: status.textContent };
+    });
+    await page.locator('.full-start__status').evaluate(el => { el.textContent = 'Returning series'; });
+    const first = await check();
+    assert.ok(first.positions[0]! > 0 && first.positions.every(x => x === first.positions[0]), JSON.stringify(first));
+    await page.locator('.full-start-new__right').evaluate(el => {
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.removeAttribute('data-lpr-fit');
+      copy.style.cssText = 'font-size:11px;width:57em';
+      copy.querySelectorAll('.lpr-detail-score').forEach(node => node.remove());
+      el.replaceWith(copy);
+    });
+    await page.locator('.lpr-detail-score').nth(2).waitFor({ timeout: 1500 });
+    assert.deepEqual(await check(), first);
+    const detached = await page.locator('.full-start-new__right').elementHandle();
+    await page.locator('.full-start-new').evaluate(el => el.remove());
+    assert.equal(await detached.evaluate(node => node.hasAttribute('data-lpr-fit') || node.hasAttribute('data-lpr-probe') ||
+      !!node.style.getPropertyValue('--lpr-height') || !!node.style.getPropertyValue('--lpr-tight')), false);
+  } finally { await page.close(); }
+});
+
+test('Cardify keeps the entire rating panel inside a wide TV viewport at every Lampa scale', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await page.evaluate(() => {
+      document.body.style.margin = '0';
+      const header = document.querySelector<HTMLElement>('.full-start-new')!;
+      header.classList.add('cardify');
+      // Lampa leaves 4em for navigation and 2.5em for the scroll mask.
+      header.style.paddingTop = '6.5em';
+      const body = document.createElement('div');
+      body.className = 'full-start-new__body';
+      body.style.cssText = 'height:80vh;display:flex;align-items:flex-end';
+      const right = header.firstElementChild!;
+      header.append(body);
+      body.append(right);
+      right.innerHTML = '<div class="cardify__left"><div class="full-start-new__buttons">More</div></div><div class="cardify__right"></div>';
+      for (const id of ['reactions', 'row']) right.lastElementChild!.append(document.querySelector<HTMLTemplateElement>('#' + id)!.content.cloneNode(true));
+    });
+    await page.addScriptTag({ path: bundle });
+    await page.evaluate(() => {
+      document.dispatchEvent(new CustomEvent('full', { detail: { type: 'complite', body: document.querySelector('.activity'),
+        data: { movie: { id: 1, vote_average: 7.6, imdb_rating: 7.4, kp_rating: 7.5 } } } }));
+    });
+    await page.locator('.lpr-detail-score').nth(2).waitFor({ state: 'attached', timeout: 1500 });
+    for (const [width, height] of [[640, 360], [1366, 768], [1920, 1080], [2560, 1440], [3440, 1440],
+      [3840, 2160], [3840, 1080], [5120, 1440]] as const) {
+      await page.setViewportSize({ width, height });
+      const positions = await page.evaluate(() => [.9, 1, 1.05].map(scale => {
+        document.body.style.fontSize = Math.max(innerWidth / 84.17 * scale, 10.6) + 'px';
+        return document.querySelector('.cardify__right')!.getBoundingClientRect().bottom;
+      }));
+      assert.ok(positions.every(bottom => bottom > 0 && bottom <= height), JSON.stringify({ width, height, positions }));
+    }
+  } finally { await page.close(); }
+});
+
+test('a hidden Cardify poster leaves the phone title below navigation', async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
+  try {
+    await page.setContent(fixture);
+    await page.addStyleTag({ content: `
+      body { margin:0; font-size:10.6px }
+      .full-start-new { padding-top:6.5em }
+      .full-start-new__right { margin-top:-20vh; padding:1.5em }
+    ` });
+    await page.evaluate(() => {
+      const header = document.querySelector('.full-start-new')!;
+      header.classList.add('cardify');
+      header.innerHTML = `<div class="full-start-new__body"><div class="full-start-new__left hide"></div>
+        <div class="full-start-new__right"><div class="cardify__left"><div class="full-start-new__title">Title</div>
+        <div class="full-start-new__buttons">More</div></div><div class="cardify__right"></div></div></div>`;
+      const panel = header.querySelector('.cardify__right')!;
+      for (const id of ['reactions', 'row']) panel.append(document.querySelector<HTMLTemplateElement>('#' + id)!.content.cloneNode(true));
+    });
+    await page.addScriptTag({ path: bundle });
+    await page.evaluate(() => {
+      document.dispatchEvent(new CustomEvent('full', { detail: { type: 'complite', body: document.querySelector('.activity'),
+        data: { movie: { id: 1, vote_average: 7.6, imdb_rating: 7.4, kp_rating: 7.5 } } } }));
+    });
+    await page.locator('.lpr-detail-score').nth(2).waitFor({ state: 'attached', timeout: 1500 });
+    for (const [width, height] of [[320, 568], [360, 640], [390, 844], [412, 915], [480, 800]] as const) {
+      await page.setViewportSize({ width, height });
+      const top = await page.locator('.full-start-new__title').evaluate(el => el.getBoundingClientRect().top);
+      assert.ok(top >= 4 * 10.6, JSON.stringify({ width, height, top }));
+    }
+    await page.locator('.full-start-new__left').evaluate(el => el.classList.remove('hide'));
+    assert.ok(await page.locator('.full-start-new__right').evaluate(el => parseFloat(getComputedStyle(el).marginTop) < 0));
   } finally { await page.close(); }
 });
 
