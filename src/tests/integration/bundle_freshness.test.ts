@@ -56,7 +56,13 @@ test('Lampa recognizes the minified script as a working extension', () => {
 
 test('the README directs existing and new users to Ratemify without pinning a specific release', () => {
   const readme = readFileSync(join(root, 'README.md'), 'utf8');
-  assert.ok(readme.startsWith('# Ratemify for Lampa\n'));
+  assert.ok(readme.includes('src="assets/brand/wordmark.svg"'));
+  assert.ok(readme.includes('alt="Ratemify for Lampa"'));
+  const wordmark = readFileSync(join(root, 'assets/brand/wordmark.svg'), 'utf8');
+  const mark = readFileSync(join(root, 'assets/brand/mark.svg'), 'utf8');
+  assert.equal(wordmark.match(/<path[^>]+>/)?.[0], mark.match(/<path[^>]+>/)?.[0]);
+  assert.match(wordmark, /prefers-color-scheme:\s*dark/);
+  assert.doesNotMatch(mark + wordmark, /<(?:script|image|text)\b|\bhref=|\bon\w+=/i);
   assert.ok(readme.includes('Settings → Ratemify'));
   assert.ok(readme.includes('https://github.com/Wh1teStr1pe/ratemify/releases/latest'));
   assert.doesNotMatch(readme, /@v\d+\.|\/tag\/v\d+\.|\/lampa-poster-ratings\//);
@@ -65,4 +71,21 @@ test('the README directs existing and new users to Ratemify without pinning a sp
     'https://wh1testr1pe.github.io/ratemify/ratemify.js',
     'https://wh1testr1pe.github.io/ratemify/preview/ratemify.js',
   ]);
+});
+
+test('fixed-color brand exports keep the original paths and work without theme support', () => {
+  const read = (file: string) => readFileSync(join(root, 'assets/brand', file + '.svg'), 'utf8');
+  const geometry = (svg: string) => ({
+    viewBox: svg.match(/viewBox="[^"]+"/)?.[0],
+    paths: svg.match(/<path[^>]+>/g),
+  });
+  for (const asset of ['mark', 'wordmark']) {
+    const source = geometry(read(asset));
+    for (const [variant, fill] of [['black', '#000'], ['white', '#fff']] as const) {
+      const file = read(asset + '-' + variant);
+      assert.deepEqual(geometry(file), source);
+      assert.ok(file.includes('fill="' + fill + '"'));
+      assert.doesNotMatch(file, /<style|currentColor|<script|<image|<text|\bhref=|\bon\w+=/i);
+    }
+  }
 });

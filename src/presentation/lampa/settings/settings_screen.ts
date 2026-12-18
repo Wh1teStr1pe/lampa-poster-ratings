@@ -1,3 +1,4 @@
+import { extensionIcon } from './extension_icon';
 import { brand, nameExtension } from './extension_name';
 import type { DisplayPreferences } from '../../../application/contracts/poster_ratings';
 import type { LampaHost } from '../host/lampa_host';
@@ -13,7 +14,7 @@ export function registerSettings(host: Pick<LampaHost, 'SettingsApi' | 'Storage'
   const label = (message: SettingsMessage) => translateSetting(message, host.Storage.field('language'));
   host.SettingsApi.addComponent({
     component, name: brand,
-    icon: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>',
+    icon: extensionIcon,
   });
   const toggles: readonly (readonly [string, SettingsMessage])[] = [
     ...displayOrder.map(source => [source, displayedSources[source].setting] as const),

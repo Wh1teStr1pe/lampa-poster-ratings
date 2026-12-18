@@ -100,6 +100,9 @@ const torrentStyle = `
 // Match multiline settings text. Offset the extra half-leading above and below
 // so a single-line title keeps the native row height and gap to its value.
 const settingsStyle = `
+  ${lampaMarkup.extensionName} > svg.ratemify-mark {
+    width:1.12em;height:1em;vertical-align:-.13em;margin-right:.32em;pointer-events:none
+  }
   .settings-param[data-name^="poster_ratings_"] > .settings-param__name {
     text-wrap:balance;line-height:1.4;margin-top:-.2em;margin-bottom:.2em
   }

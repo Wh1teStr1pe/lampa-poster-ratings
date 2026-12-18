@@ -57,3 +57,7 @@ The settings screen reads Lampa's interface language (`language`) when Lampa bui
 Plugin setting names balance wrapped lines at the same 1.4 line height as native multiline text. The margins compensate for the extra leading so single-line names keep the native row height and gap to the value. The rules target only the plugin's setting keys.
 
 At startup the settings adapter uses the optional Lampa plugin registry to name a URL-only installation or replace a previous default label with Ratemify or Ratemify Preview. The menu section is always Ratemify. Its controls and notifications remain localized. The adapter preserves custom labels, disabled entries and other URLs. A missing or unwritable registry must leave the settings screen usable. The distribution banner documents the host APIs so Lampa's text-based Extensions check still recognizes the minified script.
+
+## Extension artwork
+
+The host adapter observes the name and description of installed extensions in the existing page observer. Only an exact Stable or Preview URL in the description selects the Ratemify mark. Changing a name keeps the mark, while replacing or removing the URL removes it. A store card with its own artwork uses a different layout. Settings use the same embedded SVG. Both inherit the foreground color on focus. See [ADR 0045](../../adr/0045-shared-monogram.md).

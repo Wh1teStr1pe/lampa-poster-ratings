@@ -26,8 +26,9 @@ async function cruiseFixture(modules: Record<string, string>) {
   const previous = process.cwd();
   try {
     for (const [name, source] of Object.entries(modules)) {
-      // A name starting with "scripts/" is a repository check; any other name lives in src/.
-      const file = join(cwd, name.startsWith('scripts/') ? '' : 'src', name + '.ts');
+      // Tests can plant real assets and repository checks outside src/.
+      const asset = name.startsWith('assets/');
+      const file = join(cwd, asset || name.startsWith('scripts/') ? '' : 'src', asset ? name : name + '.ts');
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, source);
     }
@@ -317,4 +318,21 @@ test('repository check rules may use path, url and the TypeScript parser', async
   const result = await checkImports(Object.fromEntries(modules.map((name, index) =>
     ['scripts/checks/probe/rule' + index, "import * as probe from '" + name + "';\nexport const used = probe;"])));
   assert.equal(result.status, 0, result.output);
+});
+
+test('only the settings icon adapter can load the shared monogram, never other assets', async () => {
+  const mark = "import svg from '../../../../assets/brand/mark.svg' with { type: 'text' }; export default svg;";
+  const files = { 'assets/brand/mark.svg': '<svg/>', 'presentation/lampa/settings/extension_icon': mark };
+  const allowed = await checkImports(files);
+  assert.equal(allowed.status, 0, allowed.output);
+  const denied = await checkImports({
+    ...files,
+    'presentation/lampa/settings/other': mark,
+    'presentation/lampa/views/icon': mark,
+    'assets/brand/other.svg': '<svg/>',
+    'presentation/lampa/settings/extension_icon': mark.replace('mark.svg', 'other.svg'),
+  });
+  assert.match(denied.output, /boundary-presentation-lampa-views/);
+  assert.match(denied.output, /settings\/other.ts .*assets\/brand\/mark.svg/);
+  assert.match(denied.output, /settings\/extension_icon.ts .*assets\/brand\/other.svg/);
 });

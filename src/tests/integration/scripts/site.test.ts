@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { readdirSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -97,4 +97,22 @@ test('the first Ratemify preview serves the last immutable release with its new 
       }
     } finally { site.close(); }
   }
+});
+
+test('Pages ships the shared brand, three approved posters and no build-only files', () => {
+  const site = files();
+  try {
+    const run = site.run('v2.0.0');
+    assert.equal(run.status, 0, run.stderr);
+    const html = site.read('index.html');
+    for (const asset of ['assets/brand/mark.svg', 'assets/brand/wordmark.svg',
+      'posters/low-tide.webp', 'posters/eclipse.webp', 'posters/departure.webp']) {
+      assert.ok(html.includes('"' + asset + '"'), asset);
+      const source = asset.startsWith('assets/') ? asset : 'site/' + asset;
+      assert.ok(readFileSync(join(site.published, asset)).equals(readFileSync(source)), asset);
+    }
+    assert.deepEqual(readdirSync(join(site.published, 'assets/brand')).sort(), ['mark.svg', 'wordmark.svg']);
+    assert.ok(!existsSync(join(site.published, 'preview.png')));
+    assert.doesNotMatch(html, /\.\.\/assets|\{\{version\}\}/);
+  } finally { site.close(); }
 });

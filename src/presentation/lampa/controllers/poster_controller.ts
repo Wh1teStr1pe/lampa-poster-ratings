@@ -5,6 +5,7 @@ import { followDetailPages, followScreenChanges } from '../host/host_event';
 import type { LampaHost } from '../host/lampa_host';
 import { detailHeader, type Card } from '../host/lampa_views';
 import { observeCards } from '../host/observe_cards';
+import { showExtensionIcon } from '../settings/extension_icon';
 import { registerSettings } from '../settings/settings_screen';
 import { ownedSelector } from '../views/plugin_markers';
 import { installStyles } from '../views/styles';
@@ -34,7 +35,7 @@ export function present(host: LampaHost, service: PosterRatingsService, document
   const preload = createListPreload(service, () => feed.current() ?? currentRow(), readPreferences);
   const { update, detach, preview } = createRatingBindings(readTarget, (input, previous) => service.prepare(input, readPreferences(), previous));
   const { visible, observe, inViewport, redrawPreviews } = observeCards(document, update, detach,
-    card => detailMovies.has(card), ownedSelector, preload.sync, preview);
+    card => detailMovies.has(card), ownedSelector, preload.sync, preview, showExtensionIcon);
 
   function refresh() {
     for (const card of visible) update(card);

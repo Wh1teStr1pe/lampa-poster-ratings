@@ -128,10 +128,12 @@ test('clearing the cache that fails tells the user, and a clear that works says 
 test('the settings screen is the plugin component, with its name, icon and clear button', () => {
   const { host, params, components } = settingsHost({});
   registerSettings(host, () => undefined, async () => undefined);
-  assert.deepEqual(components, [{
-    component: 'poster_ratings', name: 'Ratemify',
-    icon: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>',
-  }]);
+  assert.equal(components.length, 1);
+  const component = components[0]!;
+  assert.equal(component.component, 'poster_ratings');
+  assert.equal(component.name, 'Ratemify');
+  assert.match(component.icon, /class="ratemify-mark"/);
+  assert.match(component.icon, /fill="currentColor"/);
   assert.deepEqual(params.map(param => [param.component, param.field.name]).slice(3), [['poster_ratings', 'Clear cached ratings']]);
 });
 

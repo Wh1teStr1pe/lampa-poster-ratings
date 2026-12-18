@@ -46,7 +46,10 @@ const knownSource = '^src/(?:' + productionLayers + '|tests/|bootstrap\\.ts$)';
 const forbidden = Object.entries(allowed).map(([layer, targets]) => ({
   name: 'boundary-' + layer.replaceAll('/', '-'),
   severity: 'error',
-  from: { path: '^src/' + layer + '/' },
+  from: {
+    path: '^src/' + layer + '/',
+    ...(layer + '/' === settings ? { pathNot: '^src/' + settings + 'extension_icon[.]ts$' } : {}),
+  },
   to: {
     // Check all project-local imports, including files outside src/.
     dependencyTypes: ['local', 'localmodule', 'aliased'],
@@ -57,6 +60,15 @@ const forbidden = Object.entries(allowed).map(([layer, targets]) => ({
 module.exports = {
   forbidden: [
     ...forbidden,
+    {
+      name: 'boundary-extension-icon',
+      severity: 'error',
+      from: { path: '^src/' + settings + 'extension_icon[.]ts$' },
+      to: {
+        dependencyTypes: ['local', 'localmodule', 'aliased'],
+        pathNot: '^assets/brand/mark[.]svg$|^src/' + settings + 'extension_name[.]ts$',
+      },
+    },
     {
       name: 'boundary-bootstrap',
       severity: 'error',
