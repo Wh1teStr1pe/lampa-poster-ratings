@@ -100,6 +100,10 @@ const torrentStyle = `
 // Match multiline settings text. Offset the extra half-leading above and below
 // so a single-line title keeps the native row height and gap to its value.
 const settingsStyle = `
+  /* Glass inverts static icons. This one already uses the focused text color. */
+  body.glass--style .settings-folder[data-component="poster_ratings"].focus > .settings-folder__icon {
+    filter:none
+  }
   ${lampaMarkup.extensionName} > svg.ratemify-mark {
     width:1.12em;height:1em;vertical-align:-.13em;margin-right:.32em;pointer-events:none
   }

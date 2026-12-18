@@ -5894,6 +5894,10 @@ SOFTWARE.
     .${F.torrentRow} { font-size:min(1em,5.1cqi) }
   }
 `, d5 = `
+  /* Glass inverts static icons. This one already uses the focused text color. */
+  body.glass--style .settings-folder[data-component="poster_ratings"].focus > .settings-folder__icon {
+    filter:none
+  }
   ${A.extensionName} > svg.ratemify-mark {
     width:1.12em;height:1em;vertical-align:-.13em;margin-right:.32em;pointer-events:none
   }
