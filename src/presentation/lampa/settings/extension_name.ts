@@ -5,7 +5,7 @@ export const brand = 'Ratemify';
 const preview = brand + ' Preview';
 const site = 'https://wh1testr1pe.github.io/ratemify/';
 
-function channelName(url: unknown) {
+export function channelName(url: unknown) {
   if (url === site + 'ratemify.js') return brand;
   if (url === site + 'preview/ratemify.js') return preview;
   return undefined;

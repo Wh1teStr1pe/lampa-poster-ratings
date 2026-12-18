@@ -13,7 +13,8 @@ test('the stable action fits a small phone and both installation URLs reflow at 
     const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
     await page.goto(pageUrl);
     assert.equal(await page.title(), 'Ratemify for Lampa · Install');
-    assert.equal((await page.locator('.brand').innerText()).trim(), 'Ratemify');
+    assert.equal(await page.locator('h1 img.brand').count(), 1);
+    assert.equal(await page.locator('h1 img.brand').getAttribute('alt'), 'Ratemify');
     assert.ok((await page.locator('ol').innerText()).includes('Settings → Ratemify'));
     assert.equal(await page.locator('nav a').getAttribute('href'), 'https://github.com/Wh1teStr1pe/ratemify');
     const button = page.locator('[data-channel="stable"] button');
@@ -115,7 +116,7 @@ test('on desktop Stable spans both columns between the posters and the installat
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await page.goto(pageUrl);
     const stable = await page.locator('[data-channel="stable"]').boundingBox();
-    const art = await page.locator('main img').boundingBox();
+    const art = await page.locator('.art').boundingBox();
     const guide = await page.locator('ol').boundingBox();
     assert.ok(stable && art && guide);
     assert.ok(stable.y >= art.y + art.height, 'Stable should be below the posters');
@@ -143,6 +144,53 @@ test('copy feedback keeps the Stable button under the pointer with enlarged text
       await copy.click();
       assert.deepEqual(await copy.boundingBox(), before, 'manual copy at ' + width);
       await page.reload();
+    }
+  } finally { await closeBrowser(browser); }
+});
+
+test('the page follows the system theme and switches without losing the installation context', async () => {
+  const browser = await launchBrowser();
+  try {
+    for (const theme of ['light', 'dark'] as const) {
+      const page = await browser.newPage({ colorScheme: theme });
+      await page.goto(pageUrl);
+      assert.equal(await page.locator('link[rel="icon"]').count(), 1);
+      const mode = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+      assert.equal(await mode(), theme);
+      const button = page.getByRole('button', { name: /theme/i });
+      await page.locator('summary').click();
+      await button.click();
+      assert.equal(await mode(), theme === 'dark' ? 'light' : 'dark');
+      assert.ok(await page.locator('details[open] code').isVisible());
+      await button.press('Enter');
+      assert.equal(await mode(), theme);
+      await page.close();
+    }
+  } finally { await closeBrowser(browser); }
+});
+
+test('three equally aligned posters load with a legible rating row on each cover', async () => {
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.goto(pageUrl);
+    assert.equal(await page.locator('.art img').count(), 3);
+    assert.equal(await page.locator('footer img').count(), 1);
+    assert.ok(await page.evaluate(() => [...document.images].every(img => img.complete && img.naturalWidth > 0)));
+    for (const width of [320, 390, 870, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      const rows = await page.locator('.poster .score').evaluateAll(scores => scores.map(score => {
+        const box = score.getBoundingClientRect();
+        const art = score.parentElement!.getBoundingClientRect();
+        return { y: box.y, fits: box.left >= art.left && box.right <= art.right && score.clientWidth >= score.scrollWidth,
+          text: score.textContent };
+      }));
+      assert.equal(rows.length, 3);
+      for (const row of rows) {
+        assert.match(row.text!, /^IMDb .* · KP .* · TMDB /);
+        assert.equal(row.y, rows[0]!.y);
+        assert.ok(row.fits, String(width));
+      }
     }
   } finally { await closeBrowser(browser); }
 });

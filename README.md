@@ -1,4 +1,4 @@
-# Ratemify for Lampa
+<h1><img src="assets/brand/wordmark.svg" alt="Ratemify for Lampa" width="290"></h1>
 
 This Lampa 3.x plugin shows IMDb, Kinopoisk (KP) and TMDB scores on posters, in the feed, on title pages and in the torrent sidebar. It supports the default layout and Cardify.
 

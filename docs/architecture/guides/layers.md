@@ -26,7 +26,7 @@ The source entry is `src/bootstrap.ts`. Bun bundles it into the standalone brows
 | `presentation/lampa/host/` | Lampa globals, readiness, events, card payloads, visibility and CUB settings | Host, sources, markup, contracts |
 | `presentation/lampa/presenters/` | View models from displayed ratings | Presenters, sources, contracts |
 | `presentation/lampa/views/` | DOM drawing, styles and the plugin's own markers | Views, sources, markup, presenter view model types |
-| `presentation/lampa/settings/` | The settings screen and preference reading | Settings, sources, host, contracts |
+| `presentation/lampa/settings/` | Settings, preferences and extension branding | Settings, sources, host, contracts. Only `extension_icon.ts` can read `assets/brand/mark.svg`, and its only other local import is `extension_name.ts` ([0045](../../adr/0045-shared-monogram.md)). |
 | `presentation/lampa/controllers/` | Binds visible cards to the ratings service | Controllers, sources, markup, host, presenters, views, settings, contracts |
 | `bootstrap.ts` | Composition root: picks the adapters and starts the UI | Every production layer |
 | `tests/` | Executable specifications and shared fakes | Everything |

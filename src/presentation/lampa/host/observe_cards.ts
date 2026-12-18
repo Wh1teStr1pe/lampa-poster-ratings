@@ -1,17 +1,18 @@
+import { extensionRow, extensionTargets, type ExtensionChanged } from './extension_row';
 import { createCatalogWindow } from './catalog_window';
 import { lampaMarkup as lampa } from '../markup/lampa_markup';
 import type { Card } from './lampa_views';
 
 const cards = [lampa.poster, lampa.feedItem, lampa.torrentHeader].join(', ');
 const owners = cards + ', ' + lampa.detailHeader;
-const addedElements = [owners, lampa.posterRatings, lampa.posterNativeVote, lampa.feedHeader, lampa.feedLabel, lampa.feedInfo, lampa.feedPoster, lampa.detailRatings, lampa.detailLabels].join(', ');
+const addedElements = [owners, lampa.extension, lampa.posterRatings, lampa.posterNativeVote, lampa.feedHeader, lampa.feedLabel, lampa.feedInfo, lampa.feedPoster, lampa.detailRatings, lampa.detailLabels].join(', ');
 const ratingViews = [lampa.posterRatings, lampa.detailRatings, lampa.feedItem + ' *', lampa.torrentHeader, lampa.torrentHeader + ' > div'].join(', ');
 const nativeValues = lampa.posterNativeVote + ', ' + lampa.feedInfo;
 
 // `ownedSelector` matches the elements the plugin draws, so their removal triggers a redraw.
 export function observeCards(document: Document, update: (card: Card) => void, detach: (card: Card) => void,
   isKnownDetail: (card: Card) => boolean, ownedSelector: string, listChanged: () => void = () => {},
-  preview: (card: Card) => void = () => {}) {
+  preview: (card: Card) => void = () => {}, extensionChanged?: ExtensionChanged) {
   const visible = new Set<Card>();
   const onscreen = new WeakSet<Card>();
   const nearby = createCatalogWindow(document, reconcile);
@@ -60,6 +61,7 @@ export function observeCards(document: Document, update: (card: Card) => void, d
     } else if (card.matches(lampa.torrentHeader) || isKnownDetail(card) || nearby.add(card)) preview(card);
   }
   function added(element: Card) {
+    if (element.matches(lampa.extension)) return extensionRow(element, extensionChanged);
     if (element.matches(cards) || isKnownDetail(element)) {
       observe(element);
       return;
@@ -85,6 +87,10 @@ export function observeCards(document: Document, update: (card: Card) => void, d
       mutation.removedNodes.forEach(node => track(node, owners, removed));
       const target = mutation.target;
       if (!(target instanceof HTMLElement)) continue;
+      if (target.matches(extensionTargets)) {
+        extensionRow(target.closest(lampa.extension), extensionChanged);
+        continue;
+      }
       const posterChanged = mutation.type === 'attributes' ? target.matches(lampa.feedPoster) :
         Array.from(mutation.removedNodes).some(node => node instanceof HTMLElement &&
           (node.matches(lampa.feedPoster) || node.querySelector(lampa.feedPoster)));
@@ -97,6 +103,7 @@ export function observeCards(document: Document, update: (card: Card) => void, d
     }
     redraw.forEach(update);
   }).observe(document.body, { childList: true, subtree: true, attributeFilter: ['src'] });
+  document.querySelectorAll(lampa.extension).forEach(item => extensionRow(item, extensionChanged));
   document.querySelectorAll<Card>(cards).forEach(observe);
   for (const event of ['visible', 'update']) document.addEventListener(event, ({ target }) => {
     if (target instanceof HTMLElement && target.matches(cards)) {

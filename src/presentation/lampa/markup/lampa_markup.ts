@@ -1,5 +1,8 @@
 // Lampa's markup that the plugin reads or works around, in one place for host and views.
 export const lampaMarkup = Object.freeze({
+  extension: '.extensions__item',
+  extensionName: '.extensions__item-name',
+  extensionDescription: '.extensions__item-descr',
   poster: '.card',
   catalogRow: '.items-line',
   catalogGrid: '.mapping--grid',

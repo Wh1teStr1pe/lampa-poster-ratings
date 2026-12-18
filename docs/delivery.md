@@ -23,6 +23,8 @@ The [configuration](../cliff.toml) excludes internal scopes for CI, checks, hook
 
 The Pages build checks the release against its tag and its original checksum before publishing it under the current filename. Releases made before the rename contain `poster-ratings.js`. Only `ratemify.js` is published on Pages. Users of the previous Pages site must edit the installed URL once.
 
+Pages uses the shared [brand assets](../assets/brand/) and three covers from [site/posters](../site/posters/). The release script copies only the listed files and resolves the brand URLs under the project site. The plugin bundles the monogram without downloading any images.
+
 Preview the next version locally in a fresh output directory.
 
 ```sh

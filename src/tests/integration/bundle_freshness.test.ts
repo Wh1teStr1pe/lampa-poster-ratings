@@ -56,7 +56,13 @@ test('Lampa recognizes the minified script as a working extension', () => {
 
 test('the README directs existing and new users to Ratemify without pinning a specific release', () => {
   const readme = readFileSync(join(root, 'README.md'), 'utf8');
-  assert.ok(readme.startsWith('# Ratemify for Lampa\n'));
+  assert.ok(readme.includes('src="assets/brand/wordmark.svg"'));
+  assert.ok(readme.includes('alt="Ratemify for Lampa"'));
+  const wordmark = readFileSync(join(root, 'assets/brand/wordmark.svg'), 'utf8');
+  const mark = readFileSync(join(root, 'assets/brand/mark.svg'), 'utf8');
+  assert.equal(wordmark.match(/<path[^>]+>/)?.[0], mark.match(/<path[^>]+>/)?.[0]);
+  assert.match(wordmark, /prefers-color-scheme:\s*dark/);
+  assert.doesNotMatch(mark + wordmark, /<(?:script|image|text)\b|\bhref=|\bon\w+=/i);
   assert.ok(readme.includes('Settings → Ratemify'));
   assert.ok(readme.includes('https://github.com/Wh1teStr1pe/ratemify/releases/latest'));
   assert.doesNotMatch(readme, /@v\d+\.|\/tag\/v\d+\.|\/lampa-poster-ratings\//);

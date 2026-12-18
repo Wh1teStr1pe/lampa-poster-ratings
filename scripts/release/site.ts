@@ -23,7 +23,8 @@ const stable = released && readChannel(released, existsSync(join(released, bundl
 const changes = released && readFileSync(join(released, 'CHANGELOG.md'));
 const page = readFileSync('site/index.html', 'utf8')
   .replace(/<!-- stable -->([\s\S]*?)<!-- end stable -->/, tag ? '$1' : ' ')
-  .replaceAll('{{version}}', tag ?? '');
+  .replaceAll('{{version}}', tag ?? '')
+  .replaceAll('../assets/brand/', 'assets/brand/');
 
 if (stable && changes) {
   publish(output, stable);
@@ -31,4 +32,12 @@ if (stable && changes) {
 } else mkdirSync(output);
 publish(join(output, 'preview'), preview);
 writeFileSync(join(output, 'index.html'), page);
-copyFileSync('site/preview.png', join(output, 'preview.png'));
+// Only ship the public files referenced by the template.
+mkdirSync(join(output, 'assets/brand'), { recursive: true });
+for (const name of ['mark.svg', 'wordmark.svg']) {
+  copyFileSync(join('assets/brand', name), join(output, 'assets/brand', name));
+}
+mkdirSync(join(output, 'posters'));
+for (const name of ['low-tide.webp', 'eclipse.webp', 'departure.webp']) {
+  copyFileSync(join('site/posters', name), join(output, 'posters', name));
+}

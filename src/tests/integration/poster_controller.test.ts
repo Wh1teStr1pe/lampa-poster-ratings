@@ -342,3 +342,49 @@ test('a synchronous detach during initial drawing releases the late tracking han
   bindings.update(element);
   assert.equal(started[0]!.disposed, true);
 });
+
+test('extension artwork failures cannot interrupt catalog discovery in the same render', async () => {
+  await withPoster({ keeps: true }, async ({ window, observed }) => {
+    const body = window.document.body;
+    const mount = window.document.createElement('section');
+    mount.innerHTML = '<div class="extensions__item"><div class="extensions__item-name">Custom</div>' +
+      '<div class="extensions__item-descr">https://wh1testr1pe.github.io/ratemify/ratemify.js</div></div>' +
+      '<div class="card" id="following"></div>';
+    const label = mount.querySelector('.extensions__item-name')!;
+    let attempted = 0;
+    label.insertAdjacentHTML = () => { attempted++; throw new TypeError('HTML forbidden'); };
+    body.append(mount);
+    await settle();
+    assert.equal(attempted, 1);
+    assert.equal(label.textContent, 'Custom');
+    assert.ok([...observed].some(card => card.id === 'following'));
+  });
+});
+
+test('extension marks follow URL changes and never create movie subscriptions', async () => {
+  await withPoster({ keeps: true }, async ({ window, started }) => {
+    const entry = window.document.createElement('div');
+    entry.className = 'extensions__item';
+    entry.innerHTML = '<div class="extensions__item-name">Ratemify</div><div class="extensions__item-descr"></div>';
+    const label = entry.firstElementChild!;
+    const link = entry.lastElementChild!;
+    window.document.body.append(entry);
+    await settle();
+    const site = 'https://wh1testr1pe.github.io/ratemify/';
+    for (const suffix of ['ratemify.js', 'preview/ratemify.js']) {
+      link.textContent = site + suffix;
+      await settle();
+      const svg = label.querySelector('svg.ratemify-mark');
+      assert.ok(svg);
+      assert.equal(svg.querySelector('style'), null);
+      link.textContent = site + suffix;
+      await settle();
+      assert.equal(label.querySelectorAll('svg').length, 1);
+      assert.equal(label.querySelector('svg'), svg);
+      link.textContent = site + suffix + '.other';
+      await settle();
+      assert.equal(label.querySelector('svg'), null);
+    }
+    assert.equal(started.length, 0);
+  });
+});
