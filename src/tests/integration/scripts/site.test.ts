@@ -116,3 +116,42 @@ test('Pages ships the shared brand, three approved posters and no build-only fil
     assert.doesNotMatch(html, /\.\.\/assets|\{\{version\}\}/);
   } finally { site.close(); }
 });
+
+test('Pages includes all six real screenshots and no private source files', () => {
+  const site = files();
+  try {
+    assert.equal(site.run('v2.1.1').status, 0);
+    const html = site.read('index.html');
+    for (const name of ['catalog', 'grid', 'standard', 'cardify', 'feed', 'settings']) {
+      const file = 'assets/screenshots/' + name + '.webp';
+      assert.ok(html.includes('href="' + file + '"'), file);
+      assert.ok(readFileSync(join(site.published, file)).equals(readFileSync(file)));
+    }
+    assert.ok(!existsSync(join(site.published, 'i18n')));
+  } finally { site.close(); }
+});
+
+test('the published guides are reproducible and stale or missing translations stop publication', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'localized-guides-'));
+  try {
+    const run = spawnSync(process.execPath, ['scripts/release/readmes.ts', temp], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    for (const file of ['README.md', ...readdirSync('docs/i18n').map(name => 'docs/i18n/' + name)]) {
+      assert.equal(readFileSync(file, 'utf8'), readFileSync(join(temp, file), 'utf8'), file);
+    }
+  } finally { rmSync(temp, { recursive: true, force: true }); }
+});
+
+test('the guide builder rejects incomplete or malformed translation sources', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'bad-locale-'));
+  try {
+    mkdirSync(join(temp, 'site/i18n'), { recursive: true });
+    for (const data of ['null', 'true', '{}', '{"name":" "}']) {
+      writeFileSync(join(temp, 'site/i18n/en.json'), data);
+      const run = spawnSync(process.execPath, [join(process.cwd(), 'scripts/release/readmes.ts'), temp],
+        { cwd: temp, encoding: 'utf8' });
+      assert.notEqual(run.status, 0);
+      assert.match(run.stderr, /Invalid installation catalog: en/);
+    }
+  } finally { rmSync(temp, { recursive: true, force: true }); }
+});

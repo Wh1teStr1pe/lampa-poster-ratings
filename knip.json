@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "src/bootstrap.ts",
-    "scripts/release/{prepare,site}.ts",
+    "scripts/release/{prepare,site,readmes}.ts",
     "scripts/coverage/report.ts",
     "scripts/checks/**/check_*.ts",
     "src/tests/**/*.test.ts",
