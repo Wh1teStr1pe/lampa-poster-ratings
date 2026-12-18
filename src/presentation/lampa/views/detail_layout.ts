@@ -4,7 +4,7 @@ import { pluginMarkers as m } from './plugin_markers';
 function reset(controls: HTMLElement) {
   delete controls.dataset.lprLabels;
   controls.style.removeProperty('--lpr-label-tight');
-  delete controls.dataset.lprFit;
+  delete controls.dataset.lprStack;
   controls.style.removeProperty('--lpr-tight');
   controls.style.removeProperty('--lpr-height');
 }
@@ -48,7 +48,6 @@ function fitPanel(controls: HTMLElement, panel: HTMLElement, buttons: HTMLElemen
   const tightness = (value: number) => controls.style.setProperty('--lpr-tight', String(value));
   controls.dataset.lprProbe = 'closed';
   try {
-    controls.dataset.lprFit = 'inline';
     tightness(0);
     const available = width - buttons.getBoundingClientRect().width;
     const closedFits = panel.getBoundingClientRect().width <= available;
@@ -62,10 +61,8 @@ function fitPanel(controls: HTMLElement, panel: HTMLElement, buttons: HTMLElemen
         tightness(compression(full, minimum, available));
         return;
       }
-      controls.dataset.lprFit = 'hide';
-      if (panel.getBoundingClientRect().width <= available) return;
     }
-    controls.dataset.lprFit = 'stack';
+    controls.dataset.lprStack = '';
     tightness(1);
     // A single reaction can be wider collapsed than expanded at minimum spacing.
     const expanded = parseFloat(getComputedStyle(panel).height);

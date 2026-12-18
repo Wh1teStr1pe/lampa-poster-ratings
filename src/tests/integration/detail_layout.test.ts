@@ -91,6 +91,19 @@ for (const theme of ['default', 'Cardify'] as const) {
             return lines.length === 1 && lines[0]!.left >= box.left - 1 && lines[0]!.right <= box.right + 1;
           }), 'Each source and score fits on one line inside its badge');
         }
+        const transition = await reactions.evaluate(group => {
+          const line = document.querySelector('.full-start-new__rate-line')!;
+          const badges = [...line.querySelectorAll('.lpr-detail-score')];
+          const visible = () => [...line.children].filter(e => e.getBoundingClientRect().width).map(e => e.textContent);
+          const before = visible();
+          group.classList.add('focus');
+          const focused = visible();
+          group.classList.remove('focus');
+          return { before, focused, after: visible(), retained: badges.every(e => e.parentNode === line) };
+        });
+        assert.deepEqual(transition.focused, theme === 'Cardify' ? ['17+', 'Completed'] : transition.before);
+        assert.deepEqual(transition.after, transition.before);
+        assert.ok(transition.retained);
         const visibleReactions = page.locator('.reaction:visible');
         assert.deepEqual(await visibleReactions.locator('.reaction__count').allTextContents(),
           theme === 'Cardify' ? ['154'] : ['154', '44']);
@@ -230,7 +243,7 @@ test('Cardify wraps the reaction and scores below the controls and reserves the 
         };
       }, scenario);
       const context = JSON.stringify({ ...scenario, layout });
-      assert.equal(layout.visible, 5 + (focused ? types.length : 1), context);
+      assert.equal(layout.visible, focused ? types.length + 2 : 6, context);
       assert.ok(layout.fits && layout.separate, context);
       if (!focused) assert.ok(Math.abs(layout.gap - 1.12) < .03, context);
       assert.equal(layout.wrapped, width <= 720, context);
@@ -275,7 +288,8 @@ for (const theme of ['default', 'Cardify'] as const) {
             if (phase === 'disabled') group.remove();
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
             const area = get('.full-start-new__right').getBoundingClientRect();
-            const boxes = [...document.querySelectorAll('.lpr-detail-score,.full-start__pg,.full-start__status')].map(e => e.getBoundingClientRect());
+            const boxes = [...document.querySelectorAll('.lpr-detail-score,.full-start__pg,.full-start__status')]
+              .map(e => e.getBoundingClientRect()).filter(b => b.width > 0);
             const middle = boxes.map(b => b.top + b.height / 2);
             states.push({ label, phase, middle, fits: boxes.every(b => b.width > 0 && b.left >= area.left - .5 && b.right <= area.right + .5),
               clipped: status.scrollWidth > status.clientWidth + 1 });
@@ -288,7 +302,8 @@ for (const theme of ['default', 'Cardify'] as const) {
         const context = JSON.stringify(state);
         assert.ok(state.fits && !state.clipped, context);
         const y = state.middle;
-        assert.ok(Math.abs(y[3]! - y[4]!) < 1, context);
+        assert.equal(y.length, theme === 'Cardify' && state.phase === 'open' ? 2 : 5, context);
+        assert.ok(Math.abs(y[y.length - 2]! - y[y.length - 1]!) < 1, context);
         assert.ok(y.slice(0, state.label === 'Now released' ? 5 : 3).every(pos => Math.abs(pos - y[0]!) < 1), context);
       }
     } finally { await page.close(); }
@@ -395,8 +410,9 @@ test('Cardify keeps controls and title still when moving from More to all five r
           reactions: visible('.reaction').length,
           labels: scores.map(e => e.textContent),
           age: age.width > 0,
-          scoreGap: gap(scores[0]!, scores[1]!),
-          ageGap: gap(scores[2]!, find('.full-start__pg')),
+          scoreGap: focused ? 0 : gap(scores[0]!, scores[1]!),
+          ageGap: focused ? 0 : gap(scores[2]!, find('.full-start__pg')),
+          reactionGap: gap(visible('.reaction')[0]!, visible('.reaction')[1] ?? scores[0]!),
           safe: boxes.every((b, i) => b.left >= bounds.left - 1 && b.right <= bounds.right + 1 &&
             boxes.slice(0, i).every(a => a.right <= b.left || a.bottom <= b.top || a.left >= b.right || a.top >= b.bottom)),
         };
@@ -404,20 +420,30 @@ test('Cardify keeps controls and title still when moving from More to all five r
       const errors: string[] = [];
       window.addEventListener('error', event => errors.push(event.message));
       const rows = [];
-      for (const width of [1280, 960, 768, 720, 640, 1920, 3840]) for (const scale of [1, .9, 1.05]) {
+      for (const width of [1280, 960, 800, 768, 720, 640, 1920, 3840]) for (const scale of [1, .9, 1.05]) {
         const em = Math.max(width / 84.17 * scale, 10.6);
         right.style.cssText = 'width:' + (width - 3 * em) + 'px;font-size:' + em + 'px';
         // Finish the resize delivery and its layout frame before testing remote focus.
         await frame();
         rows.push({ width, scale, before: await sample(false), open: await sample(true), after: await sample(false) });
       }
+      // Long counts fit individually, but all five need a second line even at the smallest gap.
+      right.style.cssText = 'font-size:12px;width:66em';
+      for (const counter of group.querySelectorAll('.reaction__count')) counter.textContent = '100.1K';
+      await frame();
+      const longCounts = [await sample(false), await sample(true), await sample(false)];
       group.remove();
       await frame();
-      return { rows, errors, withoutReactions: find('.full-start-new__title').offsetWidth, width: right.clientWidth };
+      return { rows, longCounts, errors, withoutReactions: find('.full-start-new__title').offsetWidth, width: right.clientWidth };
     });
     assert.deepEqual(errors, []);
     assert.deepEqual(results.errors, []);
     assert.equal(results.withoutReactions, results.width);
+    const [closed, expanded, restored] = results.longCounts;
+    assert.ok(closed!.stacked && expanded!.stacked && expanded!.safe, JSON.stringify(results.longCounts));
+    assert.deepEqual(expanded!.labels, []);
+    assert.deepEqual(expanded!.anchor, closed!.anchor);
+    assert.deepEqual(restored, closed);
     const modes = new Set<string>();
     for (const result of results.rows) {
       const { before, open, after } = result;
@@ -425,13 +451,13 @@ test('Cardify keeps controls and title still when moving from More to all five r
       assert.deepEqual(open.anchor, before.anchor, context);
       assert.deepEqual(after, before, context);
       assert.ok(before.status && before.reactions === 1 && open.reactions === 5, context);
-      for (const state of [before, open]) {
-        assert.ok(state.safe && state.age && state.ageGap > state.scoreGap && state.scoreGap > .3, context);
-        assert.deepEqual(state.labels, ['7.4IMDB', '7.5KP', '7.6TMDB']);
-      }
-      modes.add(open.stacked ? 'stack' : !open.status ? 'hide' : open.scoreGap < .63 ? 'compact' : 'regular');
+      assert.ok(before.safe && before.age && before.ageGap > before.scoreGap && before.scoreGap > .3, context);
+      assert.deepEqual(before.labels, ['7.4IMDB', '7.5KP', '7.6TMDB']);
+      assert.deepEqual(open.labels, [], context);
+      assert.ok(open.status && open.age && open.safe, context);
+      modes.add(open.stacked ? 'stack' : open.reactionGap < .99 ? 'compact' : 'regular');
     }
-    assert.deepEqual([...modes].sort(), ['compact', 'hide', 'regular', 'stack']);
+    assert.deepEqual([...modes].sort(), ['compact', 'regular', 'stack']);
   } finally { await page.close(); }
 });
 
@@ -476,7 +502,7 @@ test('a late status and a rebuilt Cardify panel preserve the reserved second lin
     assert.ok(first.positions[0]! > 0 && first.positions.every(x => x === first.positions[0]), JSON.stringify(first));
     await page.locator('.full-start-new__right').evaluate(el => {
       const copy = el.cloneNode(true) as HTMLElement;
-      copy.removeAttribute('data-lpr-fit');
+      copy.removeAttribute('data-lpr-stack');
       copy.style.cssText = 'font-size:11px;width:57em';
       copy.querySelectorAll('.lpr-detail-score').forEach(node => node.remove());
       el.replaceWith(copy);
@@ -485,7 +511,7 @@ test('a late status and a rebuilt Cardify panel preserve the reserved second lin
     assert.deepEqual(await check(), first);
     const detached = await page.locator('.full-start-new__right').elementHandle();
     await page.locator('.full-start-new').evaluate(el => el.remove());
-    assert.equal(await detached.evaluate(node => node.hasAttribute('data-lpr-fit') || node.hasAttribute('data-lpr-probe') ||
+    assert.equal(await detached.evaluate(node => node.hasAttribute('data-lpr-stack') || node.hasAttribute('data-lpr-probe') ||
       !!node.style.getPropertyValue('--lpr-height') || !!node.style.getPropertyValue('--lpr-tight')), false);
   } finally { await page.close(); }
 });
@@ -558,6 +584,42 @@ test('a hidden Cardify poster leaves the phone title below navigation', async ()
     }
     await page.locator('.full-start-new__left').evaluate(el => el.classList.remove('hide'));
     assert.ok(await page.locator('.full-start-new__right').evaluate(el => parseFloat(getComputedStyle(el).marginTop) < 0));
+  } finally { await page.close(); }
+});
+
+test('Cardify restores current scores when a focused reaction group is removed or loses focus', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await page.evaluate(() => {
+      const header = document.querySelector('.full-start-new')!;
+      header.classList.add('cardify');
+      const right = header.firstElementChild!;
+      right.innerHTML = '<div class="cardify__left"><div class="full-start-new__buttons">More</div></div><div class="cardify__right"></div>';
+      for (const id of ['reactions', 'row']) right.lastElementChild!.append(document.querySelector<HTMLTemplateElement>('#' + id)!.content.cloneNode(true));
+      right.querySelector('.full-start-new__reactions')!.classList.add('focus');
+    });
+    await page.addScriptTag({ path: bundle });
+    const show = (imdb: number | null) => page.evaluate(imdb => {
+      document.dispatchEvent(new CustomEvent('full', { detail: { type: 'complite', body: document.querySelector('.activity'),
+        data: { movie: { id: 21, vote_average: 7.6, imdb_rating: imdb, kp_rating: null } } } }));
+    }, imdb);
+    const group = page.locator('.full-start-new__reactions');
+    const scores = page.locator('.lpr-detail-score:visible');
+    await show(null);
+    await page.locator('.lpr-detail-score').waitFor({ state: 'attached', timeout: 1500 });
+    assert.equal(await scores.count(), 0);
+    await show(7.4);
+    await page.locator('.lpr-detail-score').nth(1).waitFor({ state: 'attached', timeout: 1500 });
+    assert.equal(await scores.count(), 0);
+    await group.evaluate(el => el.classList.remove('focus'));
+    assert.deepEqual(await scores.allTextContents(), ['7.4IMDB', '7.6TMDB']);
+    await group.evaluate(el => el.classList.add('focus'));
+    assert.equal(await scores.count(), 0);
+    await group.evaluate(el => el.replaceChildren());
+    assert.deepEqual(await scores.allTextContents(), ['7.4IMDB', '7.6TMDB']);
+    await group.evaluate(el => el.remove());
+    assert.deepEqual(await scores.allTextContents(), ['7.4IMDB', '7.6TMDB']);
   } finally { await page.close(); }
 });
 
