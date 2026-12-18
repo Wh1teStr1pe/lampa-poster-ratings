@@ -40,10 +40,10 @@ export function followDetailPages(host: EventSource & Pick<LampaHost, 'Activity'
 }
 
 // Calls back on the next frame after Lampa starts or restores a screen.
-export function followScreenChanges(host: EventSource, onChange: () => void, beforeFrame?: () => void) {
+export function followScreenChanges(host: EventSource, onChange: () => void, beforeFrame?: (type: 'start' | 'archive') => void) {
   host.Listener.follow('activity', event => {
     if (!isLampaEvent(event) || (event.type !== 'start' && event.type !== 'archive')) return;
-    beforeFrame?.();
+    beforeFrame?.(event.type);
     requestAnimationFrame(onChange);
   });
 }

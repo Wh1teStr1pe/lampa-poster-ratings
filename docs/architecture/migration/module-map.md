@@ -27,7 +27,7 @@ Use this index to find the owner before changing code. Paths are relative to `sr
 | Displayed sources and Lampa markup | `presentation/lampa/sources/displayed_sources.ts`, `presentation/lampa/markup/lampa_markup.ts` |
 | Badge and detail view models, DOM drawing, styles, plugin markers | `presentation/lampa/presenters/*`, `presentation/lampa/views/*` |
 | Settings screen and interface translations | `presentation/lampa/settings/settings_screen.ts`, `settings_translations.ts` |
-| Lampa event wiring, view selection and the lifetime of a subscription | `presentation/lampa/controllers/poster_controller.ts`, `rating_targets.ts`, `rating_bindings.ts`, `list_preload.ts` |
+| Lampa event wiring, view selection and the lifetime of a subscription | `presentation/lampa/controllers/poster_controller.ts`, `rating_targets.ts`, `rating_bindings.ts`, `detail_handoff.ts`, `list_preload.ts` |
 | Shared artwork and installed extension icon | [Brand assets](../../../assets/brand/), `presentation/lampa/settings/extension_icon.ts` |
 | Release notes, asset integrity, Pages channels and delivery | [Release tooling](../../../scripts/release/), [site template](../../../site/index.html), [workflow](../../../.github/workflows/delivery.yml) |
 | Executable specifications and shared fakes | `tests/unit/{domain,application,presentation,types,scripts}/`, `tests/integration/` (with `application/` for the composed graph and `scripts/` for the repository check commands), `tests/support/`, browser HTML in `tests/integration/fixtures/` |

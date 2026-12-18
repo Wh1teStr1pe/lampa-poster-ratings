@@ -126,3 +126,67 @@ test('the first torrent frame reuses detail scores before the visibility callbac
     assert.deepEqual(first, ['8.8IMDB', '8.1KP', '8.3TMDB']);
   } finally { await page.close(); }
 });
+
+test('a same-turn handoff works before either screen intersects and never leaks across titles or resets', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(fixture);
+    await page.evaluate(() => {
+      // Hold all visibility callbacks, including the first one, without relying on timer ordering.
+      Object.defineProperty(window, 'IntersectionObserver', { value: class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      } });
+      const area = document.querySelector('.activity')!;
+      area.innerHTML = '';
+      let active: object;
+      let showKp = true;
+      window.Lampa!.Storage.field = key => key === 'poster_ratings_kp' ? showKp : !key.endsWith('_enrich');
+      window.Lampa!.Activity = { active: () => active };
+      document.addEventListener('navigate-now', event => {
+        const { component, movie, archive, kp } = (event as CustomEvent<{
+          component: string; movie: object; archive?: boolean; kp?: boolean;
+        }>).detail;
+        showKp = kp !== false;
+        const body = document.createElement('div');
+        body.className = 'activity__body';
+        area.replaceChildren(body);
+        active = { component, movie, activity: { body } };
+        if (component === 'full') body.innerHTML = '<div class="full-start-new"><div class="full-start-new__rate-line"></div></div>';
+        if (component === 'torrents') body.innerHTML = '<div class="explorer-card__head"><div class="explorer-card__head-rate">7.9</div></div>';
+        const send = (type: string) => document.dispatchEvent(new CustomEvent('activity', { detail: { type, component } }));
+        send('start');
+        if (archive) send('archive');
+        if (component === 'full') document.dispatchEvent(new CustomEvent('full', { detail: { type: 'complite', body, data: { movie } } }));
+      });
+    });
+    await page.addScriptTag({ path: bundle });
+    const check = (options: { movie?: object; via?: string; clear?: boolean; kp?: boolean; archive?: boolean }) =>
+      page.evaluate(async opts => {
+        const navigate = (component: string, movie: object) =>
+          document.dispatchEvent(new CustomEvent('navigate-now', { detail: { ...opts, component, movie } }));
+        navigate('full', { id: 21, media_type: 'tv', imdb_rating: 8.8, kp_rating: 8.1, vote_average: 8.3 });
+        const before = [...document.querySelectorAll('.lpr-detail-score')].map(e => e.textContent);
+        if (opts.via) navigate(opts.via, {});
+        if (opts.clear) document.dispatchEvent(new Event('clear-cache'));
+        navigate('torrents', { id: 21, media_type: 'tv', vote_average: 7.9, ...opts.movie });
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        const after = [...document.querySelectorAll('.lpr-torrent-row .lpr-detail-score')].map(e => e.textContent);
+        return { before, after };
+      }, options);
+    const complete = await check({});
+    assert.deepEqual(complete.before, ['8.8IMDB', '8.1KP', '8.3TMDB']);
+    assert.deepEqual(complete.after, ['8.8IMDB', '8.1KP', '7.9TMDB']);
+    assert.deepEqual((await check({ archive: true, movie: { imdb_rating: 9.1 } })).after, ['9.1IMDB', '8.1KP', '7.9TMDB']);
+    assert.deepEqual((await check({ kp: false })).after, ['8.8IMDB', '7.9TMDB']);
+    for (const options of [{ movie: { id: 22 } }, { movie: { media_type: 'movie' } }, { via: 'main' }, { clear: true }]) {
+      assert.deepEqual((await check(options)).after, ['7.9TMDB']);
+    }
+    await check({});
+    await page.evaluate(() => document.dispatchEvent(new Event('clear-cache')));
+    await page.waitForFunction(() => document.querySelectorAll('.lpr-torrent-row .lpr-detail-score').length === 1,
+      null, { timeout: 1500 });
+    assert.equal(await page.locator('.lpr-torrent-row').textContent(), '7.9TMDB');
+  } finally { await page.close(); }
+});

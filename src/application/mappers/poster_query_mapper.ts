@@ -7,7 +7,7 @@ import type { PosterQuery } from '../dto/poster_query';
 
 export function toPosterQuery(input: CardRatingsInput | null, preferences: DisplayPreferences, tmdbCatalogs: readonly string[]): PosterQuery {
   return {
-    media: input && mediaKeyFromCatalog({ type: input.type, tmdbId: input.tmdbId, catalogId: input.catalogId, catalog: input.catalog }, tmdbCatalogs),
+    media: input && mediaKeyFromCatalog(input, tmdbCatalogs),
     card: ratingsFrom(source => parseScore(input?.[source])),
     selection: { imdb: preferences.imdb, kp: preferences.kp },
     enrich: preferences.enrich,
@@ -20,8 +20,12 @@ export function tmdbVote(input: CardRatingsInput | null, tmdbCatalogs: readonly 
   return parseScore(input?.voteAverage);
 }
 
-export function inlineRatings(input: CardRatingsInput | null, query: PosterQuery): Ratings | null {
+export function inlineRatings(input: CardRatingsInput | null, query: PosterQuery, tmdbCatalogs: readonly string[]): Ratings | null {
   if (!input?.inline) return null;
+  if (input.inline.owner) {
+    const owner = mediaKeyFromCatalog(input.inline.owner, tmdbCatalogs);
+    if (!owner || !query.media || mediaKeyId(owner) !== mediaKeyId(query.media)) return null;
+  }
   return pick(ratingsFrom(source => parseScore(input.inline?.[source])), query.selection);
 }
 

@@ -26,7 +26,7 @@ export function createPosterRatingsService(track: TrackPosterRatings, clear: Cle
     prepare(input, preferences, previous) {
       const query = toPosterQuery(input, preferences, options.tmdbCatalogs);
       const tmdb = tmdbVote(input, options.tmdbCatalogs);
-      const inline = inlineRatings(input, query);
+      const inline = inlineRatings(input, query, options.tmdbCatalogs);
       const plan = track(query, previous ? toPosterQuery(previous, preferences, options.tmdbCatalogs) : undefined);
       return {
         observation: wantsRatings(query) ? input : previous ?? null,
