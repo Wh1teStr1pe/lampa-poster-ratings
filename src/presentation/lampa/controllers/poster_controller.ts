@@ -34,7 +34,11 @@ export function present(host: LampaHost, service: PosterRatingsService, document
     }
   });
   const preload = createListPreload(service, () => feed.current() ?? currentRow(), readPreferences);
-  const { update, detach, preview } = createRatingBindings(targets.read, (input, previous) => service.prepare(input, readPreferences(), previous));
+  const { update, detach: stopTracking, preview } = createRatingBindings(targets.read, (input, previous) => service.prepare(input, readPreferences(), previous));
+  function detach(card: Card) {
+    targets.detach(card);
+    stopTracking(card);
+  }
   const { visible, observe, inViewport, redrawPreviews } = observeCards(document, update, detach,
     card => detailMovies.has(card), ownedSelector, preload.sync, preview, showExtensionIcon);
 

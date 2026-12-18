@@ -49,6 +49,27 @@ Do not name modules `common`, `helpers` or `utils`, raise an architecture thresh
 - Place isolated tests of rules and use cases in `src/tests/unit/`. Place tests that exercise collaborating production components or real adapter contracts in `src/tests/integration/`.
 - For a regression, reproduce the failure through the affected entry point. The hooks run the fast suites on commit and the full suite on push.
 
+## Responsive UI verification
+
+Always test multiple viewport sizes when a change can affect what fits on screen. This includes layout, text or translations, fonts, icons, new or conditional controls, focus and navigation, asynchronous content, and viewport-dependent rendering or loading. Apply the matrix to the affected surfaces only. Changes with no visual or viewport impact, such as internal cache logic or documentation edits, do not require this matrix.
+
+Use real browser viewport dimensions in CSS pixels. Test every listed size for the affected form factors. For shared layouts, cover all rows. Also check both sides of any changed breakpoint.
+
+| Form factor | Viewports |
+|---|---|
+| Phone portrait | 320×568, 360×640, 390×844, 412×915, 480×800 |
+| Tablet portrait | 768×1024, 820×1180, 1024×1366 |
+| Small landscape | 568×320, 600×338, 640×360, 640×480, 720×405, 768×432, 800×450, 800×600, 854×480, 960×540 |
+| HD and compact desktops | 1024×576, 1024×768, 1152×648, 1280×720, 1280×800, 1280×1024, 1360×768, 1366×768, 1440×900, 1536×864, 1600×900, 1680×1050 |
+| Full HD to QHD | 1920×1080, 1920×1200, 2048×1152, 2560×1440, 2560×1600 |
+| Ultrawide | 2560×1080, 3440×1440, 3840×1080, 3840×1600, 5120×1440, 5120×2160 |
+| 4K and 5K | 3840×2160, 4096×2160, 5120×2880 |
+
+- For Lampa, exercise Small (90%), Normal (100%) and Larger (105%) at each applicable size. Use Lampa's minimum font size. Test both standard and Cardify layouts where supported. For the installation site, include browser zoom and text reflow.
+- Check representative scaled displays in addition to native viewports. Include 125%, 150%, 175%, 200%, 250% and 300% where applicable. Record the effective CSS viewport and pixel ratio. A diagonal in inches alone cannot determine either value.
+- Exercise relevant states before, during and after focus changes, loading and optional controls appearing or disappearing. Check long labels, large counts, clipping, overlap, unintended movement and restoration. Keep regression tests for failures.
+- Report the tested resolutions, scales, themes and limitations. Label physical captures and emulations separately. Keep paired screenshots of distinct outcomes outside the repository unless requested or needed as test baselines.
+
 ## Pull requests and local review
 
 - Start from the current main branch. Use a short-lived branch named `<type>/<issue-number>/<kebab-case-description>`. Only the repository owner may omit the issue number. The verified Dependabot identity uses its own branch namespace.

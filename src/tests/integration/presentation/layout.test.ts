@@ -107,7 +107,7 @@ test('the installed stylesheet scopes host overrides to the relevant layout and 
     const panel = '.cardify .full-start-new__right:has(> .cardify__right > .lpr-detail-active) > .cardify__right';
     for (const selector of [
       '.has-poster-ratings > .card__icons, .card--wide .has-poster-ratings > .card-watched, .card .card__view > .card__type',
-      '.lpr-torrent-active .explorer-card__head-rate', '.lpr-detail-score > div:last-child', panel + ' .full-start-new__reactions:not(.focus) .reaction--fire .reaction__count',
+      '.lpr-torrent-active .explorer-card__head-rate', '.lpr-detail-score > div:last-child', panel + ' .full-start-new__reactions:not(.focus) .reaction .reaction__count',
       '.lpr-feed-metadata + .feed-item__info', '.settings-param[data-name^="poster_ratings_"] > .settings-param__name',
     ]) assert.ok(css.includes(selector), selector);
   } finally { await page.happyDOM.close(); }

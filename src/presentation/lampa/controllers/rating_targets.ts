@@ -5,6 +5,7 @@ import { readCard } from '../host/read_card';
 import { presentDetailRatings } from '../presenters/detail_ratings_presenter';
 import { presentPosterBadge } from '../presenters/poster_badge_presenter';
 import { drawBadge } from '../views/badge_view';
+import { createDetailLayout } from '../views/detail_layout';
 import { drawDetailRatings } from '../views/detail_ratings_view';
 import { drawTorrentRatings } from '../views/torrent_ratings_view';
 import { drawFeedRatings } from '../views/feed_ratings_view';
@@ -19,6 +20,7 @@ export function createRatingTargets(
   host: Pick<LampaHost, 'Activity'> = {},
 ) {
   const handoff = createDetailHandoff();
+  const layout = createDetailLayout();
   function read(card: Card): RatingTarget | null {
     const detail = details.has(card);
     const element = activeRatingsView(card, detail);
@@ -29,6 +31,7 @@ export function createRatingTargets(
         element, input, priority: () => 'detail',
         show(ratings, tmdb) {
           drawDetailRatings(element, presentDetailRatings(ratings, tmdb));
+          layout.watch(card);
           handoff.displayed(input, ratings);
         },
       };
@@ -49,5 +52,5 @@ export function createRatingTargets(
       show: (ratings, tmdb) => drawBadge(element, presentPosterBadge(ratings, tmdb)),
     };
   }
-  return { read, advance: handoff.advance, reset: handoff.reset };
+  return { read, detach: layout.detach, advance: handoff.advance, reset: handoff.reset };
 }
