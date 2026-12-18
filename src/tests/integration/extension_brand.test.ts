@@ -1,16 +1,22 @@
-import { test } from 'node:test';
+import { after, before, test } from 'node:test';
+import type { Browser } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { launchBrowser, closeBrowser } from '../support/browser';
 
 const stable = 'https://wh1testr1pe.github.io/ratemify/ratemify.js';
 const preview = 'https://wh1testr1pe.github.io/ratemify/preview/ratemify.js';
-const fixture = readFileSync('src/tests/integration/fixtures/detail_page.html', 'utf8');
+const fixture = readFileSync(new URL('./fixtures/detail_page.html', import.meta.url), 'utf8');
+const bundle = fileURLToPath(new URL('../../../ratemify.js', import.meta.url));
+let browser: Browser;
+before(async () => { browser = await launchBrowser(); });
+after(async () => { await closeBrowser(browser); });
 
 test('the offline bundle renders the same monochrome R in settings and installed extensions', async () => {
-  const browser = await launchBrowser();
+  const page = await browser.newPage();
   try {
-    const page = await browser.newPage();
+    page.setDefaultTimeout(4000);
     await page.setContent(fixture);
     await page.evaluate(url => {
       window.Lampa!.SettingsApi.addComponent = ({ icon }) => {
@@ -21,7 +27,7 @@ test('the offline bundle renders the same monochrome R in settings and installed
         '<div class="extensions__item-code">200</div></div>');
       document.querySelector('.extensions__item-descr')!.textContent = url;
     }, stable);
-    await page.addScriptTag({ path: 'ratemify.js' });
+    await page.addScriptTag({ path: bundle });
     const name = page.locator('.extensions__item-name');
     assert.equal(await name.locator('svg').count(), 1);
     assert.equal(await name.textContent(), 'My scores');
@@ -39,15 +45,15 @@ test('the offline bundle renders the same monochrome R in settings and installed
     assert.equal(await name.locator('svg').count(), 0);
     assert.equal(await name.textContent(), 'My scores');
     assert.equal(await page.locator('.extensions__item-code').textContent(), '200');
-  } finally { await closeBrowser(browser); }
+  } finally { await page.close(); }
 });
 
 test('lazy, renamed and recycled entries get one icon only for the two exact installation URLs', async () => {
-  const browser = await launchBrowser();
+  const page = await browser.newPage();
   try {
-    const page = await browser.newPage();
+    page.setDefaultTimeout(4000);
     await page.setContent(fixture);
-    await page.addScriptTag({ path: 'ratemify.js' });
+    await page.addScriptTag({ path: bundle });
     await page.evaluate(() => {
       document.body.insertAdjacentHTML('beforeend', '<div class="extensions__item">' +
         '<div class="extensions__item-name">Ratemify</div><div class="extensions__item-descr"></div></div>' +
@@ -82,5 +88,5 @@ test('lazy, renamed and recycled entries get one icon only for the two exact ins
       el.insertAdjacentHTML('beforeend', '<div class="extensions__item-descr">' + url + '</div>');
     }, stable);
     assert.equal(await icon.count(), 1);
-  } finally { await closeBrowser(browser); }
+  } finally { await page.close(); }
 });
