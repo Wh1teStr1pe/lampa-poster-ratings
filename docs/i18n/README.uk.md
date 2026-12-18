@@ -1,5 +1,7 @@
 <h1><img src="../../assets/brand/wordmark.svg" alt="Ratemify для Lampa" width="290"></h1>
 
+[![Line coverage](https://wh1testr1pe.github.io/ratemify/coverage/badge.svg)](https://wh1testr1pe.github.io/ratemify/coverage/)
+
 [EN](../../README.md) · [RU](README.ru.md) · **UK** · [BE](README.be.md) · [ZH](README.zh.md) · [PT](README.pt.md) · [BG](README.bg.md) · [HE](README.he.md) · [CS](README.cs.md) · [RO](README.ro.md) · [FR](README.fr.md) · [PL](README.pl.md) · [LT](README.lt.md) · [ES](README.es.md)
 
 Lampa 3.x · Cardify

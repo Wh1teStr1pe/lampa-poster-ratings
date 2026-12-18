@@ -294,6 +294,9 @@ jobs:
       - *install
       - *browser
       - run: bun run coverage
+      - name: Summarize both coverage scopes
+        if: "!cancelled() && hashFiles('reports/coverage/summary.md') != ''"
+        run: cat reports/coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -414,6 +417,8 @@ jobs:
     timeout-minutes: 10
     outputs:
       stable: ${{ steps.pages.outputs.stable }}
+      report: ${{ steps.report.outputs.index }}
+      badge: ${{ steps.report.outputs.badge }}
       preview: ${{ needs.package.outputs.digest }}
     steps:
       - *checkout
@@ -443,6 +448,18 @@ jobs:
             test -z "$(git tag --list 'v[0-9]*')"
             bun scripts/release/site.ts candidate public
           fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage
+          path: coverage
+      - name: Publish only the coverage web files from this run
+        id: report
+        run: |
+          test -s coverage/public/plugin/index.html
+          test -s coverage/public/tools/index.html
+          mv coverage/public public/coverage
+          echo "index=$(sha256sum public/coverage/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "badge=$(sha256sum public/coverage/badge.svg | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: public
@@ -473,6 +490,8 @@ jobs:
       - name: Compare live HTTPS responses with the verified bytes
         env:
           STABLE: ${{ needs.site.outputs.stable }}
+          REPORT: ${{ needs.site.outputs.report }}
+          BADGE: ${{ needs.site.outputs.badge }}
           PREVIEW: ${{ needs.site.outputs.preview }}
         run: |
           base=https://wh1testr1pe.github.io/ratemify
@@ -485,6 +504,8 @@ jobs:
             return 1
           }
           check preview/ratemify.js "$PREVIEW"
+          check coverage/index.html "$REPORT"
+          check coverage/badge.svg "$BADGE"
           if [[ -n "$STABLE" ]]; then check ratemify.js "$STABLE"; fi
 
   dependency-update:

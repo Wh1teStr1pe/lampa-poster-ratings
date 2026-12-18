@@ -153,3 +153,17 @@ test('the guide builder rejects incomplete or malformed translation sources', ()
     }
   } finally { rmSync(temp, { recursive: true, force: true }); }
 });
+
+test('each generated guide links one line coverage badge under the logo to the report', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'coverage-guides-'));
+  try {
+    const run = spawnSync(process.execPath, ['scripts/release/readmes.ts', temp], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    const url = 'https://wh1testr1pe.github.io/ratemify/coverage/';
+    for (const path of ['README.md', ...readdirSync('docs/i18n').map(name => 'docs/i18n/' + name)]) {
+      const text = readFileSync(join(temp, path), 'utf8');
+      assert.ok(text.includes('</h1>\n\n[![Line coverage](' + url + 'badge.svg)](' + url + ')'), path);
+      assert.equal(text.split('badge.svg').length, 2);
+    }
+  } finally { rmSync(temp, { recursive: true, force: true }); }
+});

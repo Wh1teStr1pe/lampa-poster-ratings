@@ -102,3 +102,18 @@ test('every check reaches a single fail-closed gate, and browser jobs use the bu
   assert.equal(new Set(Object.values(jobs).map(job => job.name)).size, Object.keys(jobs).length);
   for (const job of Object.values(jobs)) assert.match(job.name, /^[a-z]+ \/ [a-z0-9-]+$/);
 });
+
+test('coverage feeds the Actions summary and only the public report reaches the Pages artifact', () => {
+  const { jobs } = workflow();
+  const summary = jobs.coverage!.steps.find(step => step.run?.includes('GITHUB_STEP_SUMMARY'));
+  assert.ok(summary?.run?.includes('reports/coverage/summary.md'));
+  const site = jobs.site!.steps;
+  const download = site.findIndex(step => step.uses?.startsWith('actions/download-artifact@') && step.with?.name === 'coverage');
+  assert.ok(download >= 0);
+  assert.deepEqual(site[download]!.with, { name: 'coverage', path: 'coverage' });
+  const publish = site.findIndex(step => step.run?.includes('mv coverage/public public/coverage'));
+  assert.ok(download < publish && publish < site.findIndex(step => step.uses?.startsWith('actions/upload-pages-artifact@')));
+  const smoke = jobs.smoke!.steps.map(step => step.run).join('\n');
+  assert.match(smoke, /check coverage\/index.html/);
+  assert.match(smoke, /check coverage\/badge.svg/);
+});

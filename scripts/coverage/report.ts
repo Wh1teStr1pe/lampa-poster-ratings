@@ -1,8 +1,9 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createCoverageMap, type FileCoverageData } from 'istanbul-lib-coverage';
 import { createContext } from 'istanbul-lib-report';
 import { create } from 'istanbul-reports';
+import { overview } from './overview';
 
 const [, , directory, output] = process.argv;
 if (!directory || !output) throw Error('Expected raw and report directories');
@@ -47,8 +48,10 @@ if (!browser) throw Error('Missing browser coverage');
 if (!bun) throw Error('Missing Bun coverage');
 
 for (const [name, map] of Object.entries(scopes)) {
+  if (!map.getCoverageSummary().lines.total) throw Error('No executable lines for ' + name);
   const context = createContext({ dir: join(output, name), coverageMap: map });
-  for (const format of ['json-summary', 'lcovonly', 'html', 'cobertura', 'json'] as const) create(format).execute(context);
+  for (const format of ['json-summary', 'lcovonly', 'cobertura', 'json'] as const) create(format).execute(context);
+  create('html').execute(createContext({ dir: join(output, 'public', name), coverageMap: map }));
   const summary = map.getCoverageSummary().toJSON();
   for (const metric of ['statements', 'functions', 'branches', 'lines'] as const) {
     const { covered, total } = summary[metric];
@@ -59,3 +62,8 @@ for (const [name, map] of Object.entries(scopes)) {
     }
   }
 }
+
+const report = overview({ plugin: scopes.plugin.getCoverageSummary(), tools: scopes.tools.getCoverageSummary() });
+writeFileSync(join(output, 'summary.md'), report.markdown);
+writeFileSync(join(output, 'public/index.html'), report.html);
+writeFileSync(join(output, 'public/badge.svg'), report.svg);
