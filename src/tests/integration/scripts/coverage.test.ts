@@ -156,3 +156,17 @@ test('empty executable line maps cannot produce a green badge or pass the gate',
     assert.match(result.stderr, /No executable lines/);
   } finally { fixture.close(); }
 });
+
+test('the compact badge shows coverage without a tooltip and names the metric for screen readers', () => {
+  const fixture = collect(true);
+  try {
+    assert.equal(fixture.run().status, 0);
+    const badge = readFileSync(join(fixture.dir, 'out/public/badge.svg'), 'utf8');
+    assert.deepEqual([...badge.matchAll(/<text [^>]+>([^<]+)<\/text>/g)].map(match => match[1]), ['coverage', '100%']);
+    assert.match(badge, /width="104" height="20"/);
+    assert.match(badge, /fill="#343942"/);
+    assert.match(badge, /fill="#147447"/);
+    assert.match(badge, /aria-label="Line coverage: 100%"/);
+    assert.doesNotMatch(badge, /<title\b|\stitle=/);
+  } finally { fixture.close(); }
+});

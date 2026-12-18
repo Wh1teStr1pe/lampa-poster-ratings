@@ -13,12 +13,14 @@ function cell(counts: Counts) {
 }
 
 function badge(value: string) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="136" height="20" role="img" aria-label="Line coverage: ${value}">
-<title>Line coverage: ${value}</title>
-<rect width="136" height="20" rx="4" fill="#343942"/>
-<path d="M81 0h51q4 0 4 4v12q0 4-4 4H81z" fill="${value === '100%' ? '#147447' : '#9a4700'}"/>
+  const labelWidth = 61;
+  const valueWidth = value.length > 4 ? 55 : 43;
+  const width = labelWidth + valueWidth;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="20" role="img" aria-label="Line coverage: ${value}">
+<rect width="${width}" height="20" rx="4" fill="#343942"/>
+<path d="M${labelWidth} 0h${valueWidth - 4}q4 0 4 4v12q0 4-4 4H${labelWidth}z" fill="${value === '100%' ? '#147447' : '#9a4700'}"/>
 <g fill="white" font-family="Verdana, sans-serif" font-size="11" text-anchor="middle">
-<text x="40" y="14">line coverage</text><text x="108" y="14">${value}</text></g></svg>\n`;
+<text x="${labelWidth / 2}" y="14">coverage</text><text x="${labelWidth + valueWidth / 2}" y="14">${value}</text></g></svg>\n`;
 }
 
 export function overview(scopes: Readonly<Record<Scope, Summary>>) {
