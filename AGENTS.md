@@ -5,7 +5,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing the plugin. Locate the a
 - Write all repository text in English, including this file, documentation, code comments, UI strings, and commit messages.
 - Every change must strictly follow all five SOLID principles, including changes to plugin code, tests, build scripts and repository checks. Apply the [SOLID review](docs/architecture/guides/checks.md#solid-review) before committing and after every fix. Resolve violations before proceeding.
 - Write plugin source in strict TypeScript. Treat unknown Lampa and CUB payloads as `unknown` and validate them at the adapter boundary.
-- Use `bun run typecheck` to check core, browser, test and script types, Bun for tests and browser builds, and a single IIFE file named `poster-ratings.js` for distribution.
+- Use `bun run typecheck` to check core, browser, test and script types, Bun for tests and browser builds, and a single IIFE file named `ratemify.js` for distribution.
 - Use Lampa's DOM and settings API for presentation and IndexedDB for persistent ratings.
 - Record changes to architectural boundaries in an ADR, in the same commit as the import rules, and update the relevant guide and tests.
 - Presentation may depend on its own layer and `application/contracts/` only. Domain rules belong in the domain; scenarios belong in use cases.

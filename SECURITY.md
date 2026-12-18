@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-[Report a vulnerability privately on GitHub](https://github.com/Wh1teStr1pe/lampa-poster-ratings/security/advisories/new). Use this channel for suspected security issues in the plugin, installation page, dependencies or release process. Keep sensitive details out of public issues and pull requests.
+[Report a vulnerability privately on GitHub](https://github.com/Wh1teStr1pe/ratemify/security/advisories/new). Use this channel for suspected security issues in the plugin, installation page, dependencies or release process. Keep sensitive details out of public issues and pull requests.
 
 Include the release tag or Preview commit, Lampa version, device and WebView version if known. Describe the affected behavior, impact and minimal steps to reproduce it using test data. Remove API keys, account tokens, personal information, local addresses and private URLs from logs and screenshots.
 
@@ -14,6 +14,6 @@ Security fixes target the latest Stable release. Preview follows tested changes 
 
 ## Installing safely
 
-Use one [installation channel](https://wh1testr1pe.github.io/lampa-poster-ratings/) at a time. A Lampa extension runs inside the application. Review its source and verify the download when distributing it to others. The [delivery guide](docs/delivery.md#verify-and-recover) explains how to check the release checksum and provenance.
+Use one [installation channel](https://wh1testr1pe.github.io/ratemify/) at a time. A Lampa extension runs inside the application. Review its source and verify the download when distributing it to others. The [delivery guide](docs/delivery.md#verify-and-recover) explains how to check the release checksum and provenance.
 
-For ordinary bugs, [open an issue](https://github.com/Wh1teStr1pe/lampa-poster-ratings/issues/new) without sharing credentials or personal data.
+For ordinary bugs, [open an issue](https://github.com/Wh1teStr1pe/ratemify/issues/new) without sharing credentials or personal data.

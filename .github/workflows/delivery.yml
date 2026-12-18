@@ -173,12 +173,12 @@ jobs:
       - run: bun run build
       - id: hash
         run: |
-          git diff --exit-code -- poster-ratings.js
-          echo "digest=$(sha256sum poster-ratings.js | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          git diff --exit-code -- ratemify.js
+          echo "digest=$(sha256sum ratemify.js | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: plugin
-          path: poster-ratings.js
+          path: ratemify.js
           if-no-files-found: error
           retention-days: 7
 
@@ -242,8 +242,8 @@ jobs:
         env:
           DIGEST: ${{ needs.build.outputs.digest }}
         run: |
-          echo "$DIGEST  verified/poster-ratings.js" | sha256sum --check
-          cmp verified/poster-ratings.js poster-ratings.js
+          echo "$DIGEST  verified/ratemify.js" | sha256sum --check
+          cmp verified/ratemify.js ratemify.js
       - &browser
         run: bun run playwright install --with-deps chromium
       - run: bun scripts/test.ts e2e --junit
@@ -350,7 +350,7 @@ jobs:
         env:
           SYFT_CHECK_FOR_APP_UPDATE: 'false'
         run: |
-          git diff --exit-code -- poster-ratings.js
+          git diff --exit-code -- ratemify.js
           tag=$(bun scripts/release/prepare.ts . candidate)
           syft scan file:bun.lock -o cyclonedx-json=candidate/sbom.cdx.json
           jq -e '[.components[].name] as $names | (input.dependencies | keys) - $names == []' candidate/sbom.cdx.json package.json
@@ -385,10 +385,10 @@ jobs:
         working-directory: candidate
         env:
           DIGEST: ${{ needs.package.outputs.digest }}
-        run: echo "$DIGEST  poster-ratings.js" | sha256sum --check
+        run: echo "$DIGEST  ratemify.js" | sha256sum --check
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: candidate/poster-ratings.js
+          subject-path: candidate/ratemify.js
           create-storage-record: false
       - name: Publish the tag and assets together
         working-directory: candidate
@@ -400,7 +400,7 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
           gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md --latest \
-            poster-ratings.js poster-ratings.js.sha256 CHANGELOG.md sbom.cdx.json
+            ratemify.js ratemify.js.sha256 CHANGELOG.md sbom.cdx.json
           test "$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq .immutable)" = true
 
   site:
@@ -427,16 +427,18 @@ jobs:
           DIGEST: ${{ needs.package.outputs.digest }}
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          echo "$DIGEST  candidate/poster-ratings.js" | sha256sum --check
+          echo "$DIGEST  candidate/ratemify.js" | sha256sum --check
           tag=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')
           if [[ -n "$EXPECTED" ]]; then test "$tag" = "$EXPECTED"; fi
           if [[ -n "$tag" ]]; then
             [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
             git merge-base --is-ancestor "refs/tags/$tag" "$GITHUB_SHA"
-            gh release download "$tag" --dir stable -p poster-ratings.js -p poster-ratings.js.sha256 -p CHANGELOG.md
-            git show "refs/tags/$tag:poster-ratings.js" | cmp - stable/poster-ratings.js
+            asset=ratemify.js
+            if ! git cat-file -e "refs/tags/$tag:$asset"; then asset=poster-ratings.js; fi
+            gh release download "$tag" --dir stable -p "$asset" -p "$asset.sha256" -p CHANGELOG.md
+            git show "refs/tags/$tag:$asset" | cmp - "stable/$asset"
             bun scripts/release/site.ts candidate public "$tag" stable
-            echo "stable=$(sha256sum public/poster-ratings.js | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+            echo "stable=$(sha256sum public/ratemify.js | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           else
             test -z "$(git tag --list 'v[0-9]*')"
             bun scripts/release/site.ts candidate public
@@ -473,7 +475,7 @@ jobs:
           STABLE: ${{ needs.site.outputs.stable }}
           PREVIEW: ${{ needs.site.outputs.preview }}
         run: |
-          base=https://wh1testr1pe.github.io/lampa-poster-ratings
+          base=https://wh1testr1pe.github.io/ratemify
           check() {
             for attempt in {1..12}; do
               if curl --fail --silent --show-error --max-time 10 "$base/$1?run=$GITHUB_RUN_ID-$attempt" -o response &&
@@ -482,8 +484,8 @@ jobs:
             done
             return 1
           }
-          check preview/poster-ratings.js "$PREVIEW"
-          if [[ -n "$STABLE" ]]; then check poster-ratings.js "$STABLE"; fi
+          check preview/ratemify.js "$PREVIEW"
+          if [[ -n "$STABLE" ]]; then check ratemify.js "$STABLE"; fi
 
   dependency-update:
     name: dependencies / merge-eligible

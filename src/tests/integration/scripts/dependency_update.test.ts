@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-const repo = 'Wh1teStr1pe/lampa-poster-ratings';
+const repo = 'Wh1teStr1pe/ratemify';
 const base = { dependencies: { library: '1.0.0' }, devDependencies: { tool: '1.0.2', types: '24' } };
 const head = { ...base, devDependencies: { ...base.devDependencies, tool: '1.0.3' } };
 const pr = { user: { id: 49699333, login: 'dependabot[bot]' }, state: 'open', draft: false,

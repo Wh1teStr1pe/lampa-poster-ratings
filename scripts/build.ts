@@ -24,7 +24,7 @@ const plugin = bundle('src/bootstrap.ts', 'iife');
 // The Extensions screen looks for a literal host API reference even after minification.
 writeFileSync(path, `/*!
 ${notices}*/
-// Lampa Poster Ratings uses Lampa.Listener and Lampa.SettingsApi.
+// Ratemify uses Lampa.Listener and Lampa.SettingsApi.
 ((AbortController)=>{\n${plugin}\n})((()=>{
   try {
     const native = window.AbortController;

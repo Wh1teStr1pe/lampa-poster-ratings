@@ -93,7 +93,7 @@ test('the hooks, their commands, stages and priority groups are exactly the reco
 test('no hook narrows the files it sees beyond the recorded text types and fixer exclusions', () => {
   const allowed = new Set(['id', 'name', 'entry', 'language', 'pass_filenames', 'always_run', 'stages', 'types', 'priority']);
   for (const hook of local) for (const key of Object.keys(hook)) assert.ok(allowed.has(key), hook.id + ' sets ' + key);
-  const fixed = '^(poster-ratings\\.js|src/tests/integration/fixtures/)';
+  const fixed = '^(ratemify\\.js|src/tests/integration/fixtures/)';
   for (const repo of config.repos.filter(repo => repo.repo !== 'local')) {
     for (const hook of repo.hooks) {
       const { id, priority, ...rest } = hook as Hook & { exclude?: string };

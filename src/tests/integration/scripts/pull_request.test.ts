@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-const repo = 'Wh1teStr1pe/lampa-poster-ratings';
+const repo = 'Wh1teStr1pe/ratemify';
 const evidence = 'Red before: scores overlapped.\nGreen after: both fit.';
 const normal = { author: '123', branch: 'fix/42/align-scores', title: 'fix(ui): align scores', body: evidence + '\nCloses #42' };
 
@@ -13,7 +13,7 @@ function check(change: Partial<typeof normal> = {}, issue = '42', history = 'fix
   const temp = mkdtempSync(join(tmpdir(), 'ratings-pr-'));
   const input = { ...normal, ...change };
   try {
-    writeFileSync(join(temp, 'gh'), '#!/bin/sh\ntest "$1" = api && test "$2" = repos/Wh1teStr1pe/lampa-poster-ratings/issues/42 || exit 1\necho "$ISSUE"\n', { mode: 0o755 });
+    writeFileSync(join(temp, 'gh'), '#!/bin/sh\ntest "$1" = api && test "$2" = repos/Wh1teStr1pe/ratemify/issues/42 || exit 1\necho "$ISSUE"\n', { mode: 0o755 });
     const run = spawnSync(process.execPath, ['scripts/ci/pull_request.ts'], { encoding: 'utf8', env: {
       ...process.env, PATH: temp + ':' + process.env.PATH, ISSUE: issue, AUTHOR: input.author, HEAD_REPO: target,
       BRANCH: input.branch, TITLE: input.title, BODY: input.body, HISTORY: history,

@@ -6,8 +6,8 @@ import { cards, setup } from '../support/cub_browser';
 
 function snapshot(page: Page) {
   return page.evaluate(() => {
-    const host = window as Window & { lampaPosterRatingsMetrics?: () => Record<string, number> };
-    const stats = host.lampaPosterRatingsMetrics?.();
+    const host = window as Window & { ratemifyMetrics?: () => Record<string, number> };
+    const stats = host.ratemifyMetrics?.();
     return { stats, frozen: !!stats && Object.isFrozen(stats) };
   });
 }

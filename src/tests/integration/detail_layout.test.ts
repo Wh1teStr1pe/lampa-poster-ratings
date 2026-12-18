@@ -6,7 +6,7 @@ import type { Browser } from '@playwright/test';
 import { closeBrowser, launchBrowser } from '../support/browser';
 
 const fixture = readFileSync(new URL('./fixtures/detail_page.html', import.meta.url), 'utf8');
-const bundle = fileURLToPath(new URL('../../../poster-ratings.js', import.meta.url));
+const bundle = fileURLToPath(new URL('../../../ratemify.js', import.meta.url));
 let browser: Browser;
 
 before(async () => { browser = await launchBrowser(); });

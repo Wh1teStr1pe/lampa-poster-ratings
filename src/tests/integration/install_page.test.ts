@@ -12,6 +12,10 @@ test('the stable action fits a small phone and both installation URLs reflow at 
   try {
     const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
     await page.goto(pageUrl);
+    assert.equal(await page.title(), 'Ratemify for Lampa · Install');
+    assert.equal((await page.locator('.brand').innerText()).trim(), 'Ratemify');
+    assert.ok((await page.locator('ol').innerText()).includes('Settings → Ratemify'));
+    assert.equal(await page.locator('nav a').getAttribute('href'), 'https://github.com/Wh1teStr1pe/ratemify');
     const button = page.locator('[data-channel="stable"] button');
     assert.ok(await button.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight),
       'copying the stable URL should not require scrolling on a small phone');
@@ -42,8 +46,8 @@ test('each channel copies its exact URL and keeps manual copying available if pe
     await page.setContent(template.replace(/\{\{version\}\}/g, 'v1.0.0'));
     await page.locator('summary').click();
     for (const name of ['stable', 'preview']) {
-      const expected = 'https://wh1testr1pe.github.io/lampa-poster-ratings/' +
-        (name === 'preview' ? 'preview/' : '') + 'poster-ratings.js';
+      const expected = 'https://wh1testr1pe.github.io/ratemify/' +
+        (name === 'preview' ? 'preview/' : '') + 'ratemify.js';
       const channel = page.locator('[data-channel="' + name + '"]');
       const button = channel.locator('button');
       await page.evaluate(() => {

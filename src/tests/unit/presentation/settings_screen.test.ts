@@ -24,14 +24,14 @@ test('settings and failure notifications follow the interface language independe
   const read = registerSettings(host, () => {}, async () => { throw new Error('blocked'); });
   const labels = () => [components[0]!.name, ...params.map(p => p.field.name)];
   assert.deepEqual(labels().slice(0, 3), [
-    '\u0420\u0435\u0439\u0442\u0438\u043d\u0433\u0438',
+    'Ratemify',
     '\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c IMDb',
     '\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u041a\u0438\u043d\u043e\u043f\u043e\u0438\u0441\u043a',
   ]);
-  assert.ok(labels().every(label => /[\u0400-\u04ff]/.test(label)));
+  assert.ok(labels().slice(1).every(label => /[\u0400-\u04ff]/.test(label)));
   assert.equal(labels()[3], '\u041e\u0431\u043d\u043e\u0432\u043b\u044f\u0442\u044c \u0440\u0435\u0439\u0442\u0438\u043d\u0433\u0438 \u0447\u0435\u0440\u0435\u0437 CUB');
   stored.language = 'es-MX';
-  assert.deepEqual(labels(), ['Puntuaciones', 'Mostrar IMDb', 'Mostrar Kinopoisk',
+  assert.deepEqual(labels(), ['Ratemify', 'Mostrar IMDb', 'Mostrar Kinopoisk',
     'Actualizar puntuaciones con CUB', 'Borrar la caché de puntuaciones']);
   params[3]!.onChange();
   await new Promise(resolve => setTimeout(resolve, 0));
@@ -46,7 +46,7 @@ test('each language uses a short section name and a matching pair of source togg
   registerSettings(host, () => {}, async () => {});
   for (const language of ['en', 'ru', 'uk', 'be', 'zh', 'pt', 'bg', 'he', 'cs', 'ro', 'fr', 'pl', 'lt', 'es']) {
     stored.language = language;
-    assert.match(components[0]!.name, /^\S+$/, language);
+    assert.equal(components[0]!.name, 'Ratemify', language);
     const [imdb, kp] = [params[0]!.field.name, params[1]!.field.name];
     assert.match(imdb, /^\S+ IMDb$/, language);
     assert.equal(kp.split(' ')[0], imdb.split(' ')[0], language);
@@ -68,7 +68,8 @@ test('all Lampa 3.5.3 locales have complete settings and unknown languages fall 
   for (const code of ['ru', 'uk', 'be', 'zh', 'pt_BR', 'bg', 'he', 'cs', 'ro', 'fr', 'pl', 'lt', 'es']) {
     stored.language = code;
     const translated = await labels();
-    assert.ok(translated.every((text, i) => text.trim() && text !== english[i]), code);
+    assert.equal(translated[0], 'Ratemify', code);
+    assert.ok(translated.slice(1).every((text, i) => text.trim() && text !== english[i + 1]), code);
     for (const [index, brand] of [[1, 'IMDb'], [3, 'CUB']] as const) assert.ok(translated[index]!.includes(brand), code);
   }
   for (const code of [undefined, 'unknown', '__proto__', 'constructor', {}, null]) {
@@ -128,7 +129,7 @@ test('the settings screen is the plugin component, with its name, icon and clear
   const { host, params, components } = settingsHost({});
   registerSettings(host, () => undefined, async () => undefined);
   assert.deepEqual(components, [{
-    component: 'poster_ratings', name: 'Ratings',
+    component: 'poster_ratings', name: 'Ratemify',
     icon: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>',
   }]);
   assert.deepEqual(params.map(param => [param.component, param.field.name]).slice(3), [['poster_ratings', 'Clear cached ratings']]);
@@ -154,40 +155,60 @@ test('without Lampa notifications a failed clear is written to the console, and 
   assert.deepEqual(warned, ['Could not clear cached ratings.']);
 });
 
-test('the installed Stable name follows the interface on startup and preserves custom names', () => {
-  const url = 'https://wh1testr1pe.github.io/lampa-poster-ratings/poster-ratings.js';
-  const installed = { name: 'Lampa Poster Ratings', url, status: 1 };
-  const unrelated = { name: 'Ratings', url: url + '.other' };
-  const stored = { language: ' es-MX ' };
-  let saves = 0;
-  const start = () => {
-    const { host } = settingsHost(stored);
-    const Plugins = { get: () => [null, 1, {}, unrelated, installed], save: () => { saves++; } };
+const stable = 'https://wh1testr1pe.github.io/ratemify/ratemify.js';
+const preview = 'https://wh1testr1pe.github.io/ratemify/preview/ratemify.js';
+
+test('Extensions shows Ratemify after a URL-only install and uses the same brand in Settings', () => {
+  for (const [url, name] of [[stable, 'Ratemify'], [preview, 'Ratemify Preview']] as const) {
+    const installed: { url: string; status: number; name?: string } = { url, status: 1 };
+    const { host, components } = settingsHost({ language: 'es' });
+    let saves = 0;
+    const Plugins = { get: () => [installed], save: () => { saves++; } };
     registerSettings({ ...host, Plugins }, () => {}, async () => {});
-  };
-  start();
-  assert.equal(installed.name, 'Puntuaciones');
-  assert.equal(unrelated.name, 'Ratings');
-  start();
+    assert.equal(installed.name, name);
+    assert.equal(components[0]!.name, 'Ratemify');
+    registerSettings({ ...host, Plugins }, () => {}, async () => {});
+    assert.equal(saves, 1);
+  }
+});
+
+test('the brand replaces prior default labels once and preserves custom names and unrelated URLs', () => {
+  for (const name of ['Lampa Poster Ratings', 'Puntuaciones', 'Ratings', '']) {
+    const installed = { name, url: stable, status: 1 };
+    const unrelated = { name: 'Ratings', url: stable + '.other' };
+    const { host } = settingsHost({ language: 'es-MX' });
+    let saves = 0;
+    const Plugins = { get: () => [null, 1, {}, unrelated, installed], save: () => { saves++; } };
+    const start = () => registerSettings({ ...host, Plugins }, () => {}, async () => {});
+    start();
+    assert.equal(installed.name, 'Ratemify');
+    assert.equal(unrelated.name, 'Ratings');
+    start();
+    installed.name = 'My list';
+    start();
+    assert.equal(installed.name, 'My list');
+    assert.equal(saves, 1);
+  }
+});
+
+test('an unsuccessful save leaves a URL-only registration unchanged', () => {
+  const installed = { url: stable, status: 1 };
+  let saves = 0;
+  const Plugins = { get: () => [installed], save() { saves++; throw Error('blocked'); } };
+  registerSettings({ ...settingsHost({}).host, Plugins }, () => {}, async () => {});
   assert.equal(saves, 1);
-  stored.language = 'en';
-  start();
-  assert.equal(installed.name, 'Ratings');
-  installed.name = 'My list';
-  start();
-  assert.equal(installed.name, 'My list');
-  assert.equal(saves, 2);
+  assert.deepEqual(installed, { url: stable, status: 1 });
 });
 
 test('missing or read-only extension metadata leaves native settings available', () => {
-  const url = 'https://wh1testr1pe.github.io/lampa-poster-ratings/poster-ratings.js';
+  const url = stable;
   const installed = { name: 'Ratings', url };
   let saves = 0;
-  for (const get of [() => null, () => [], () => [{ url }], () => [installed],
+  for (const get of [() => null, () => [], () => [{ url: 2 }], () => [installed],
     () => [Object.freeze({ ...installed })], () => { throw Error('unavailable'); }]) {
     const { host, components } = settingsHost({ language: 'es' });
     registerSettings({ ...host, Plugins: { get, save() { saves++; throw Error('blocked'); } } }, () => {}, async () => {});
-    assert.equal(components[0]!.name, 'Puntuaciones');
+    assert.equal(components[0]!.name, 'Ratemify');
     assert.equal(installed.name, 'Ratings');
   }
   assert.equal(saves, 1);
@@ -195,7 +216,7 @@ test('missing or read-only extension metadata leaves native settings available',
 
 test('a running Preview leaves a disabled Stable registration alone', () => {
   const { host } = settingsHost({ language: 'es' });
-  const plugin = { name: 'Ratings', status: 0, url: 'https://wh1testr1pe.github.io/lampa-poster-ratings/poster-ratings.js' };
+  const plugin = { name: 'Ratings', status: 0, url: stable };
   let saved = false;
   registerSettings({ ...host, Plugins: { get: () => [plugin], save() { saved = true; } } }, () => {}, async () => {});
   assert.equal(saved, false);
@@ -203,11 +224,32 @@ test('a running Preview leaves a disabled Stable registration alone', () => {
 
 test('invalid registries are rejected before looking up the user language or calling foreign methods', () => {
   const reads: string[] = [];
-  for (const registry of [[], [null], [{ url: 'https://wh1testr1pe.github.io/lampa-poster-ratings/poster-ratings.js' }],
+  for (const registry of [[], [null], [{ url: stable, name: 7 }],
     { find: () => reads.push('find') }]) {
     const { host } = settingsHost({});
     registerSettings({ ...host, Storage: { field: name => reads.push(name) },
       Plugins: { get: () => registry, save: () => reads.push('save') } }, () => {}, async () => {});
     assert.deepEqual(reads, []);
   }
+});
+
+test('switching a channel updates the built-in label and skips an earlier disabled entry', () => {
+  const disabled = { url: stable, name: 'Ratings', status: 0 };
+  const enabled = { url: preview, name: 'Ratemify', status: 1 };
+  let saves = 0;
+  const Plugins = { get: () => [disabled, enabled], save: () => { saves++; } };
+  const start = () => registerSettings({ ...settingsHost({}).host, Plugins }, () => {}, async () => {});
+  start();
+  assert.equal(enabled.name, 'Ratemify Preview');
+  enabled.url = stable;
+  start();
+  assert.equal(enabled.name, 'Ratemify');
+  assert.equal(disabled.name, 'Ratings');
+  assert.equal(saves, 2);
+});
+
+test('a throwing registry getter cannot prevent the settings screen from opening', () => {
+  const { host, components } = settingsHost({});
+  registerSettings({ ...host, get Plugins(): never { throw Error('unavailable'); } }, () => {}, async () => {});
+  assert.equal(components[0]!.name, 'Ratemify');
 });

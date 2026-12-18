@@ -6,13 +6,12 @@ export function sessionDiagnostics(log: Diagnostics, target: object): Diagnostic
   function measure(name: Metric, amount = 1) {
     if (Number.isFinite(amount)) values[name] = (values[name] ?? 0) + Math.max(0, amount);
   }
-  try {
-    if (!('lampaPosterRatingsMetrics' in target)) {
-      Object.defineProperty(target, 'lampaPosterRatingsMetrics', {
-        configurable: true, value: () => Object.freeze({ ...values }),
-      });
-    }
-  } catch { /* A locked window still permits local counters. */ }
+  const snapshot = () => Object.freeze({ ...values });
+  for (const key of ['ratemifyMetrics', 'lampaPosterRatingsMetrics']) {
+    try {
+      if (!(key in target)) Object.defineProperty(target, key, { configurable: true, value: snapshot });
+    } catch { /* A locked window still permits local counters. */ }
+  }
   return {
     measure,
     report(event) {

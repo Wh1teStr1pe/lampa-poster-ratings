@@ -11,10 +11,10 @@ repos:
     hooks:
       - id: trailing-whitespace
         priority: 0
-        exclude: ^(poster-ratings\.js|src/tests/integration/fixtures/)
+        exclude: ^(ratemify\.js|src/tests/integration/fixtures/)
       - id: end-of-file-fixer
         priority: 1
-        exclude: ^(poster-ratings\.js|src/tests/integration/fixtures/)
+        exclude: ^(ratemify\.js|src/tests/integration/fixtures/)
       - id: check-merge-conflict
         priority: 10
       - id: check-json

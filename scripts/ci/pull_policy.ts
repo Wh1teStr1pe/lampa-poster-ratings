@@ -11,7 +11,7 @@ export interface Proposal {
 }
 
 const owner = '66954477';
-export const repository = 'Wh1teStr1pe/lampa-poster-ratings';
+export const repository = 'Wh1teStr1pe/ratemify';
 const branchPattern = /^(feat|fix|build|chore|ci|docs|style|refactor|perf|test)\/(?:(\d+)\/)?[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const breaking = /^(?:\w+(?:\([^)]*\))?!:|BREAKING[ -]CHANGE: )/m;
 

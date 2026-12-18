@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
     .full-start-new__right{padding:6px}
   ` });
   await page.evaluate(async () => { await Promise.all([400, 700].map(n => document.fonts.load(n + ' 20px Reference'))); });
-  await page.addScriptTag({ path: 'poster-ratings.js' });
+  await page.addScriptTag({ path: 'ratemify.js' });
 });
 
 for (const size of [16, 22]) for (const kind of ['poster', 'feed', 'standard', 'cardify']) {
