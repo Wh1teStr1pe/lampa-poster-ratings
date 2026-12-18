@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "lampa-poster-ratings",
+      "name": "ratemify",
       "dependencies": {
         "@preact/signals-core": "1.15.0",
         "@tanstack/query-core": "5.108.7",

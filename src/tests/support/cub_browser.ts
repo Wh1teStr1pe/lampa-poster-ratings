@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 
 const fixture = readFileSync(new URL('../integration/fixtures/detail_page.html', import.meta.url), 'utf8');
-const bundle = fileURLToPath(new URL('../../../poster-ratings.js', import.meta.url));
+const bundle = fileURLToPath(new URL('../../../ratemify.js', import.meta.url));
 
 type Mode = 'normal' | 'blocked' | 'proxy' | 'legacy' | 'http' | 'malformed' | 'stall' | 'badProxy' | 'stalledHost';
 export async function setup(page: Page, mode: Mode, activeMutant = process.env.__STRYKER_ACTIVE_MUTANT__) {

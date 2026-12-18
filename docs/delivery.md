@@ -1,6 +1,6 @@
-# Publishing Lampa Poster Ratings
+# Publishing Ratemify
 
-Use [CI/CD](https://github.com/Wh1teStr1pe/lampa-poster-ratings/actions/workflows/delivery.yml) on `main`. A push publishes Preview after verification. Ordinary pull requests run checks without publication. To publish Stable, choose **Run workflow**, select **main**, enable **Publish the next stable version from main** and confirm. You can also start the release from a local checkout with GitHub CLI.
+Use [CI/CD](https://github.com/Wh1teStr1pe/ratemify/actions/workflows/delivery.yml) on `main`. A push publishes Preview after verification. Ordinary pull requests run checks without publication. To publish Stable, choose **Run workflow**, select **main**, enable **Publish the next stable version from main** and confirm. You can also start the release from a local checkout with GitHub CLI.
 
 ```sh
 gh workflow run delivery.yml --ref main -f release=true
@@ -19,7 +19,9 @@ Check the proposed version in the preceding main run. The manual run verifies th
 | Fix, performance improvement or revert | `fix(cache): preserve the latest score` | v1.2.4 |
 | Docs, tests, tooling or chores alone | `docs: explain installation` | No release |
 
-The [configuration](../cliff.toml) excludes internal scopes for CI, checks, hooks and architecture. Use a product commit for a user-facing dependency fix. The tag is the release version. Each [GitHub Release](https://github.com/Wh1teStr1pe/lampa-poster-ratings/releases) carries the plugin, SHA-256 file, runtime CycloneDX inventory and generated `CHANGELOG.md`. The release text covers that version. The cumulative [changelog](https://wh1testr1pe.github.io/lampa-poster-ratings/CHANGELOG.md) is a release asset served on Pages. Generating it outside the source tree avoids automated commits to main.
+The [configuration](../cliff.toml) excludes internal scopes for CI, checks, hooks and architecture. Use a product commit for a user-facing dependency fix. The tag is the release version. Each [GitHub Release](https://github.com/Wh1teStr1pe/ratemify/releases) carries the plugin, SHA-256 file, runtime CycloneDX inventory and generated `CHANGELOG.md`. The release text covers that version. The cumulative [changelog](https://wh1testr1pe.github.io/ratemify/CHANGELOG.md) is a release asset served on Pages. Generating it outside the source tree avoids automated commits to main.
+
+The Pages build checks the release against its tag and its original checksum before publishing it under the current filename. Releases made before the rename contain `poster-ratings.js`. Only `ratemify.js` is published on Pages. Users of the previous Pages site must edit the installed URL once.
 
 Preview the next version locally in a fresh output directory.
 
@@ -83,11 +85,11 @@ The root overrides pin minimatch and qs because the Stryker 10.1.1 toolchain res
 Download the latest stable file to an empty directory and verify both integrity and [build provenance](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations).
 
 ```sh
-repo=Wh1teStr1pe/lampa-poster-ratings
+repo=Wh1teStr1pe/ratemify
 dir=$(mktemp -d)
-gh release download --repo "$repo" --dir "$dir" -p poster-ratings.js -p poster-ratings.js.sha256
-(cd "$dir" && shasum -a 256 -c poster-ratings.js.sha256)
-gh attestation verify "$dir/poster-ratings.js" --repo "$repo"
+gh release download --repo "$repo" --dir "$dir" -p ratemify.js -p ratemify.js.sha256
+(cd "$dir" && shasum -a 256 -c ratemify.js.sha256)
+gh attestation verify "$dir/ratemify.js" --repo "$repo"
 ```
 
 - A failed check blocks publishing. Fix the commit or rerun a transient failure.

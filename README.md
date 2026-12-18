@@ -1,42 +1,39 @@
-# Lampa Poster Ratings
+# Ratemify for Lampa
 
 This Lampa 3.x plugin shows IMDb, Kinopoisk (KP) and TMDB scores on posters, in the feed, on title pages and in the torrent sidebar. It supports the default layout and Cardify.
 
 ## Install
 
 1. Open **Settings → Extensions** in Lampa.
-2. Add the **Stable** URL below and restart Lampa.
+2. Add the **Stable** URL below. If you already use Lampa Poster Ratings, edit its URL instead of installing a second copy.
+3. Restart Lampa. Your settings and cached scores stay on the device.
 
 ```text
-https://wh1testr1pe.github.io/lampa-poster-ratings/poster-ratings.js
+https://wh1testr1pe.github.io/ratemify/ratemify.js
 ```
 
-Keep the Stable URL installed. After a new stable release is published, restart Lampa to load the update. The ratings cache can stay in place. The default Stable name in Extensions follows the interface language on startup. A custom name stays as entered.
+Look for **Ratemify** in Extensions. Custom names stay unchanged. Restart Lampa to pick up future Stable releases.
 
 Check a movie or series poster. A badge at the top shows the available scores, for example **IMDb 7.5 · KP 7.8 · TMDB 8.2**.
 
-[Installation page](https://wh1testr1pe.github.io/lampa-poster-ratings/) · [Releases](https://github.com/Wh1teStr1pe/lampa-poster-ratings/releases) · [Changelog](https://wh1testr1pe.github.io/lampa-poster-ratings/CHANGELOG.md)
+[Installation page](https://wh1testr1pe.github.io/ratemify/) · [Latest Stable](https://github.com/Wh1teStr1pe/ratemify/releases/latest) · [Changelog](https://wh1testr1pe.github.io/ratemify/CHANGELOG.md)
 
 <details>
-<summary>Preview and backup URLs</summary>
+<summary>Preview and backup download</summary>
 
-Install only one URL. **Preview** tracks the latest tested build on `main`.
-
-```text
-https://wh1testr1pe.github.io/lampa-poster-ratings/preview/poster-ratings.js
-```
-
-If GitHub Pages is unavailable, this **jsDelivr mirror** stays on v1.0.0. The previous jsDelivr URL with `@main` tracks development builds.
+Install only one channel. **Ratemify Preview** tracks the latest tested build on `main`.
 
 ```text
-https://cdn.jsdelivr.net/gh/Wh1teStr1pe/lampa-poster-ratings@v1.0.0/poster-ratings.js
+https://wh1testr1pe.github.io/ratemify/preview/ratemify.js
 ```
+
+If GitHub Pages is unavailable, download `ratemify.js` from the [latest Stable release](https://github.com/Wh1teStr1pe/ratemify/releases/latest).
 
 </details>
 
 ## Settings
 
-Open **Settings → Ratings**. The menu matches your interface language in all 14 languages supported by Lampa 3.5.3.
+Open **Settings → Ratemify**. Controls and notifications follow your Lampa interface language (14 supported).
 
 | Setting | What it does |
 | --- | --- |
@@ -64,8 +61,8 @@ Install Git and [mise](https://mise.jdx.dev/). The project pins its tools, inclu
 ### Set up a checkout
 
 ```sh
-git clone https://github.com/Wh1teStr1pe/lampa-poster-ratings.git
-cd lampa-poster-ratings
+git clone https://github.com/Wh1teStr1pe/ratemify.git
+cd ratemify
 ```
 
 From the repository root, review `mise.toml`, then install the tools, dependencies, Chromium and Git hooks.
@@ -80,7 +77,7 @@ prek install
 
 ### Build and test
 
-Build `poster-ratings.js` in the repository root before running browser tests.
+Build `ratemify.js` in the repository root before running browser tests.
 
 ```sh
 bun run build
@@ -109,7 +106,7 @@ prek run --all-files
 In the WebView DevTools console, read the current page’s [diagnostic counters](docs/architecture/guides/testing.md#local-diagnostics).
 
 ```js
-window.lampaPosterRatingsMetrics()
+window.ratemifyMetrics()
 ```
 
 ## Project documentation
@@ -122,4 +119,4 @@ window.lampaPosterRatingsMetrics()
 
 ## License
 
-Lampa Poster Ratings is licensed under the [MIT License](LICENSE). The distributed script includes the license and [third-party notices](THIRD_PARTY_NOTICES.md).
+Ratemify is licensed under the [MIT License](LICENSE). The distributed script includes the license and [third-party notices](THIRD_PARTY_NOTICES.md).

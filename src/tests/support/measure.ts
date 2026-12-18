@@ -47,7 +47,7 @@ for (const root of ['src', 'scripts']) {
 writeFileSync(join(raw, 'empty.json'), JSON.stringify(empty));
 writeFileSync(join(work, 'bunfig.toml'), '[test]\npreload = ["./src/tests/support/coverage_preload.ts"]\n');
 const options = { cwd: work, env: { ...process.env, RATINGS_COUNTERS: raw }, stdio: 'inherit' as const };
-execFileSync(process.execPath, ['scripts/build.ts', '--outfile', 'poster-ratings.js'], options);
+execFileSync(process.execPath, ['scripts/build.ts', '--outfile', 'ratemify.js'], options);
 for (const suite of ['unit', 'integration', 'e2e']) {
   if (spawnSync(process.execPath, ['scripts/test.ts', suite], options).status !== 0) process.exitCode = 1;
 }

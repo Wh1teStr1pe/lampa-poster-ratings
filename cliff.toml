@@ -5,7 +5,7 @@ body = """
 {% for group, items in commits | group_by(attribute="group") %}
 ### {{ group }}
 {% for commit in items %}
-- {% if commit.breaking %}**Breaking change** — {% endif %}{{ commit.message | split(pat="\n") | first | upper_first }} ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/Wh1teStr1pe/lampa-poster-ratings/commit/{{ commit.id }}))
+- {% if commit.breaking %}**Breaking change** — {% endif %}{{ commit.message | split(pat="\n") | first | upper_first }} ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/Wh1teStr1pe/ratemify/commit/{{ commit.id }}))
 {%- endfor %}
 {% endfor %}\n
 """

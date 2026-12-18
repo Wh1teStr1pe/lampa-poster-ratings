@@ -28,7 +28,7 @@ export function englishProblems(path: string, bytes: Uint8Array): string[] {
   let text: string;
   try { text = utf8.decode(bytes); }
   catch { return [path + ': not UTF-8']; }
-  if (path === 'src/presentation/lampa/settings/settings_translations.ts' || path === 'poster-ratings.js') {
+  if (path === 'src/presentation/lampa/settings/settings_translations.ts' || path === 'ratemify.js') {
     text = text.replace(localizedValue, '');
   }
   return cyrillicPositions(text).map(position => path + ':' + position.line + ':' + position.column);

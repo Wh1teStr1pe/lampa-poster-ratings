@@ -42,7 +42,7 @@ try {
     };
     return data;
   });
-  await page.addScriptTag({ path: 'poster-ratings.js' });
+  await page.addScriptTag({ path: 'ratemify.js' });
   let baseline = 0;
   for (let batch = 0; batch < batches; batch++) {
     await page.evaluate(async batch => {

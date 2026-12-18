@@ -1,22 +1,24 @@
 // English labels are also the fallback when the host adds a language.
 type Locale = 'ru' | 'uk' | 'be' | 'zh' | 'pt' | 'bg' | 'he' | 'cs' | 'ro' | 'fr' | 'pl' | 'lt' | 'es';
 
+// Previous default extension names are migration data, not menu labels.
+const previousNames = Object.freeze({
+  ru: "Рейтинги",
+  uk: "Рейтинги",
+  be: "Рэйтынгі",
+  zh: "评分",
+  pt: "Avaliações",
+  bg: "Оценки",
+  he: "דירוגים",
+  cs: "Hodnocení",
+  ro: "Note",
+  fr: "Notes",
+  pl: "Oceny",
+  lt: "Įvertinimai",
+  es: "Puntuaciones",
+}) satisfies Readonly<Record<Locale, string>>;
+
 const translations = Object.freeze({
-  'Ratings': Object.freeze({
-    ru: "Рейтинги",
-    uk: "Рейтинги",
-    be: "Рэйтынгі",
-    zh: "评分",
-    pt: "Avaliações",
-    bg: "Оценки",
-    he: "דירוגים",
-    cs: "Hodnocení",
-    ro: "Note",
-    fr: "Notes",
-    pl: "Oceny",
-    lt: "Įvertinimai",
-    es: "Puntuaciones",
-  }),
   'Show IMDb': Object.freeze({
     ru: "Показывать IMDb",
     uk: "Показувати IMDb",
@@ -103,7 +105,7 @@ export function translateSetting(message: SettingsMessage, language: unknown): s
   return code && Object.prototype.hasOwnProperty.call(variants, code) ? variants[code as Locale] : message;
 }
 
-export function isDefaultName(value: unknown) {
+export function isPreviousName(value: unknown) {
   return value === 'Lampa Poster Ratings' || value === 'Ratings' ||
-    Object.values(translations.Ratings).some(name => name === value);
+    Object.values(previousNames).some(name => name === value);
 }

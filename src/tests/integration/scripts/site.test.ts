@@ -6,15 +6,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
-const bundle = 'poster-ratings.js';
+const bundle = 'ratemify.js';
 const digest = (data: string) => createHash('sha256').update(data).digest('hex');
-function files() {
+function files(stableName = bundle) {
   const root = mkdtempSync(join(tmpdir(), 'ratings-pages-'));
   const published = join(root, 'site');
   for (const channel of ['preview', 'stable']) {
+    const asset = channel === 'stable' ? stableName : bundle;
     mkdirSync(join(root, channel));
-    writeFileSync(join(root, channel, bundle), channel);
-    writeFileSync(join(root, channel, bundle + '.sha256'), digest(channel) + '  ' + bundle + '\n');
+    writeFileSync(join(root, channel, asset), channel);
+    writeFileSync(join(root, channel, asset + '.sha256'), digest(channel) + '  ' + asset + '\n');
     writeFileSync(join(root, channel, 'CHANGELOG.md'), 'changes for ' + channel);
     writeFileSync(join(root, channel, 'private.txt'), 'exclude');
   }
@@ -24,7 +25,7 @@ function files() {
       return spawnSync(process.execPath, ['scripts/release/site.ts', join(root, 'preview'), published,
         ...(tag ? [tag, join(root, 'stable')] : [])], { encoding: 'utf8' });
     },
-    corrupt(channel: string) { writeFileSync(join(root, channel, bundle), 'changed'); },
+    corrupt(channel: string) { writeFileSync(join(root, channel, channel === 'stable' ? stableName : bundle), 'changed'); },
     read(file: string) { return readFileSync(join(published, file), 'utf8'); },
     close() { rmSync(root, { force: true, recursive: true }); },
   };
@@ -74,6 +75,26 @@ test('tampering with either channel or passing a malformed tag fails before publ
       assert.notEqual(run.status, 0);
       assert.match(run.stderr, /Invalid release version|Checksum mismatch/);
       assert.ok(!existsSync(site.published));
+    } finally { site.close(); }
+  }
+});
+
+test('the first Ratemify preview serves the last immutable release with its new checksum filename', () => {
+  for (const corrupt of [false, true]) {
+    const site = files('poster-ratings.js');
+    try {
+      if (corrupt) site.corrupt('stable');
+      const run = site.run('v1.2.0');
+      if (corrupt) {
+        assert.match(run.stderr, /Checksum mismatch/);
+        assert.ok(!existsSync(site.published));
+      } else {
+        assert.equal(run.status, 0, run.stderr);
+        assert.equal(site.read('ratemify.js'), 'stable');
+        assert.equal(site.read('ratemify.js.sha256'), digest('stable') + '  ratemify.js\n');
+        assert.equal(site.read('preview/ratemify.js'), 'preview');
+        assert.ok(!existsSync(join(site.published, 'poster-ratings.js')));
+      }
     } finally { site.close(); }
   }
 });

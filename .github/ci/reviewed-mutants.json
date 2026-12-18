@@ -288,30 +288,6 @@
     "reason": "If the optional registry is absent the surrounding catch returns before any host call or change."
   },
   {
-    "file": "src/presentation/lampa/settings/extension_name.ts",
-    "mutatorName": "ConditionalExpression",
-    "context": "    if (!entry || typeof entry !== 'object' || !('name' in entry) || ('status' in entry && entry.status !== 1)) return;",
-    "expression": "!entry || typeof entry !== 'object'",
-    "replacement": "false",
-    "reason": "The find predicate accepts only an object. A missing result still exits via the guard or its surrounding catch before any settings read or write."
-  },
-  {
-    "file": "src/presentation/lampa/settings/extension_name.ts",
-    "mutatorName": "LogicalOperator",
-    "context": "    if (!entry || typeof entry !== 'object' || !('name' in entry) || ('status' in entry && entry.status !== 1)) return;",
-    "expression": "!entry || typeof entry !== 'object'",
-    "replacement": "!entry && typeof entry !== 'object'",
-    "reason": "The find predicate accepts only an object. A missing result still exits via the guard or its surrounding catch before any settings read or write."
-  },
-  {
-    "file": "src/presentation/lampa/settings/extension_name.ts",
-    "mutatorName": "ConditionalExpression",
-    "context": "    if (!entry || typeof entry !== 'object' || !('name' in entry) || ('status' in entry && entry.status !== 1)) return;",
-    "expression": "typeof entry !== 'object'",
-    "replacement": "false",
-    "reason": "The find predicate accepts only an object. A missing result still exits via the guard or its surrounding catch before any settings read or write."
-  },
-  {
     "file": "src/presentation/lampa/host/active_title.ts",
     "mutatorName": "OptionalChaining",
     "context": "  try {\n    const current = host.Activity?.active();",

@@ -5,9 +5,9 @@ import { launchBrowser, closeBrowser } from './browser';
 
 const tag = process.env.TAG;
 assert.ok(tag && /^v\d+\.\d+\.\d+$/.test(tag));
-const site = 'https://wh1testr1pe.github.io/lampa-poster-ratings/';
+const site = 'https://wh1testr1pe.github.io/ratemify/';
 const stable = readFileSync(join(process.env.RUNNER_TEMP!, 'stable.js'));
-const preview = readFileSync('poster-ratings.js');
+const preview = readFileSync('ratemify.js');
 const fixture = readFileSync('src/tests/integration/fixtures/detail_page.html', 'utf8');
 const browser = await launchBrowser();
 try {
@@ -16,9 +16,9 @@ try {
   assert.ok(home && home.ok());
   assert.ok((await home.text()).includes(tag));
   for (const [url, expected] of [
-    [site + 'poster-ratings.js', stable],
-    [site + 'preview/poster-ratings.js', preview],
-    ['https://cdn.jsdelivr.net/gh/Wh1teStr1pe/lampa-poster-ratings@' + tag + '/poster-ratings.js', stable],
+    [site + 'ratemify.js', stable],
+    [site + 'preview/ratemify.js', preview],
+    ['https://cdn.jsdelivr.net/gh/Wh1teStr1pe/ratemify@' + tag + '/ratemify.js', stable],
   ] as const) {
     // Use Chromium's HTTPS stack so DNS resolution retains the TLS server name.
     const response = await page.goto(url, { timeout: 20000 });

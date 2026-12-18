@@ -1,25 +1,25 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bundleName, checksum, releaseTag } from './artifact';
 
-function readChannel(directory: string) {
-  const bundle = readFileSync(join(directory, bundleName));
-  const sum = checksum(bundle);
-  if (readFileSync(join(directory, bundleName + '.sha256'), 'utf8') !== sum) throw new Error('Checksum mismatch');
-  return { bundle, sum };
+function readChannel(directory: string, name = bundleName) {
+  const bundle = readFileSync(join(directory, name));
+  if (readFileSync(join(directory, name + '.sha256'), 'utf8') !== checksum(bundle, name)) throw new Error('Checksum mismatch');
+  return bundle;
 }
 
-function publish(directory: string, channel: ReturnType<typeof readChannel>) {
+function publish(directory: string, bundle: Uint8Array) {
   mkdirSync(directory);
-  writeFileSync(join(directory, bundleName), channel.bundle);
-  writeFileSync(join(directory, bundleName + '.sha256'), channel.sum);
+  writeFileSync(join(directory, bundleName), bundle);
+  writeFileSync(join(directory, bundleName + '.sha256'), checksum(bundle));
 }
 
 const [, , candidate, output, version, released] = process.argv;
 if (!candidate || !output || !!version !== !!released) throw new Error('Expected preview, output and optional stable tag and directory');
 const tag = version && releaseTag(version);
 const preview = readChannel(candidate);
-const stable = released && readChannel(released);
+// The last immutable release before the rename still has its original checksum filename.
+const stable = released && readChannel(released, existsSync(join(released, bundleName)) ? bundleName : 'poster-ratings.js');
 const changes = released && readFileSync(join(released, 'CHANGELOG.md'));
 const page = readFileSync('site/index.html', 'utf8')
   .replace(/<!-- stable -->([\s\S]*?)<!-- end stable -->/, tag ? '$1' : ' ')

@@ -45,7 +45,7 @@ test('the system clock reads the current time and console diagnostics write one 
   const diagnostics: Diagnostics = consoleDiagnostics;
   try { diagnostics.report({ code: 'ratings_storage.timeout', detail: 'tx' }); diagnostics.report({ code: 'ratings_lookup.failed' }); }
   finally { console.debug = original; }
-  assert.deepEqual(lines, ['[poster-ratings] ratings_storage.timeout: tx', '[poster-ratings] ratings_lookup.failed']);
+  assert.deepEqual(lines, ['[Ratemify] ratings_storage.timeout: tx', '[Ratemify] ratings_lookup.failed']);
 });
 
 
@@ -89,6 +89,10 @@ test('diagnostics ignore invalid samples and leave an existing host reader intac
   const fresh = {} as { lampaPosterRatingsMetrics(): unknown };
   sessionDiagnostics(consoleDiagnostics, fresh).measure?.('queueMs', Infinity);
   assert.deepEqual(fresh.lampaPosterRatingsMetrics(), {});
+  assert.equal(Reflect.get(fresh, 'ratemifyMetrics'), Reflect.get(fresh, 'lampaPosterRatingsMetrics'));
+  const external = { ratemifyMetrics: () => 'original' };
+  sessionDiagnostics(consoleDiagnostics, external);
+  assert.equal(external.ratemifyMetrics(), 'original');
 });
 
 test('stopping a subscriber during a grouped delivery discards its pending messages', () => {

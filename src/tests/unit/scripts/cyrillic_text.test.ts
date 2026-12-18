@@ -19,7 +19,7 @@ test('a path with Cyrillic in any directory or file name is reported', () => {
 test('only localized string values in the settings translations and their bundle may use Cyrillic', () => {
   const catalog = 'src/presentation/lampa/settings/settings_translations.ts';
   const encode = (text: string) => new TextEncoder().encode(text);
-  for (const path of [catalog, 'poster-ratings.js']) {
+  for (const path of [catalog, 'ratemify.js']) {
     assert.deepEqual(englishProblems(path, encode('  ru: "\u0410",\n  uk: "\u0406",\n  bg: "\u0411",\n  be: "\u040e"')), []);
     for (const line of ['en: "\u0410",', '// \u0410', 'ru: "a", // \u0410', 'ru: "\u0410"; run()', 'const x = "\u0410";']) {
       assert.equal(englishProblems(path, encode(line)).length, 1, line);

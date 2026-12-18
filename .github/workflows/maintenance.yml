@@ -72,7 +72,7 @@ jobs:
         run: |
           tag=$(gh release view --json tagName --jq .tagName)
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          git show "refs/tags/$tag:poster-ratings.js" > "$RUNNER_TEMP/stable.js"
+          git show "refs/tags/$tag:ratemify.js" > "$RUNNER_TEMP/stable.js"
           echo "TAG=$tag" >> "$GITHUB_ENV"
       - run: bun src/tests/support/live_downloads.ts
 
@@ -194,20 +194,20 @@ jobs:
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           git merge-base --is-ancestor "refs/tags/$tag" "$GITHUB_SHA"
           gh release download "$tag" --dir "$RUNNER_TEMP/assets"
-          gh attestation verify "$RUNNER_TEMP/assets/poster-ratings.js" --repo "$GITHUB_REPOSITORY" \
+          gh attestation verify "$RUNNER_TEMP/assets/ratemify.js" --repo "$GITHUB_REPOSITORY" \
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/delivery.yml"
           mkdir "$RUNNER_TEMP/tag"
           git archive "refs/tags/$tag" | tar -xf - -C "$RUNNER_TEMP/tag"
       - name: Reproduce and compare the tagged release
         run: |
           assets="$RUNNER_TEMP/assets"
-          (cd "$assets" && sha256sum --check poster-ratings.js.sha256)
+          (cd "$assets" && sha256sum --check ratemify.js.sha256)
           cd "$RUNNER_TEMP/tag"
-          cmp poster-ratings.js "$assets/poster-ratings.js"
+          cmp ratemify.js "$assets/ratemify.js"
           jq -e '[.components[].name] as $names | (input.dependencies | keys) - $names == []' "$assets/sbom.cdx.json" package.json
           bun install --frozen-lockfile --ignore-scripts
           bun run build
-          cmp poster-ratings.js "$assets/poster-ratings.js"
+          cmp ratemify.js "$assets/ratemify.js"
 
   mutation:
     name: test / mutation-${{ matrix.shard }}

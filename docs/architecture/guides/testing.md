@@ -65,7 +65,7 @@ At each await or callback boundary, check who can finish the operation, who can 
 Run this in the WebView DevTools console after the plugin loads.
 
 ```js
-window.lampaPosterRatingsMetrics()
+window.ratemifyMetrics()
 ```
 
 The snapshot is read-only and covers the current page. Missing counters are zero. The plugin keeps the counters on the device and records no title IDs, URLs or credentials in them.

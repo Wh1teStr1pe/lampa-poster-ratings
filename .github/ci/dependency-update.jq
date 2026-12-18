@@ -15,7 +15,7 @@ def permitted($name; $a; $b):
 [$keys[] | select($input.base.devDependencies[.] != $input.head.devDependencies[.])] as $changed |
 .pr.user.id == 49699333 and .pr.user.login == "dependabot[bot]" and
 .pr.state == "open" and .pr.draft == false and .pr.base.ref == "main" and
-.pr.head.repo.full_name == "Wh1teStr1pe/lampa-poster-ratings" and
+.pr.head.repo.full_name == "Wh1teStr1pe/ratemify" and
 (.pr.head.ref | startswith("dependabot/bun/")) and
 (.files | sort) == ["bun.lock", "package.json"] and
 (.base | del(.devDependencies)) == (.head | del(.devDependencies)) and

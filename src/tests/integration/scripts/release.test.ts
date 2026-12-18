@@ -17,8 +17,8 @@ function history() {
   git('config', 'user.name', 'Test');
   git('config', 'user.email', 'test@example.invalid');
   function commit(message: string) {
-    writeFileSync(join(cwd, 'poster-ratings.js'), message);
-    git('add', 'poster-ratings.js');
+    writeFileSync(join(cwd, 'ratemify.js'), message);
+    git('add', 'ratemify.js');
     git('commit', '-qm', message);
   }
   function prepare(folder: string) {
@@ -42,9 +42,9 @@ test('the first release packages the tested file and derives notes from product 
     assert.match(notes, /display ratings/i);
     assert.doesNotMatch(notes, /misspellings|explain installation|unreleased/i);
     assert.match(result.read('CHANGELOG.md'), /v1\.0\.0/);
-    const bundle = result.read('poster-ratings.js');
+    const bundle = result.read('ratemify.js');
     assert.equal(bundle, 'docs: explain installation');
-    assert.equal(result.read('poster-ratings.js.sha256'), createHash('sha256').update(bundle).digest('hex') + '  poster-ratings.js\n');
+    assert.equal(result.read('ratemify.js.sha256'), createHash('sha256').update(bundle).digest('hex') + '  ratemify.js\n');
   } finally { repo.close(); }
 });
 
