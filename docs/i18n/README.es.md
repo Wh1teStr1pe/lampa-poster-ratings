@@ -39,15 +39,15 @@ Si GitHub Pages no está disponible, descarga ratemify.js de la última versión
 
 | Películas mejor valoradas | Cuadrícula del catálogo |
 | --- | --- |
-| ![Películas mejor valoradas](../../assets/screenshots/catalog.webp) | ![Cuadrícula del catálogo](../../assets/screenshots/grid.webp) |
+| ![Películas mejor valoradas](../../assets/screenshots/es/catalog.webp) | ![Cuadrícula del catálogo](../../assets/screenshots/es/grid.webp) |
 
 | Ficha de la película | Ficha con Cardify |
 | --- | --- |
-| ![Ficha de la película](../../assets/screenshots/standard.webp) | ![Ficha con Cardify](../../assets/screenshots/cardify.webp) |
+| ![Ficha de la película](../../assets/screenshots/es/standard.webp) | ![Ficha con Cardify](../../assets/screenshots/es/cardify.webp) |
 
 | Novedades | Ajustes |
 | --- | --- |
-| ![Novedades](../../assets/screenshots/feed.webp) | ![Ajustes](../../assets/screenshots/settings.webp) |
+| ![Novedades](../../assets/screenshots/es/feed.webp) | ![Ajustes](../../assets/screenshots/es/settings.webp) |
 
 ## Ajustes
 

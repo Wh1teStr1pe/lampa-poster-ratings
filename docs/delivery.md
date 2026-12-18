@@ -27,7 +27,9 @@ Pages uses the shared [brand assets](../assets/brand/) and three covers from [si
 
 The installation page and GitHub guides share 14 [translation catalogs](../site/i18n/). Edit these files and run `bun scripts/release/readmes.ts .` to regenerate the English README and the guides in [docs/i18n](i18n/). The repository tests compare every generated guide to the committed copy. Keep the four setting names consistent with Lampa. Only the web strings are embedded in Pages. The URL parameter `?lang=fr` takes precedence over a saved language and browser preferences. Without a supported language the page uses English.
 
-The six [WebP screenshots](../assets/screenshots/) show the Russian Lampa interface on Ugoos AM9 Pro. Replace them only with reviewed captures free of account details and private viewing history. Only the GitHub READMEs include these images and their localized captions. Keep them out of the Pages build. Neither screenshots nor web translations enter the plugin bundle.
+Each README loads its six [WebP screenshots](../assets/screenshots/) from a directory named for its language. Keep the same left-to-right sequence in every guide, including Hebrew. Use the catalog, grid, standard detail, Cardify detail, feed and settings in that order. The gallery belongs only in the GitHub guides. Keep screenshots out of Pages and the plugin bundle.
+
+Capture at 1920 × 1080 with a fixed set of titles, poster artwork, focus and ratings. The browser captures use an isolated Lampa session with catalog fixtures. The Cardify captures use the Ugoos AM9 Pro with temporary localized text in the open view. These examples illustrate the extension and do not test language switching on the device. Check each locale for clipping, incorrect translations and personal data. Confirm the order IMDb, KP, TMDB, omitting unavailable sources.
 
 Preview the next version locally in a fresh output directory.
 

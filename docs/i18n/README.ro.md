@@ -39,15 +39,15 @@ Dacă GitHub Pages nu este disponibil, descarcă ratemify.js din cea mai recent�
 
 | Filme apreciate | Grila catalogului |
 | --- | --- |
-| ![Filme apreciate](../../assets/screenshots/catalog.webp) | ![Grila catalogului](../../assets/screenshots/grid.webp) |
+| ![Filme apreciate](../../assets/screenshots/ro/catalog.webp) | ![Grila catalogului](../../assets/screenshots/ro/grid.webp) |
 
 | Pagina filmului | Pagina cu Cardify |
 | --- | --- |
-| ![Pagina filmului](../../assets/screenshots/standard.webp) | ![Pagina cu Cardify](../../assets/screenshots/cardify.webp) |
+| ![Pagina filmului](../../assets/screenshots/ro/standard.webp) | ![Pagina cu Cardify](../../assets/screenshots/ro/cardify.webp) |
 
 | Flux | Setări |
 | --- | --- |
-| ![Flux](../../assets/screenshots/feed.webp) | ![Setări](../../assets/screenshots/settings.webp) |
+| ![Flux](../../assets/screenshots/ro/feed.webp) | ![Setări](../../assets/screenshots/ro/settings.webp) |
 
 ## Setări
 

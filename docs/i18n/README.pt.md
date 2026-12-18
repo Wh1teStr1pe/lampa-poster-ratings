@@ -39,15 +39,15 @@ Se o GitHub Pages estiver indisponível, baixe ratemify.js da versão Stable mai
 
 | Filmes bem avaliados | Grade do catálogo |
 | --- | --- |
-| ![Filmes bem avaliados](../../assets/screenshots/catalog.webp) | ![Grade do catálogo](../../assets/screenshots/grid.webp) |
+| ![Filmes bem avaliados](../../assets/screenshots/pt/catalog.webp) | ![Grade do catálogo](../../assets/screenshots/pt/grid.webp) |
 
 | Ficha do filme | Ficha com Cardify |
 | --- | --- |
-| ![Ficha do filme](../../assets/screenshots/standard.webp) | ![Ficha com Cardify](../../assets/screenshots/cardify.webp) |
+| ![Ficha do filme](../../assets/screenshots/pt/standard.webp) | ![Ficha com Cardify](../../assets/screenshots/pt/cardify.webp) |
 
 | Feed | Configurações |
 | --- | --- |
-| ![Feed](../../assets/screenshots/feed.webp) | ![Configurações](../../assets/screenshots/settings.webp) |
+| ![Feed](../../assets/screenshots/pt/feed.webp) | ![Configurações](../../assets/screenshots/pt/settings.webp) |
 
 ## Configurações
 

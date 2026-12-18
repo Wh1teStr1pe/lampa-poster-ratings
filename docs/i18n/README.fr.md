@@ -39,15 +39,15 @@ Si GitHub Pages est indisponible, téléchargez ratemify.js depuis la dernière 
 
 | Films les mieux notés | Grille du catalogue |
 | --- | --- |
-| ![Films les mieux notés](../../assets/screenshots/catalog.webp) | ![Grille du catalogue](../../assets/screenshots/grid.webp) |
+| ![Films les mieux notés](../../assets/screenshots/fr/catalog.webp) | ![Grille du catalogue](../../assets/screenshots/fr/grid.webp) |
 
 | Fiche du film | Fiche avec Cardify |
 | --- | --- |
-| ![Fiche du film](../../assets/screenshots/standard.webp) | ![Fiche avec Cardify](../../assets/screenshots/cardify.webp) |
+| ![Fiche du film](../../assets/screenshots/fr/standard.webp) | ![Fiche avec Cardify](../../assets/screenshots/fr/cardify.webp) |
 
 | Fil | Paramètres |
 | --- | --- |
-| ![Fil](../../assets/screenshots/feed.webp) | ![Paramètres](../../assets/screenshots/settings.webp) |
+| ![Fil](../../assets/screenshots/fr/feed.webp) | ![Paramètres](../../assets/screenshots/fr/settings.webp) |
 
 ## Paramètres
 

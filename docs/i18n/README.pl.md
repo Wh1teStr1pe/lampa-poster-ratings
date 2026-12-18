@@ -39,15 +39,15 @@ Jeśli GitHub Pages jest niedostępny, pobierz ratemify.js z najnowszego wydania
 
 | Wysoko oceniane filmy | Siatka katalogu |
 | --- | --- |
-| ![Wysoko oceniane filmy](../../assets/screenshots/catalog.webp) | ![Siatka katalogu](../../assets/screenshots/grid.webp) |
+| ![Wysoko oceniane filmy](../../assets/screenshots/pl/catalog.webp) | ![Siatka katalogu](../../assets/screenshots/pl/grid.webp) |
 
 | Strona filmu | Strona z Cardify |
 | --- | --- |
-| ![Strona filmu](../../assets/screenshots/standard.webp) | ![Strona z Cardify](../../assets/screenshots/cardify.webp) |
+| ![Strona filmu](../../assets/screenshots/pl/standard.webp) | ![Strona z Cardify](../../assets/screenshots/pl/cardify.webp) |
 
 | Kanał | Ustawienia |
 | --- | --- |
-| ![Kanał](../../assets/screenshots/feed.webp) | ![Ustawienia](../../assets/screenshots/settings.webp) |
+| ![Kanał](../../assets/screenshots/pl/feed.webp) | ![Ustawienia](../../assets/screenshots/pl/settings.webp) |
 
 ## Ustawienia
 

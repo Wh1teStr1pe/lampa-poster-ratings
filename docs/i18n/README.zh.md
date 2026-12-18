@@ -39,15 +39,15 @@ https://wh1testr1pe.github.io/ratemify/preview/ratemify.js
 
 | 高分电影 | 海报网格 |
 | --- | --- |
-| ![高分电影](../../assets/screenshots/catalog.webp) | ![海报网格](../../assets/screenshots/grid.webp) |
+| ![高分电影](../../assets/screenshots/zh/catalog.webp) | ![海报网格](../../assets/screenshots/zh/grid.webp) |
 
 | 电影详情 | 使用 Cardify 的详情页 |
 | --- | --- |
-| ![电影详情](../../assets/screenshots/standard.webp) | ![使用 Cardify 的详情页](../../assets/screenshots/cardify.webp) |
+| ![电影详情](../../assets/screenshots/zh/standard.webp) | ![使用 Cardify 的详情页](../../assets/screenshots/zh/cardify.webp) |
 
 | 动态 | 设置 |
 | --- | --- |
-| ![动态](../../assets/screenshots/feed.webp) | ![设置](../../assets/screenshots/settings.webp) |
+| ![动态](../../assets/screenshots/zh/feed.webp) | ![设置](../../assets/screenshots/zh/settings.webp) |
 
 ## 设置
 

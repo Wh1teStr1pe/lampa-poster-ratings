@@ -39,15 +39,15 @@ If GitHub Pages is unavailable, download ratemify.js from the latest Stable rele
 
 | Highly rated films | Full catalog |
 | --- | --- |
-| ![Highly rated films](assets/screenshots/catalog.webp) | ![Full catalog](assets/screenshots/grid.webp) |
+| ![Highly rated films](assets/screenshots/en/catalog.webp) | ![Full catalog](assets/screenshots/en/grid.webp) |
 
 | Title page | Title page with Cardify |
 | --- | --- |
-| ![Title page](assets/screenshots/standard.webp) | ![Title page with Cardify](assets/screenshots/cardify.webp) |
+| ![Title page](assets/screenshots/en/standard.webp) | ![Title page with Cardify](assets/screenshots/en/cardify.webp) |
 
 | Feed | Settings |
 | --- | --- |
-| ![Feed](assets/screenshots/feed.webp) | ![Settings](assets/screenshots/settings.webp) |
+| ![Feed](assets/screenshots/en/feed.webp) | ![Settings](assets/screenshots/en/settings.webp) |
 
 ## Settings
 
