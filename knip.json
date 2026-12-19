@@ -4,6 +4,7 @@
     "src/bootstrap.ts",
     "scripts/release/{prepare,site,readmes}.ts",
     "scripts/coverage/report.ts",
+    "scripts/ci/check_upstream.ts",
     "scripts/checks/**/check_*.ts",
     "src/tests/**/*.test.ts",
     "src/tests/support/coverage_preload.ts",
