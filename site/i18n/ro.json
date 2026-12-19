@@ -26,7 +26,7 @@
   "cardify": "Pagina cu Cardify",
   "feed": "Flux",
   "settings": "Setări",
-  "migration": "Dacă ai deja Lampa Poster Ratings, modifică linkul existent. Setările, memoria cache și numele personalizat se păstrează. Repornește Lampa pentru a actualiza Stable.",
+  "migration": "Pentru a actualiza Ratemify pe canalul Stable, repornește Lampa. Dacă ai instalat extensia folosind un link vechi, înlocuiește-l mai întâi în înregistrarea existentă cu linkul de mai sus. Setările, evaluările din cache și numele personalizat se păstrează.",
   "backup": "Dacă GitHub Pages nu este disponibil, descarcă ratemify.js din cea mai recentă versiune Stable.",
   "controls": "Setările folosesc limba interfeței Lampa (14 limbi). Activează separat IMDb și Kinopoisk.",
   "refresh": "Obține notele IMDb și KP lipsă sau vechi. Dezactivează pentru a folosi doar datele din Lampa și memoria cache locală.",

@@ -26,7 +26,7 @@
   "cardify": "Ficha con Cardify",
   "feed": "Novedades",
   "settings": "Ajustes",
-  "migration": "Si ya tienes Lampa Poster Ratings, modifica su URL. Se conservan los ajustes, la caché y el nombre personalizado. Reinicia Lampa para actualizar Stable.",
+  "migration": "Para actualizar Ratemify en el canal Stable, reinicia Lampa. Si instalaste la extensión con un enlace antiguo, primero sustitúyelo por el enlace de arriba en la entrada existente. Se conservarán los ajustes, las puntuaciones en caché y el nombre personalizado.",
   "backup": "Si GitHub Pages no está disponible, descarga ratemify.js de la última versión de Stable.",
   "controls": "Los ajustes siguen el idioma de Lampa (14 idiomas). Puedes activar IMDb y Kinopoisk por separado.",
   "refresh": "Obtiene las puntuaciones de IMDb y KP que faltan o están desactualizadas. Desactiva esta opción para usar solo Lampa y la caché local.",

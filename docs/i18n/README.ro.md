@@ -18,7 +18,7 @@ Vezi notele IMDb, Kinopoisk și TMDB pe afișe, în flux, pe paginile filmelor �
 https://wh1testr1pe.github.io/ratemify/ratemify.js
 ```
 
-Dacă ai deja Lampa Poster Ratings, modifică linkul existent. Setările, memoria cache și numele personalizat se păstrează. Repornește Lampa pentru a actualiza Stable.
+Pentru a actualiza Ratemify pe canalul Stable, repornește Lampa. Dacă ai instalat extensia folosind un link vechi, înlocuiește-l mai întâi în înregistrarea existentă cu linkul de mai sus. Setările, evaluările din cache și numele personalizat se păstrează.
 
 [Cum se instalează](https://wh1testr1pe.github.io/ratemify/?lang=ro) · [Stable](https://github.com/Wh1teStr1pe/ratemify/releases/latest) · [Istoric](https://wh1testr1pe.github.io/ratemify/CHANGELOG.md)
 

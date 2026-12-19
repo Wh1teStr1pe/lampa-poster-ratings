@@ -26,7 +26,7 @@
   "cardify": "使用 Cardify 的详情页",
   "feed": "动态",
   "settings": "设置",
-  "migration": "如果已安装 Lampa Poster Ratings，请修改原链接。设置、评分缓存和自定义名称都会保留。重启 Lampa 即可更新 Stable。",
+  "migration": "重启 Lampa 即可更新 Stable 渠道的 Ratemify。如果安装时使用的是旧链接，请先在现有扩展条目中将其替换为上方的链接。设置、评分缓存和自定义名称都会保留。",
   "backup": "若无法访问 GitHub Pages，请从最新的 Stable 发行版下载 ratemify.js。",
   "controls": "设置跟随 Lampa 的界面语言（支持 14 种语言）。可分别开关 IMDb 和 Kinopoisk 评分。",
   "refresh": "获取缺失或过期的 IMDb 和 KP 评分。关闭后仅使用 Lampa 和本地缓存中的数据。",

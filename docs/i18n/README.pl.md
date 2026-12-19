@@ -18,7 +18,7 @@ Porównuj oceny IMDb, Kinopoisk i TMDB na plakatach, w kanale, na stronach film�
 https://wh1testr1pe.github.io/ratemify/ratemify.js
 ```
 
-Masz już Lampa Poster Ratings? Zmień dotychczasowy adres. Ustawienia, pamięć podręczna i własna nazwa zostaną zachowane. Aby zaktualizować Stable, uruchom ponownie aplikację.
+Aby zaktualizować Ratemify na kanale Stable, uruchom ponownie aplikację Lampa. Jeśli rozszerzenie zainstalowano za pomocą starego linku, najpierw zastąp go w istniejącym wpisie linkiem podanym wyżej. Ustawienia, oceny w pamięci podręcznej i własna nazwa zostaną zachowane.
 
 [Jak zainstalować](https://wh1testr1pe.github.io/ratemify/?lang=pl) · [Stable](https://github.com/Wh1teStr1pe/ratemify/releases/latest) · [Historia zmian](https://wh1testr1pe.github.io/ratemify/CHANGELOG.md)
 

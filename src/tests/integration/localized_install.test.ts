@@ -77,6 +77,16 @@ test('published site follows browser language, switches without resetting contex
   } finally { await closeBrowser(browser); rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('every installation guide names Ratemify in the Stable update instructions', () => {
+  for (const lang of languages) {
+    const file = lang === 'en' ? 'README.md' : 'docs/i18n/README.' + lang + '.md';
+    const guide = readFileSync(file, 'utf8');
+    assert.doesNotMatch(guide, /lampa[\s_-]+poster[\s_-]+ratings/i, file);
+    const { migration } = readMessages(lang);
+    assert.ok(guide.includes(migration) && migration.includes('Ratemify') && migration.includes('Stable'), file);
+  }
+});
+
 test('each README uses its own six screenshots in the same order and links to the other languages', () => {
   const scenes = ['catalog', 'grid', 'standard', 'cardify', 'feed', 'settings'] as const;
   const digests = new Set<string>();

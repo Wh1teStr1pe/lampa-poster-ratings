@@ -18,7 +18,7 @@ Porovnejte hodnocení IMDb, Kinopoisk a TMDB na plakátech, v kanálu, v detaile
 https://wh1testr1pe.github.io/ratemify/ratemify.js
 ```
 
-Pokud už máte Lampa Poster Ratings, upravte stávající adresu. Nastavení, mezipaměť i vlastní název zůstanou zachovány. Pro aktualizaci Stable restartujte aplikaci.
+Chcete-li aktualizovat Ratemify na kanálu Stable, restartujte aplikaci Lampa. Pokud jste rozšíření nainstalovali pomocí starého odkazu, nejprve ho ve stávající položce nahraďte odkazem výše. Nastavení, mezipaměť hodnocení i vlastní název zůstanou zachovány.
 
 [Postup instalace](https://wh1testr1pe.github.io/ratemify/?lang=cs) · [Stable](https://github.com/Wh1teStr1pe/ratemify/releases/latest) · [Přehled změn](https://wh1testr1pe.github.io/ratemify/CHANGELOG.md)
 
