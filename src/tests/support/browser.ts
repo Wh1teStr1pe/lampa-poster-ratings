@@ -1,5 +1,5 @@
 import { collectPage } from './coverage_record';
-import { chromium, type Browser } from '@playwright/test';
+import { chromium, type Browser, type Page } from '@playwright/test';
 
 function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -44,4 +44,33 @@ function instrumentPages(browser: Browser) {
     page.reload = async options => { await collectPage(page); return reload(options); };
     return page;
   };
+}
+
+// A suite owns one process. Each newPage creates a fresh context and each test closes its pages.
+export function createPageSession(start: () => Promise<Browser> = launchBrowser) {
+  let browser: Browser | undefined;
+  const pages = new Set<Page>();
+  async function newPage(options?: Parameters<Browser['newPage']>[0]): Promise<Page> {
+    browser ??= await start();
+    let page: Page;
+    try {
+      page = await browser.newPage(options);
+    } catch (error) {
+      // Only a lost transport before the first page can be replaced without replaying test actions.
+      if (pages.size || browser.isConnected()) throw error;
+      browser = await start();
+      page = await browser.newPage(options);
+    }
+    pages.add(page);
+    return page;
+  }
+  async function closePages() {
+    const current = [...pages];
+    pages.clear();
+    await Promise.all(current.map(async page => { if (!page.isClosed()) await page.close(); }));
+  }
+  async function dispose() {
+    try { await closePages(); } finally { await closeBrowser(browser); }
+  }
+  return { newPage, closePages, dispose };
 }

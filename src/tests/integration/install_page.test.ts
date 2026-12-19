@@ -1,14 +1,16 @@
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { launchBrowser, closeBrowser } from '../support/browser';
+import { createPageSession } from '../support/browser';
+
+const browser = createPageSession();
+after(browser.dispose);
 
 const template = readFileSync('site/index.html', 'utf8');
 const pageUrl = pathToFileURL('site/index.html').href;
 
 test('the stable action fits a small phone and both installation URLs reflow at large text sizes', async () => {
-  const browser = await launchBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
     await page.goto(pageUrl);
@@ -37,11 +39,10 @@ test('the stable action fits a small phone and both installation URLs reflow at 
         assert.deepEqual(layout, { fits: true, readable: 2, touch: true }, width + 'px at ' + size + '%');
       }
     }
-  } finally { await closeBrowser(browser); }
+  } finally { await browser.closePages(); }
 });
 
 test('each channel copies its exact URL and keeps manual copying available if permission is denied', async () => {
-  const browser = await launchBrowser();
   try {
     const page = await browser.newPage();
     await page.setContent(template.replace(/\{\{version\}\}/g, 'v1.0.0'));
@@ -69,11 +70,10 @@ test('each channel copies its exact URL and keeps manual copying available if pe
       assert.equal(await page.evaluate(() => getSelection()?.toString()), expected);
       assert.match(await channel.getByRole('status').innerText(), /manually/i);
     }
-  } finally { await closeBrowser(browser); }
+  } finally { await browser.closePages(); }
 });
 
 test('a late clipboard error cannot steal the selection from a newer channel', async () => {
-  const browser = await launchBrowser();
   try {
     const page = await browser.newPage();
     await page.setContent(template);
@@ -89,11 +89,10 @@ test('a late clipboard error cannot steal the selection from a newer channel', a
     await page.evaluate(() => document.dispatchEvent(new Event('deny')));
     assert.equal(await page.evaluate(() => getSelection()?.toString()), '');
     assert.equal(await page.locator('[data-channel="stable"] [role=status]').textContent(), '');
-  } finally { await closeBrowser(browser); }
+  } finally { await browser.closePages(); }
 });
 
 test('Stable keeps a compact copy action beside the full URL on phones and desktops', async () => {
-  const browser = await launchBrowser();
   try {
     const page = await browser.newPage();
     await page.goto(pageUrl);
@@ -107,11 +106,10 @@ test('Stable keeps a compact copy action beside the full URL on phones and deskt
       assert.ok(copy.width >= 44 && copy.height >= 44);
       assert.ok(Math.abs(copy.y + copy.height / 2 - url.y - url.height / 2) < 1);
     }
-  } finally { await closeBrowser(browser); }
+  } finally { await browser.closePages(); }
 });
 
 test('on desktop Stable spans both columns between the posters and the installation steps', async () => {
-  const browser = await launchBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
     await page.goto(pageUrl);
@@ -122,11 +120,10 @@ test('on desktop Stable spans both columns between the posters and the installat
     assert.ok(stable.y >= art.y + art.height, 'Stable should be below the posters');
     assert.equal(stable.width, guide.width);
     assert.ok(stable.y + stable.height <= guide.y);
-  } finally { await closeBrowser(browser); }
+  } finally { await browser.closePages(); }
 });
 
 test('copy feedback keeps the Stable button under the pointer with enlarged text', async () => {
-  const browser = await launchBrowser();
   try {
     const page = await browser.newPage();
     const copy = page.getByRole('button', { name: /copy stable url/i });
@@ -145,11 +142,10 @@ test('copy feedback keeps the Stable button under the pointer with enlarged text
       assert.deepEqual(await copy.boundingBox(), before, 'manual copy at ' + width);
       await page.reload();
     }
-  } finally { await closeBrowser(browser); }
+  } finally { await browser.closePages(); }
 });
 
 test('the page follows the system theme and switches without losing the installation context', async () => {
-  const browser = await launchBrowser();
   try {
     for (const theme of ['light', 'dark'] as const) {
       const page = await browser.newPage({ colorScheme: theme });
@@ -166,11 +162,10 @@ test('the page follows the system theme and switches without losing the installa
       assert.equal(await mode(), theme);
       await page.close();
     }
-  } finally { await closeBrowser(browser); }
+  } finally { await browser.closePages(); }
 });
 
 test('three equally aligned posters load with a legible rating row on each cover', async () => {
-  const browser = await launchBrowser();
   try {
     const page = await browser.newPage();
     await page.goto(pageUrl);
@@ -192,5 +187,5 @@ test('three equally aligned posters load with a legible rating row on each cover
         assert.ok(row.fits, String(width));
       }
     }
-  } finally { await closeBrowser(browser); }
+  } finally { await browser.closePages(); }
 });

@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
@@ -8,7 +8,10 @@ import { pathToFileURL } from 'node:url';
 import { translateSetting } from '../../presentation/lampa/settings/settings_translations';
 import { readMessages, screenshots } from '../../../scripts/release/catalog';
 import { checksum } from '../../../scripts/release/artifact';
-import { closeBrowser, launchBrowser } from '../support/browser';
+import { createPageSession } from '../support/browser';
+
+const browser = createPageSession();
+after(browser.dispose);
 
 const languages = ['en', 'ru', 'uk', 'be', 'zh', 'pt', 'bg', 'he', 'cs', 'ro', 'fr', 'pl', 'lt', 'es'] as const;
 
@@ -24,7 +27,6 @@ function publish(dir: string, preview = false) {
 
 test('published site follows browser language, switches without resetting context and remembers the choice', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'localized-pages-'));
-  const browser = await launchBrowser();
   try {
     const url = publish(dir);
     const page = await browser.newPage({ locale: 'ru-RU', viewport: { width: 320, height: 720 } });
@@ -74,7 +76,9 @@ test('published site follows browser language, switches without resetting contex
     await fallback.locator('.copy').click();
     assert.match(await fallback.locator('[role=status]').innerText(), /manuellement/);
     assert.equal(await fallback.evaluate(() => getSelection()?.toString()), 'https://wh1testr1pe.github.io/ratemify/preview/ratemify.js');
-  } finally { await closeBrowser(browser); rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    try { await browser.closePages(); } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
 });
 
 test('every installation guide names Ratemify in the Stable update instructions', () => {
@@ -120,7 +124,6 @@ test('all guides keep Lampa compatibility visible, including on narrow screens',
     assert.ok(readFileSync(file, 'utf8').includes('Lampa 3.x'), file);
   }
   const dir = mkdtempSync(join(tmpdir(), 'mobile-guides-'));
-  const browser = await launchBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
     await page.goto(publish(dir));
@@ -130,7 +133,9 @@ test('all guides keep Lampa compatibility visible, including on narrow screens',
       await page.locator('select').selectOption(lang);
       assert.ok(await page.locator('.copy').first().evaluate(e => e.getBoundingClientRect().bottom <= innerHeight), lang);
     }
-  } finally { await closeBrowser(browser); rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    try { await browser.closePages(); } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
 });
 
 test('translated instructions use Lampa menu labels and match the actual settings on every device locale', () => {
@@ -153,7 +158,6 @@ test('translated instructions use Lampa menu labels and match the actual setting
 
 test('the language arrow is centered and inset from the frame in both directions and themes', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'language-picker-'));
-  const browser = await launchBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 320, height: 720 } });
     await page.goto(publish(dir));
@@ -196,12 +200,13 @@ test('the language arrow is centered and inset from the frame in both directions
         }
       }
     }
-  } finally { await closeBrowser(browser); rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    try { await browser.closePages(); } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
 });
 
 test('all localized screenshots decode at full HD resolution', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'gallery-'));
-  const browser = await launchBrowser();
   try {
     const file = join(dir, 'index.html');
     writeFileSync(file, '<!doctype html><title>Gallery</title>');
@@ -223,5 +228,7 @@ test('all localized screenshots decode at full HD resolution', async () => {
       }, urls);
       assert.deepEqual(failures, [], lang);
     }
-  } finally { await closeBrowser(browser); rmSync(dir, { recursive: true, force: true }); }
+  } finally {
+    try { await browser.closePages(); } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
 });
