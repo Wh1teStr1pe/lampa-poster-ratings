@@ -2,6 +2,8 @@
 
 Why: ADRs [0006](../../adr/0006-lampa-and-bootstrap.md), [0008](../../adr/0008-host-rendering.md), [0025](../../adr/0025-boundaries-by-types-and-rules.md).
 
+See [display compatibility](display-compatibility.md) for the resolutions, interface sizes and text scales.
+
 The presenter observes existing and newly inserted poster cards across catalog rows via DOM selectors. Collections are excluded. Detail pages arrive via Lampa's `full` event with type `complite` (host spelling). Presentation maps the host input once per preparation and calls the [public contract](../../../src/application/contracts/poster_ratings.ts).
 
 The controller wires host events and settings. A rating target pairs the current input and element with a renderer for its layout. The binding tracks the element and query signature, replaces stale subscriptions and delivers updates to the latest target. Changing feed metadata alone can refresh the text without restarting a pending lookup. Feed entries and detail pages share the score presenter and score blocks. The poster view owns its combined label, native vote visibility and compact spacing.
@@ -20,13 +22,15 @@ Both detail themes normally space adjacent scores by 0.45em of the score font. E
 
 Lampa sorts reactions by vote count. Cardify shows only the first reaction until the group receives focus. Its icon keeps the vote highlight and its count takes up its actual width. On focus, CSS hides only the plugin scores and removes the space they occupied. Updates still reach the same nodes, so leaving the group immediately reveals the latest scores. Empty or disabled reaction groups and standard Lampa details keep the scores visible.
 
-Cardify measures both focus states with the current controls, font and labels. It keeps the title width fixed and compresses the reaction gaps and counter padding only when space is tight. When either state cannot fit, both reserve the taller layout below the buttons. Expanded reactions can wrap separately on narrower screens. The body height accounts for Lampa's navigation bar and scroll inset so the panel stays inside ultrawide viewports. These Cardify rules use CSS `:has()` to apply only while the plugin displays scores.
+Cardify measures both focus states with the current controls, font and labels. It budgets for the widest visible action label while collapsed and for icon-only buttons when expanded. It keeps the title width fixed and compresses the reaction gaps and counter padding only if the expanded group needs more than the full panel width. Both focus states reserve the taller panel height, even when they fit beside the buttons. When either state cannot fit, both use the space below the buttons. A stacked panel starts reactions and scores on the left and keeps age and status on the right. Expanded reactions can wrap separately on narrower screens. Short screens first reclaim vertical spacing, then constrain the title if necessary. The panel can use up to 2em of the 2.5em scroll inset while keeping clear of navigation. The body height accounts for Lampa's navigation bar and scroll inset so the panel stays inside ultrawide viewports. These Cardify rules use CSS `:has()` to apply only while the plugin displays scores.
 
 When Lampa removes the reaction group and button, the scores stay visible. A flex gap separates the reaction group from the scores only when both share a line. No width is reserved for a missing group. The panel keeps the native 3.6em minimum height so the scores stay centered beside the buttons.
 
 For CUB, TMDB and unlabelled cards, the facade normalizes `vote_average` and includes it in the plan signature. This value belongs to the current view only. It never enters the shared cache or changes which ratings the plugin requests.
 
-The rounded, translucent badge stays centered at the top and wraps between scores on narrow posters. A container query reserves space for one, two or three lines according to poster width. TV labels keep the same offset on equally wide posters even when a score is missing or still loading. Lampa's icon row moves below the ratings while the badge is present. Older WebViews reserve space for three lines. Lampa alone decides which icons and viewing statuses to show.
+The rounded, translucent badge stays centered at the top and wraps between scores on narrow posters. Container queries reserve space for one, two or three lines according to poster width and line height. WebView can enlarge glyphs without changing em-based widths. The badge uses the difference between line height and em size to adjust spacing and font size. It leaves browser text scaling enabled. TV labels keep the same offset on equally wide posters even when a score is missing or still loading. Lampa's icon row moves below the ratings while the badge is present. Older WebViews reserve space for three lines. Lampa alone decides which icons and viewing statuses to show. A positive integer in `cub_hundred_fire` identifies reaction counts even when the displayed number is between 1 and 10.
+
+The feed header reserves room for the host artwork. A category that wraps starts below the scores, clear of the timeline. Torrent scores use a flex gap instead of individual offsets, so wrapped lines start at the poster edge.
 
 Quality and episode marks are independent host preferences. On focused wide cards with ratings, the episode or watch progress panel starts at the same height as the icon row. Without scores, Lampa positions the panel. Standard posters retain the native bottom position for progress. The plugin leaves quality labels untouched.
 
@@ -54,7 +58,7 @@ The plugin never requests another copy of the feed. A mounted feed entry draws i
 
 Every entry uses the same header slot, including trailers and episodes. The plugin inserts its group immediately before the category label and leaves the original label and its styles untouched. Both the score and its source use the label's 1.1em font size. The blocks match its 0.3em vertical padding. The gap between scores and the gap to the category both use 0.65em of the header font. A narrow header reduces horizontal padding inside the scores to leave the artwork clear.
 
-The feed keeps its original metadata node. When that node contains inline scores, a sibling displays just the remaining year and countries while the header shows ratings. Other metadata stays in place. If there are no scores, no group or extra gap remains.
+The feed keeps its original metadata node. When that node contains inline scores, a sibling displays just the remaining year and countries while the header shows ratings. The copy follows the host's 580px font breakpoint and is removed when its native field disappears. Other metadata stays in place. If there are no scores, no group or extra gap remains.
 
 ## Settings language
 

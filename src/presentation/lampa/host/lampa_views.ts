@@ -19,6 +19,15 @@ export function activeRatingsView(card: Card, detail: boolean): HTMLElement | nu
   return card.querySelector<HTMLElement>(detail ? lampaMarkup.detailRatings : lampaMarkup.posterRatings);
 }
 
+// Lampa uses this counter instead of the average in its native vote slot.
+export function hasPosterCount(card: Card) {
+  const data = card.card_data;
+  if (!data || typeof data !== 'object' || !('cub_hundred_fire' in data)) return false;
+  const raw = data.cub_hundred_fire;
+  const count = typeof raw === 'string' ? Number(raw) : raw;
+  return typeof count === 'number' && Number.isSafeInteger(count) && count > 0;
+}
+
 // Collections can reuse a poster element but have no title ratings.
 export function readPosterCard(card: Card) {
   return card.matches(lampaMarkup.collection) ? null : readCard(card.card_data);

@@ -1,17 +1,12 @@
 import { lampaMarkup as l } from '../markup/lampa_markup';
+import { compression } from './spacing';
+import { fitCardify, resetCardify } from './cardify_layout';
 import { pluginMarkers as m } from './plugin_markers';
 
 function reset(controls: HTMLElement) {
   delete controls.dataset.lprLabels;
   controls.style.removeProperty('--lpr-label-tight');
-  delete controls.dataset.lprStack;
-  controls.style.removeProperty('--lpr-tight');
-  controls.style.removeProperty('--lpr-height');
-}
-
-// Account for rounding across multiple gaps without shrinking the text.
-function compression(full: number, minimum: number, available: number) {
-  return Math.min(1, (full - available + 1) / (full - minimum));
+  resetCardify(controls);
 }
 
 // Fit the score line independently of reaction focus, including when reactions are disabled.
@@ -41,37 +36,8 @@ function fit(controls: HTMLElement) {
   fitLabels(controls, row, width);
   const panel = controls.querySelector<HTMLElement>(l.cardifyRatings);
   const buttons = controls.querySelector<HTMLElement>(l.buttons);
-  if (panel && buttons && panel.querySelector(l.reaction)) fitPanel(controls, panel, buttons, width);
-}
-
-function fitPanel(controls: HTMLElement, panel: HTMLElement, buttons: HTMLElement, width: number) {
-  const tightness = (value: number) => controls.style.setProperty('--lpr-tight', String(value));
-  controls.dataset.lprProbe = 'closed';
-  try {
-    tightness(0);
-    const available = width - buttons.getBoundingClientRect().width;
-    const closedFits = panel.getBoundingClientRect().width <= available;
-    controls.dataset.lprProbe = 'open';
-    if (closedFits) {
-      const full = panel.getBoundingClientRect().width;
-      if (full <= available) return;
-      tightness(1);
-      const minimum = panel.getBoundingClientRect().width;
-      if (minimum <= available) {
-        tightness(compression(full, minimum, available));
-        return;
-      }
-    }
-    controls.dataset.lprStack = '';
-    tightness(1);
-    // A single reaction can be wider collapsed than expanded at minimum spacing.
-    const expanded = parseFloat(getComputedStyle(panel).height);
-    controls.dataset.lprProbe = 'closed';
-    const collapsed = parseFloat(getComputedStyle(panel).height);
-    controls.style.setProperty('--lpr-height', Math.max(expanded, collapsed) + 'px');
-  } finally {
-    delete controls.dataset.lprProbe;
-  }
+  if (!panel || !buttons) return;
+  fitCardify(controls, panel, buttons, width);
 }
 
 // A detail header owns its observers only while bound. Focus switches use CSS alone.
@@ -91,6 +57,8 @@ export function createDetailLayout() {
     });
     const content = new MutationObserver(measure);
     resize.observe(controls);
+    const body = controls.closest(l.cardifyBody);
+    if (body) resize.observe(body);
     content.observe(controls, { childList: true, characterData: true, subtree: true });
     const dispose = () => {
       resize.disconnect();
