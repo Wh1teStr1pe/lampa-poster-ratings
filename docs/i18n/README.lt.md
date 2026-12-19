@@ -18,7 +18,7 @@ IMDb, „Kinopoisk“ ir TMDB įvertinimai plakatuose, sraute, filmų bei serial
 https://wh1testr1pe.github.io/ratemify/ratemify.js
 ```
 
-Jei jau naudojate „Lampa Poster Ratings“, pakeiskite esamą adresą. Nustatymai, podėlis ir pasirinktas pavadinimas išliks. Norėdami atnaujinti Stable, paleiskite „Lampa“ iš naujo.
+Norėdami atnaujinti „Ratemify“ kanale „Stable“, paleiskite „Lampa“ iš naujo. Jei plėtinio įraše liko sena nuoroda, prieš paleisdami programą iš naujo pakeiskite ją aukščiau pateikta nuoroda. Nustatymai, podėlyje saugomi įvertinimai ir pasirinktas pavadinimas išliks.
 
 [Kaip įdiegti](https://wh1testr1pe.github.io/ratemify/?lang=lt) · [Stable](https://github.com/Wh1teStr1pe/ratemify/releases/latest) · [Pakeitimų istorija](https://wh1testr1pe.github.io/ratemify/CHANGELOG.md)
 

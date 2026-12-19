@@ -26,7 +26,7 @@
   "cardify": "Detail s Cardify",
   "feed": "Kanál",
   "settings": "Nastavení",
-  "migration": "Pokud už máte Lampa Poster Ratings, upravte stávající adresu. Nastavení, mezipaměť i vlastní název zůstanou zachovány. Pro aktualizaci Stable restartujte aplikaci.",
+  "migration": "Chcete-li aktualizovat Ratemify na kanálu Stable, restartujte aplikaci Lampa. Pokud jste rozšíření nainstalovali pomocí starého odkazu, nejprve ho ve stávající položce nahraďte odkazem výše. Nastavení, mezipaměť hodnocení i vlastní název zůstanou zachovány.",
   "backup": "Pokud GitHub Pages není dostupný, stáhněte ratemify.js z posledního vydání Stable.",
   "controls": "Nastavení používá jazyk aplikace Lampa (14 jazyků). IMDb a Kinopoisk lze zapnout samostatně.",
   "refresh": "Načte chybějící či zastaralá hodnocení IMDb a KP. Po vypnutí se použijí jen data aplikace a místní mezipaměť.",

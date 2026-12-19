@@ -26,7 +26,7 @@
   "cardify": "Puslapis su „Cardify“",
   "feed": "Srautas",
   "settings": "Nustatymai",
-  "migration": "Jei jau naudojate „Lampa Poster Ratings“, pakeiskite esamą adresą. Nustatymai, podėlis ir pasirinktas pavadinimas išliks. Norėdami atnaujinti Stable, paleiskite „Lampa“ iš naujo.",
+  "migration": "Norėdami atnaujinti „Ratemify“ kanale „Stable“, paleiskite „Lampa“ iš naujo. Jei plėtinio įraše liko sena nuoroda, prieš paleisdami programą iš naujo pakeiskite ją aukščiau pateikta nuoroda. Nustatymai, podėlyje saugomi įvertinimai ir pasirinktas pavadinimas išliks.",
   "backup": "Jei „GitHub Pages“ nepasiekiama, atsisiųskite ratemify.js iš naujausios Stable laidos.",
   "controls": "Nustatymų kalba atitinka „Lampa“ kalbą (14 kalbų). IMDb ir „Kinopoisk“ galima įjungti atskirai.",
   "refresh": "Gauna trūkstamus ar pasenusius IMDb ir KP įvertinimus. Išjungus naudojami tik „Lampa“ ir vietinio podėlio duomenys.",

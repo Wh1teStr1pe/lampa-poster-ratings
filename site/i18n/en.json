@@ -26,7 +26,7 @@
   "cardify": "Title page with Cardify",
   "feed": "Feed",
   "settings": "Settings",
-  "migration": "Already have Lampa Poster Ratings? Edit its URL to keep your settings and cached scores. Custom names stay unchanged. Restart Lampa to get new Stable releases.",
+  "migration": "Restart Lampa to update Ratemify on the Stable channel. If the extension still uses an old URL, replace it with the URL above before restarting. Your settings, cached ratings and custom name will stay the same.",
   "backup": "If GitHub Pages is unavailable, download ratemify.js from the latest Stable release.",
   "controls": "Settings follow the Lampa language (14 supported). Toggle IMDb and Kinopoisk separately.",
   "refresh": "Fetch missing or outdated IMDb and KP scores. Turn this off to use only Lampa and the local cache.",

@@ -18,7 +18,7 @@ Compare IMDb, Kinopoisk and TMDB scores on posters, in your feed, on title pages
 https://wh1testr1pe.github.io/ratemify/ratemify.js
 ```
 
-Already have Lampa Poster Ratings? Edit its URL to keep your settings and cached scores. Custom names stay unchanged. Restart Lampa to get new Stable releases.
+Restart Lampa to update Ratemify on the Stable channel. If the extension still uses an old URL, replace it with the URL above before restarting. Your settings, cached ratings and custom name will stay the same.
 
 [Install](https://wh1testr1pe.github.io/ratemify/?lang=en) · [Stable](https://github.com/Wh1teStr1pe/ratemify/releases/latest) · [Changelog](https://wh1testr1pe.github.io/ratemify/CHANGELOG.md)
 

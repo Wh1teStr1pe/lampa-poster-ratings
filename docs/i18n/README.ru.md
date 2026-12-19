@@ -18,7 +18,7 @@ Lampa 3.x · Cardify
 https://wh1testr1pe.github.io/ratemify/ratemify.js
 ```
 
-Если у вас уже есть Lampa Poster Ratings, замените ссылку в существующей записи. Настройки, кеш оценок и заданное вами имя сохранятся. Для обновления Stable перезапустите Lampa.
+Чтобы обновить Ratemify на канале Stable, перезапустите Lampa. Если в настройках расширения указана старая ссылка, сначала замените её на ссылку выше. Настройки, кеш оценок и заданное вами имя сохранятся.
 
 [Как установить](https://wh1testr1pe.github.io/ratemify/?lang=ru) · [Stable](https://github.com/Wh1teStr1pe/ratemify/releases/latest) · [Изменения](https://wh1testr1pe.github.io/ratemify/CHANGELOG.md)
 

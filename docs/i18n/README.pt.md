@@ -18,7 +18,7 @@ Veja as notas do IMDb, Kinopoisk e TMDB nos pôsteres, no feed, nas fichas e no 
 https://wh1testr1pe.github.io/ratemify/ratemify.js
 ```
 
-Já usa o Lampa Poster Ratings? Edite a URL existente para manter as configurações, o cache e o nome personalizado. Reinicie o Lampa para atualizar o Stable.
+Para atualizar o Ratemify no canal Stable, reinicie o Lampa. Se você instalou a extensão com um link antigo, primeiro substitua esse link pelo indicado acima na entrada existente. Suas configurações, o cache de avaliações e o nome personalizado serão mantidos.
 
 [Como instalar](https://wh1testr1pe.github.io/ratemify/?lang=pt) · [Stable](https://github.com/Wh1teStr1pe/ratemify/releases/latest) · [Histórico](https://wh1testr1pe.github.io/ratemify/CHANGELOG.md)
 
