@@ -15,6 +15,15 @@ const path = '.github/workflows/delivery.yml';
 const yaml = (globalThis as unknown as { Bun: { YAML: { parse(text: string): unknown } } }).Bun.YAML;
 const workflow = () => yaml.parse(readFileSync(path, 'utf8')) as Workflow;
 
+test('marking an unchanged draft ready keeps the original checks running', () => {
+  const { on } = workflow();
+  const pull = on.pull_request as { types: string[]; branches: string[] };
+  assert.deepEqual(pull.branches, ['main']);
+  const triggers = (actions: string[]) => actions.filter(action => pull.types.includes(action));
+  assert.deepEqual(triggers(['opened', 'ready_for_review']), ['opened']);
+  assert.deepEqual(triggers(['reopened', 'synchronize', 'edited']), ['reopened', 'synchronize', 'edited']);
+});
+
 test('untrusted changes cannot publish releases, attestations or Pages', () => {
   const { jobs, permissions, on } = workflow();
   assert.deepEqual(Object.keys(on).sort(), ['pull_request', 'push', 'workflow_dispatch']);
