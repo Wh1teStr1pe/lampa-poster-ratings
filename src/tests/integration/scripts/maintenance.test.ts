@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import ts from 'typescript';
+import { requestTimeout, upstream } from '../../../../scripts/ci/upstream_revisions';
 
 type Job = { name: string; if: string; permissions?: Record<string, string>; steps: {uses?: string; run?: string}[] };
 type Schedule = { on: { schedule: {cron: string}[]; workflow_dispatch: unknown }; jobs: Record<string, Job> };
@@ -131,5 +132,16 @@ test('daily maintenance reports Lampa and Cardify separately without gating deli
     assert.deepEqual(job.permissions, { contents: 'read' });
     assert.ok(job.steps.some(step => step.run === 'bun scripts/ci/check_upstream.ts ' + id));
     assert.ok(!delivery.includes('check_upstream.ts'));
+  }
+});
+
+test('even serial upstream timeouts leave two minutes for setup and reporting', () => {
+  const { jobs } = yaml.parse(readFileSync('.github/workflows/maintenance.yml', 'utf8')) as Schedule;
+  for (const id of ['lampa', 'cardify']) {
+    const job = jobs[id] as Job & { 'timeout-minutes': number };
+    const limits = [requestTimeout(), requestTimeout(), ...upstream(id).paths.map(requestTimeout)];
+    assert.ok(limits.every(ms => ms > 0));
+    const total = limits.reduce((sum, ms) => sum + ms, 0);
+    assert.ok(total <= (job['timeout-minutes'] - 2) * 60_000, id + ' allows ' + total + ' ms of API calls');
   }
 });
