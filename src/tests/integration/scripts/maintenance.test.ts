@@ -118,3 +118,18 @@ test('monthly jobs execute the behavioral suites for each mutated boundary', () 
     for (const suite of suites) assert.ok(tests.includes('src/tests/' + suite), file + ' needs ' + suite);
   }
 });
+
+test('daily maintenance reports Lampa and Cardify separately without gating delivery', () => {
+  const { jobs } = yaml.parse(readFileSync('.github/workflows/maintenance.yml', 'utf8')) as Schedule;
+  const delivery = readFileSync('.github/workflows/delivery.yml', 'utf8');
+  for (const id of ['lampa', 'cardify']) {
+    const job = jobs[id];
+    assert.ok(job, 'Missing daily monitor for ' + id);
+    assert.equal(job.name, 'compatibility / ' + id);
+    assert.equal(job.if, jobs.dependencies!.if);
+    assert.ok(!('needs' in job));
+    assert.deepEqual(job.permissions, { contents: 'read' });
+    assert.ok(job.steps.some(step => step.run === 'bun scripts/ci/check_upstream.ts ' + id));
+    assert.ok(!delivery.includes('check_upstream.ts'));
+  }
+});

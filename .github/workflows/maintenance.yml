@@ -43,6 +43,34 @@ jobs:
       - run: bun audit --audit-level=high
       - run: bash .github/ci/osv.sh
 
+  lampa:
+    name: compatibility / lampa
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '17 4 * * *' || inputs.suite == 'daily')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+      - *tools
+      - run: bun scripts/ci/check_upstream.ts lampa
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  cardify:
+    name: compatibility / cardify
+    if: github.ref == 'refs/heads/main' && (github.event.schedule == '17 4 * * *' || inputs.suite == 'daily')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+      - *tools
+      - run: bun scripts/ci/check_upstream.ts cardify
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   workflows:
     name: security / workflows
     if: github.ref == 'refs/heads/main' && (github.event.schedule == '17 4 * * *' || inputs.suite == 'daily')

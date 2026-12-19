@@ -71,9 +71,30 @@ The [maintenance workflow](../.github/workflows/maintenance.yml) runs only on ma
 
 | When | Suite | Checks |
 | --- | --- | --- |
-| Daily at 09:17 | daily | Dependency advisories, online zizmor, workflow syntax, Stable, Preview and release mirror downloads and browser startup |
+| Daily at 09:17 | daily | Lampa and Cardify revisions, dependency advisories, online zizmor, workflow syntax, Stable, Preview and release mirror downloads and browser startup |
 | Tuesdays at 09:37 | weekly | CodeQL, history scan, OpenSSF Scorecard without public publication, 25,000 model sequences, incremental Stryker in five parallel jobs, current and previous Chromium, release provenance and rebuild |
 | First of each month at 10:17 | monthly | Fresh mutation analysis by layer and a simulated 100,000-row Chromium endurance run |
+
+### Upstream revision checks
+
+Daily runs two independent jobs, `compatibility / lampa` and `compatibility / cardify`. Each resolves the upstream main branch once and reads file bytes at that commit through the GitHub API. Lampa tracks `app.min.js` and `css/app.css` in [yumata/lampa](https://github.com/yumata/lampa). Cardify tracks only `cardify.js` in [lampaplugins/store](https://github.com/lampaplugins/store). Neither job executes downloaded code.
+
+- Green means every tracked SHA-256 matches the [reviewed baseline](../.github/ci/upstream-revisions.json). Other commits in the same repository do not change this result.
+- Yellow means a file changed or could not be verified. The job emits a warning and succeeds. Check the file table, comparison link and digests in the run summary. A warning does not block delivery or establish incompatibility.
+
+To check locally, sign in with GitHub CLI and run either command from the repository root.
+
+```sh
+bun scripts/ci/check_upstream.ts lampa
+```
+
+```sh
+bun scripts/ci/check_upstream.ts cardify
+```
+
+After reviewing and testing an upstream change, update that project's full commit and all its SHA-256 values together in a pull request. Never advance the baseline on a failed lookup. The comparison does not certify browser behavior.
+
+### Weekly and monthly checks
 
 The root project uses one direct browser dependency, `@playwright/test`. Run its local CLI with `bun run playwright install chromium`. The weekly compatibility job installs a separate browser from the lockfile in `.github/ci/compat` in a temporary directory. When upgrading the main browser, refresh this pin to the previous Playwright minor line and test both engines against the current runner.
 
