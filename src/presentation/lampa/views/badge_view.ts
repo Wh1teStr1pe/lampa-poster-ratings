@@ -5,7 +5,7 @@ import { pluginMarkers as m } from './plugin_markers';
 // Character budget of a single line at the standard poster width.
 const regularLineCapacity = 28;
 
-export function drawBadge(view: HTMLElement, model: PosterBadgeViewModel) {
+export function drawBadge(view: HTMLElement, model: PosterBadgeViewModel, hasCounter = false) {
   let badge = view.querySelector<HTMLElement>(':scope > .' + m.posterBadge);
   if (!model.labels.length) {
     badge?.remove();
@@ -22,7 +22,7 @@ export function drawBadge(view: HTMLElement, model: PosterBadgeViewModel) {
   if (badge.classList.contains(m.compactBadge) !== compact) badge.classList.toggle(m.compactBadge, compact);
   // Lampa also uses the vote slot for reaction counts such as 14.6K.
   const native = view.querySelector(':scope > ' + lampaMarkup.posterNativeVote)?.textContent?.trim();
-  const count = !!native && !/^([0-9]([.,][0-9]+)?|10([.,]0+)?)$/.test(native);
+  const count = hasCounter || !!native && !/^([0-9]([.,][0-9]+)?|10([.,]0+)?)$/.test(native);
   if (view.classList.contains(m.posterHasCount) !== count) view.classList.toggle(m.posterHasCount, count);
   if (!view.classList.contains(m.posterHasRatings)) view.classList.add(m.posterHasRatings);
 }

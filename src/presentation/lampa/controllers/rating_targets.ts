@@ -1,6 +1,6 @@
 import type { FeedCard } from '../host/feed_cards';
 import type { LampaHost } from '../host/lampa_host';
-import { activeRatingsView, isFeedItem, isTorrentHeader, readTorrentCard, readPosterCard, type Card } from '../host/lampa_views';
+import { activeRatingsView, hasPosterCount, isFeedItem, isTorrentHeader, readTorrentCard, readPosterCard, type Card } from '../host/lampa_views';
 import { readCard } from '../host/read_card';
 import { presentDetailRatings } from '../presenters/detail_ratings_presenter';
 import { presentPosterBadge } from '../presenters/poster_badge_presenter';
@@ -49,7 +49,7 @@ export function createRatingTargets(
     }
     return {
       element, input: readPosterCard(card), priority: () => inViewport(card) ? 'visible' : 'background',
-      show: (ratings, tmdb) => drawBadge(element, presentPosterBadge(ratings, tmdb)),
+      show: (ratings, tmdb) => drawBadge(element, presentPosterBadge(ratings, tmdb), hasPosterCount(card)),
     };
   }
   return { read, detach: layout.detach, advance: handoff.advance, reset: handoff.reset };

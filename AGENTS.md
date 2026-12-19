@@ -63,9 +63,11 @@ Use real browser viewport dimensions in CSS pixels. Test every listed size for t
 | HD and compact desktops | 1024×576, 1024×768, 1152×648, 1280×720, 1280×800, 1280×1024, 1360×768, 1366×768, 1440×900, 1536×864, 1600×900, 1680×1050 |
 | Full HD to QHD | 1920×1080, 1920×1200, 2048×1152, 2560×1440, 2560×1600 |
 | Ultrawide | 2560×1080, 3440×1440, 3840×1080, 3840×1600, 5120×1440, 5120×2160 |
-| 4K and 5K | 3840×2160, 4096×2160, 5120×2880 |
+| 4K to 8K | 3840×2160, 4096×2160, 5120×2880, 7680×4320 |
 
 - For Lampa, exercise Small (90%), Normal (100%) and Larger (105%) at each applicable size. Use Lampa's minimum font size. Test both standard and Cardify layouts where supported. For the installation site, include browser zoom and text reflow.
+- Vary text independently of Lampa interface size and display density. At each applicable viewport and Lampa size, test 85%, 100%, 105%, 110%, 115%, 120%, 125%, 130%, 150%, 175% and 200% text. Include the X5 profile (1920×1080 display, 1280×720 CSS pixels, DPR 1.5, 115% text). Record browser text scaling separately from physical Android font scaling.
+- Preserve the original layout through 130% on standard cards. At larger sizes and on narrow surfaces, let complete scores wrap without clipping, overlapping host controls or moving content on focus. Check the first score of every wrapped line against the leading edge and compare the same content at the same scale before and after the change.
 - Check representative scaled displays in addition to native viewports. Include 125%, 150%, 175%, 200%, 250% and 300% where applicable. Record the effective CSS viewport and pixel ratio. A diagonal in inches alone cannot determine either value.
 - Exercise relevant states before, during and after focus changes, loading and optional controls appearing or disappearing. Check long labels, large counts, clipping, overlap, unintended movement and restoration. Keep regression tests for failures.
 - Report the tested resolutions, scales, themes and limitations. Label physical captures and emulations separately. Keep paired screenshots of distinct outcomes outside the repository unless requested or needed as test baselines.

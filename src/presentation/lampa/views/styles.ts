@@ -1,40 +1,8 @@
+import { badgeStyle } from './poster_styles';
 import { cardifyStyle } from './cardify_styles';
 import { displayOrder, displayedSources } from '../sources/displayed_sources';
 import { lampaMarkup } from '../markup/lampa_markup';
 import { pluginMarkers as m } from './plugin_markers';
-
-const poster = '.' + m.posterHasRatings;
-const icons = poster + ' > ' + lampaMarkup.posterIcons;
-// On wide cards Lampa places episode progress at the top instead of the bottom.
-const wideProgress = lampaMarkup.widePoster + ' ' + poster + ' > ' + lampaMarkup.watched;
-const belowRatings = icons + ', ' + wideProgress;
-const cardView = lampaMarkup.poster + ' ' + lampaMarkup.posterRatings;
-const typeLabel = cardView + ' > ' + lampaMarkup.posterType;
-
-// Keep the native vote's proportions with a smaller font for three labelled scores.
-// Reserve the same space on equally wide posters, even before scores arrive.
-// Each extra line takes 0.82em. The TV tag uses 0.8em, so scale its offset by 1.25.
-const badgeStyle = `
-  ${poster}:not(.${m.posterHasCount}) > ${lampaMarkup.posterNativeVote} { display:none!important }
-  .${m.posterBadge} {
-    display:inline-block;padding:.2em .5em;background:rgba(0,0,0,.5);color:white;border-radius:1em;
-    font-weight:700;line-height:1;pointer-events:none;box-sizing:border-box;white-space:normal;text-align:center;
-    position:absolute;z-index:2;top:.35em;left:50%;transform:translateX(-50%);width:max-content;
-    max-width:calc(100% - .7em);font-size:.82em
-  }
-  .${m.posterBadge} > span { white-space:nowrap }
-  .${m.posterBadge}.${m.compactBadge} { letter-spacing:-.06em }
-  ${cardView} { container:lpr-poster / inline-size }
-  ${belowRatings}, ${typeLabel} { --lpr-row:3.48 }
-  ${belowRatings} { top:calc(var(--lpr-row) * 1em)!important }
-  ${typeLabel} { top:calc(var(--lpr-row) * 1.25em)!important }
-  @container lpr-poster (min-width:9em) {
-    ${belowRatings}, ${typeLabel} { --lpr-row:2.66 }
-  }
-  @container lpr-poster (min-width:12.5em) {
-    ${belowRatings}, ${typeLabel} { --lpr-row:1.84 }
-  }
-`;
 
 // Lampa's other native scores are hidden too, since the plugin's scores replace the row's ratings.
 const nativeScores = Object.freeze([...lampaMarkup.detailNativeScores, ...displayOrder.map(source => displayedSources[source].nativeScore)]);
@@ -48,7 +16,7 @@ const separate = lampaMarkup.detailControls + '[data-lpr-labels="separate"] ' + 
 const detailStyle = `
   ${nativeScores.map(native => detail + ' > .' + native).join(',')} { display:none!important }
   ${score} > div:last-child { display:block }
-  ${score} > div:first-child { width:auto;min-width:1.8em;white-space:nowrap }
+  ${score} > div:first-child { width:auto;min-width:1.8em;white-space:nowrap;min-height:1.12lh }
   ${detail} > ${score} { margin-right:0!important }
   ${detail} > ${score} + ${score} { margin-left:.45em!important }
   ${detail} > ${score} + :is(${lampaMarkup.detailLabels}) { margin-left:1em!important }
@@ -69,12 +37,27 @@ const detailStyle = `
 `;
 
 // Match the native feed label's line height, vertical padding and corner radius.
+const ratedHeader = lampaMarkup.feedHeader + ':has(> .' + m.feedRow + ')';
+const feedArtwork = ':has(> ' + lampaMarkup.feedArtwork + ') > ' + ratedHeader;
 const feedStyle = `
   .${m.feedMetadata} + ${lampaMarkup.feedInfo} { display:none!important }
   .${m.feedMetadata} { font-size:1.3em;opacity:.5;margin-top:.7em }
+  @media (max-width:580px) {
+    .${m.feedMetadata} { font-size:1.1em }
+  }
   ${lampaMarkup.feedMini} .${m.feedMetadata} { font-size:1.1em }
-  ${lampaMarkup.feedHeader}:has(> .${m.feedRow}) { container:lpr-feed / inline-size }
-  .${m.feedRow} { --lpr-feed-gap:.65em;display:flex;align-items:center;gap:var(--lpr-feed-gap);margin-right:var(--lpr-feed-gap) }
+  ${ratedHeader} { container:lpr-feed / inline-size;flex-wrap:wrap;row-gap:.5em;box-sizing:border-box }
+  /* Leave the native timeline clear when a whole category moves to a new line. */
+  ${ratedHeader}:has(> ${lampaMarkup.feedIcon}) { padding-left:3.8em }
+  ${ratedHeader} > ${lampaMarkup.feedIcon} { margin-left:-3.8em }
+  /* The absolute image is 8% from the right. Episodes and trailers use a 35% preview. */
+  @media (min-width:401px) {
+    ${lampaMarkup.feedItem}${feedArtwork} { max-width:64% }
+  }
+  @media (min-width:768px) {
+    ${lampaMarkup.feedItem}:is(${lampaMarkup.feedWithPreview})${feedArtwork} { max-width:calc(57% - 1.35em) }
+  }
+  .${m.feedRow} { --lpr-feed-gap:.65em;display:flex;flex-wrap:wrap;align-items:center;gap:var(--lpr-feed-gap);margin-right:var(--lpr-feed-gap) }
   .${m.feedRow} > .${m.feedScore} { margin:0;font-size:1.1em;line-height:1;white-space:nowrap;flex-shrink:0 }
   .${m.feedRow} > .${m.feedScore} > div:first-child {
     width:auto;height:auto;min-width:1.8em;padding:.3em .32em;border-radius:inherit
@@ -90,7 +73,12 @@ const feedStyle = `
 const torrentStyle = `
   .${m.torrentActive} { flex-wrap:wrap;margin-bottom:1.35em }
   .${m.torrentActive} ${lampaMarkup.torrentVote} { display:none!important }
-  .${m.torrentRow} { display:flex;align-items:center;width:100%;margin-top:1em;flex-wrap:wrap;row-gap:.45em }
+  .${m.torrentRow} { display:flex;align-items:center;width:100%;margin-top:1em;flex-wrap:wrap;gap:.45em .6525em }
+  .${m.torrentRow} > ${score} + ${score} { margin-left:0!important }
+  @supports (width:1lh) {
+    .${m.torrentRow} > ${score} > div:last-child { padding-inline:clamp(.2em,calc(1.7em - 1.2lh),.5em) }
+    .${m.torrentRow} { column-gap:clamp(.29em,calc(2.1025em - 1.45lh),.6525em) }
+  }
   @supports (font-size:1cqi) {
     .${m.torrentActive} { container-type:inline-size }
     .${m.torrentRow} { font-size:min(1em,5.1cqi) }

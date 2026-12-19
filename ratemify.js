@@ -192,7 +192,7 @@ SOFTWARE.
     throw Error('Dynamic require of "' + X + '" is not supported');
   });
   // node_modules/@tanstack/query-core/build/modern/subscribable.js
-  var r = class {
+  var t = class {
     constructor() {
       this.listeners = /* @__PURE__ */ new Set, this.subscribe = this.subscribe.bind(this);
     }
@@ -209,7 +209,7 @@ SOFTWARE.
   };
 
   // node_modules/@tanstack/query-core/build/modern/focusManager.js
-  var f7 = class extends r {
+  var l7 = class extends t {
     #X;
     #Z;
     #Y;
@@ -255,16 +255,16 @@ SOFTWARE.
         return this.#X;
       return globalThis.document?.visibilityState !== "hidden";
     }
-  }, i1 = new f7;
+  }, e1 = new l7;
 
   // node_modules/@tanstack/query-core/build/modern/timeoutManager.js
-  var k7 = {
+  var c7 = {
     setTimeout: (X, Z) => setTimeout(X, Z),
     clearTimeout: (X) => clearTimeout(X),
     setInterval: (X, Z) => setInterval(X, Z),
     clearInterval: (X) => clearInterval(X)
-  }, b7 = class {
-    #X = k7;
+  }, n7 = class {
+    #X = c7;
     #Z = !1;
     setTimeoutProvider(X) {
       this.#X = X;
@@ -281,26 +281,26 @@ SOFTWARE.
     clearInterval(X) {
       this.#X.clearInterval(X);
     }
-  }, S1 = new b7;
-  function M9(X) {
+  }, q1 = new n7;
+  function b9(X) {
     setTimeout(X, 0);
   }
 
   // node_modules/@tanstack/query-core/build/modern/notifyManager.js
-  var h7 = M9;
-  function y7() {
+  var i7 = b9;
+  function s7() {
     let X = [], Z = 0, Y = (W) => {
       W();
     }, $ = (W) => {
       W();
-    }, J = h7, z = (W) => {
+    }, J = i7, G = (W) => {
       if (Z)
         X.push(W);
       else
         J(() => {
           Y(W);
         });
-    }, G = () => {
+    }, z = () => {
       let W = X;
       if (X = [], W.length)
         J(() => {
@@ -319,18 +319,18 @@ SOFTWARE.
           H = W();
         } finally {
           if (Z--, !Z)
-            G();
+            z();
         }
         return H;
       },
       batchCalls: (W) => {
         return (...H) => {
-          z(() => {
+          G(() => {
             W(...H);
           });
         };
       },
-      schedule: z,
+      schedule: G,
       setNotifyFunction: (W) => {
         Y = W;
       },
@@ -342,30 +342,30 @@ SOFTWARE.
       }
     };
   }
-  var q = y7();
+  var q = s7();
 
   // node_modules/@tanstack/query-core/build/modern/utils.js
-  var h2 = typeof window > "u" || "Deno" in globalThis;
+  var m2 = typeof window > "u" || "Deno" in globalThis;
   function f() {}
-  function x9(X, Z) {
+  function v9(X, Z) {
     return typeof X === "function" ? X(Z) : X;
   }
-  function q9(X) {
+  function g9(X) {
     return typeof X === "number" && X >= 0 && X !== 1 / 0;
   }
-  function w9(X, Z) {
+  function m9(X, Z) {
     return Math.max(X + (Z || 0) - Date.now(), 0);
   }
-  function J1(X, Z) {
+  function z1(X, Z) {
     return typeof X === "function" ? X(Z) : X;
   }
-  function r1(X, Z) {
-    let { type: Y = "all", exact: $, fetchStatus: J, predicate: z, queryKey: G, stale: W } = X;
-    if (G) {
+  function X2(X, Z) {
+    let { type: Y = "all", exact: $, fetchStatus: J, predicate: G, queryKey: z, stale: W } = X;
+    if (z) {
       if ($) {
-        if (Z.queryHash !== x1(G, Z.options))
+        if (Z.queryHash !== w1(z, Z.options))
           return !1;
-      } else if (!a(Z.queryKey, G))
+      } else if (!e(Z.queryKey, z))
         return !1;
     }
     if (Y !== "all") {
@@ -379,19 +379,19 @@ SOFTWARE.
       return !1;
     if (J && J !== Z.state.fetchStatus)
       return !1;
-    if (z && !z(Z))
+    if (G && !G(Z))
       return !1;
     return !0;
   }
-  function a1(X, Z) {
-    let { exact: Y, status: $, predicate: J, mutationKey: z } = X;
-    if (z) {
+  function Z2(X, Z) {
+    let { exact: Y, status: $, predicate: J, mutationKey: G } = X;
+    if (G) {
       if (!Z.options.mutationKey)
         return !1;
       if (Y) {
-        if (g(Z.options.mutationKey) !== g(z))
+        if (m(Z.options.mutationKey) !== m(G))
           return !1;
-      } else if (!a(Z.options.mutationKey, z))
+      } else if (!e(Z.options.mutationKey, G))
         return !1;
     }
     if ($ && Z.state.status !== $)
@@ -400,15 +400,15 @@ SOFTWARE.
       return !1;
     return !0;
   }
-  function x1(X, Z) {
-    return (Z?.queryKeyHashFn || g)(X);
+  function w1(X, Z) {
+    return (Z?.queryKeyHashFn || m)(X);
   }
-  function g(X) {
-    return JSON.stringify(X, (Z, Y) => b2(Y) ? Object.keys(Y).sort().reduce(($, J) => {
+  function m(X) {
+    return JSON.stringify(X, (Z, Y) => g2(Y) ? Object.keys(Y).sort().reduce(($, J) => {
       return $[J] = Y[J], $;
     }, {}) : Y);
   }
-  function a(X, Z) {
+  function e(X, Z) {
     if (X === Z)
       return !0;
     if (typeof X !== typeof Z)
@@ -420,32 +420,32 @@ SOFTWARE.
         if (Z.length > X.length)
           return !1;
         for (let $ = 0;$ < Z.length; $++)
-          if (!a(X[$], Z[$]))
+          if (!e(X[$], Z[$]))
             return !1;
         return !0;
       }
       let Y = Object.keys(Z);
       for (let $ of Y)
-        if (!a(X[$], Z[$]))
+        if (!e(X[$], Z[$]))
           return !1;
       return !0;
     }
     return !1;
   }
-  var v7 = Object.prototype.hasOwnProperty;
-  function y2(X, Z, Y = 0) {
+  var o7 = Object.prototype.hasOwnProperty;
+  function p2(X, Z, Y = 0) {
     if (X === Z)
       return X;
     if (Y > 500)
       return Z;
-    let $ = C9(X) && C9(Z);
-    if (!$ && !(b2(X) && b2(Z)))
+    let $ = h9(X) && h9(Z);
+    if (!$ && !(g2(X) && g2(Z)))
       return Z;
-    let J = ($ ? X : Object.keys(X)).length, z = $ ? Z : Object.keys(Z), G = z.length, W = $ ? Array(G) : {}, H = 0;
-    for (let N = 0;N < G; N++) {
-      let V = $ ? N : z[N], U = X[V], Q = Z[V];
+    let J = ($ ? X : Object.keys(X)).length, G = $ ? Z : Object.keys(Z), z = G.length, W = $ ? Array(z) : {}, H = 0;
+    for (let N = 0;N < z; N++) {
+      let V = $ ? N : G[N], U = X[V], Q = Z[V];
       if (U === Q) {
-        if (W[V] = U, $ ? N < J : v7.call(X, V))
+        if (W[V] = U, $ ? N < J : o7.call(X, V))
           H++;
         continue;
       }
@@ -453,17 +453,17 @@ SOFTWARE.
         W[V] = Q;
         continue;
       }
-      let K = y2(U, Q, Y + 1);
+      let K = p2(U, Q, Y + 1);
       if (W[V] = K, K === U)
         H++;
     }
-    return J === G && H === J ? X : W;
+    return J === z && H === J ? X : W;
   }
-  function C9(X) {
+  function h9(X) {
     return Array.isArray(X) && X.length === Object.keys(X).length;
   }
-  function b2(X) {
-    if (!S9(X))
+  function g2(X) {
+    if (!y9(X))
       return !1;
     let Z = Object.getPrototypeOf(X), Y = Z?.constructor;
     if (Y === void 0)
@@ -471,7 +471,7 @@ SOFTWARE.
     if (typeof Y !== "function")
       return !1;
     let $ = Y.prototype;
-    if (!S9($))
+    if (!y9($))
       return !1;
     if (!$.hasOwnProperty("isPrototypeOf"))
       return !1;
@@ -479,81 +479,81 @@ SOFTWARE.
       return !1;
     return !0;
   }
-  function S9(X) {
+  function y9(X) {
     return Object.prototype.toString.call(X) === "[object Object]";
   }
-  function f9(X) {
+  function p9(X) {
     return new Promise((Z) => {
-      S1.setTimeout(Z, X);
+      q1.setTimeout(Z, X);
     });
   }
-  function k9(X, Z, Y) {
+  function d9(X, Z, Y) {
     if (typeof Y.structuralSharing === "function")
       return Y.structuralSharing(X, Z);
     else if (Y.structuralSharing !== !1)
-      return y2(X, Z);
+      return p2(X, Z);
     return Z;
   }
-  function v2(X, Z, Y, $) {
+  function d2(X, Z, Y, $) {
     let J = $ ? [Z, ...X] : [...X, Z];
     if (Y && J.length > Y)
       return $ ? J.slice(0, Y) : J.slice(-Y);
     return J;
   }
-  var Q1 = Symbol();
-  function t1(X, Z) {
+  var E1 = Symbol();
+  function Y2(X, Z) {
     if (!X.queryFn && Z?.initialPromise)
       return () => Z.initialPromise;
-    if (!X.queryFn || X.queryFn === Q1)
+    if (!X.queryFn || X.queryFn === E1)
       return () => Promise.reject(/* @__PURE__ */ Error(`Missing queryFn: '${X.queryHash}'`));
     return X.queryFn;
   }
-  var q1 = Symbol();
-  function b9(X, Z, Y, $) {
-    let J = !1, z;
+  var f1 = Symbol();
+  function u9(X, Z, Y, $) {
+    let J = !1, G;
     return Object.defineProperties(X, {
-      [q1]: { value: $ },
+      [f1]: { value: $ },
       signal: {
         enumerable: !0,
         get: () => {
-          if (z ??= Z(), J)
-            return z;
-          if (J = !0, z.aborted)
+          if (G ??= Z(), J)
+            return G;
+          if (J = !0, G.aborted)
             Y();
           else
-            z.addEventListener("abort", Y, { once: !0 });
-          return z;
+            G.addEventListener("abort", Y, { once: !0 });
+          return G;
         }
       }
     }), X;
   }
 
   // node_modules/@tanstack/query-core/build/modern/environmentManager.js
-  var g7 = () => h2, e1 = () => g7();
+  var r7 = () => m2, $2 = () => r7();
 
   // node_modules/@tanstack/query-core/build/modern/removable.js
-  var X2 = class {
+  var J2 = class {
     #X;
     destroy() {
       this.clearGcTimeout();
     }
     scheduleGc() {
-      if (this.clearGcTimeout(), q9(this.gcTime))
-        this.#X = S1.setTimeout(() => {
+      if (this.clearGcTimeout(), g9(this.gcTime))
+        this.#X = q1.setTimeout(() => {
           this.optionalRemove();
         }, this.gcTime);
     }
     updateGcTime(X) {
-      this.gcTime = Math.max(this.gcTime || 0, X ?? (e1() ? 1 / 0 : 300000));
+      this.gcTime = Math.max(this.gcTime || 0, X ?? ($2() ? 1 / 0 : 300000));
     }
     clearGcTimeout() {
       if (this.#X !== void 0)
-        S1.clearTimeout(this.#X), this.#X = void 0;
+        q1.clearTimeout(this.#X), this.#X = void 0;
     }
   };
 
   // node_modules/@tanstack/query-core/build/modern/onlineManager.js
-  var m7 = class extends r {
+  var a7 = class extends t {
     #X = !0;
     #Z;
     #Y;
@@ -588,44 +588,44 @@ SOFTWARE.
     isOnline() {
       return this.#X;
     }
-  }, A1 = new m7;
+  }, D1 = new a7;
 
   // node_modules/@tanstack/query-core/build/modern/retryer.js
-  function p7(X) {
+  function t7(X) {
     return Math.min(1000 * 2 ** X, 30000);
   }
-  function g2(X) {
-    return (X ?? "online") === "online" ? A1.isOnline() : !0;
+  function u2(X) {
+    return (X ?? "online") === "online" ? D1.isOnline() : !0;
   }
-  var E1 = class extends Error {
+  var L1 = class extends Error {
     constructor(X) {
       super("CancelledError");
       this.revert = X?.revert, this.silent = X?.silent;
     }
   };
-  function m2(X) {
-    return X instanceof E1;
+  function l2(X) {
+    return X instanceof L1;
   }
-  function Z2(X) {
-    let Z = !1, Y = 0, $, J = "pending", z, G, W = new Promise((L, P) => {
-      z = L, G = P;
+  function G2(X) {
+    let Z = !1, Y = 0, $, J = "pending", G, z, W = new Promise((L, P) => {
+      G = L, z = P;
     });
     W.catch(f);
     let H = () => J !== "pending", N = (L) => {
       if (!H()) {
-        let P = new E1(L);
+        let P = new L1(L);
         A(P), X.onCancel?.(P);
       }
     }, V = () => {
       Z = !0;
     }, U = () => {
       Z = !1;
-    }, Q = () => i1.isFocused() && (X.networkMode === "always" || A1.isOnline()) && X.canRun(), K = () => g2(X.networkMode) && X.canRun(), D = (L) => {
+    }, Q = () => e1.isFocused() && (X.networkMode === "always" || D1.isOnline()) && X.canRun(), K = () => u2(X.networkMode) && X.canRun(), D = (L) => {
       if (!H())
-        $?.(), J = "resolved", z(L);
+        $?.(), J = "resolved", G(L);
     }, A = (L) => {
       if (!H())
-        $?.(), J = "rejected", G(L);
+        $?.(), J = "rejected", z(L);
     }, _ = (L) => {
       return new Promise((P) => {
         $ = (E) => {
@@ -648,12 +648,12 @@ SOFTWARE.
       Promise.resolve(L).then(D).catch((E) => {
         if (H())
           return;
-        let I = X.retry ?? (e1() ? 0 : 3), R = X.retryDelay ?? p7, C = typeof R === "function" ? R(Y, E) : R, v = I === !0 || typeof I === "number" && Y < I || typeof I === "function" && I(Y, E);
-        if (Z || !v) {
+        let I = X.retry ?? ($2() ? 0 : 3), R = X.retryDelay ?? t7, S = typeof R === "function" ? R(Y, E) : R, g = I === !0 || typeof I === "number" && Y < I || typeof I === "function" && I(Y, E);
+        if (Z || !g) {
           A(E);
           return;
         }
-        Y++, X.onFail?.(Y, E), f9(C).then(() => {
+        Y++, X.onFail?.(Y, E), p9(S).then(() => {
           return H() || Q() ? void 0 : _(Q);
         }).then(() => {
           if (Z)
@@ -684,14 +684,14 @@ SOFTWARE.
   }
 
   // node_modules/@tanstack/query-core/build/modern/mutation.js
-  var h9 = class extends X2 {
+  var l9 = class extends J2 {
     #X;
     #Z;
     #Y;
     #$;
     constructor(X) {
       super();
-      this.#X = X.client, this.mutationId = X.mutationId, this.#Y = X.mutationCache, this.#Z = [], this.state = X.state || d7(), this.setOptions(X.options), this.scheduleGc();
+      this.#X = X.client, this.mutationId = X.mutationId, this.#Y = X.mutationCache, this.#Z = [], this.state = X.state || e7(), this.setOptions(X.options), this.scheduleGc();
     }
     setOptions(X) {
       this.options = X, this.updateGcTime(this.options.gcTime);
@@ -728,91 +728,91 @@ SOFTWARE.
     }
     async execute(X) {
       let Z = () => {
-        this.#G({ type: "continue" });
+        this.#z({ type: "continue" });
       }, Y = {
         client: this.#X,
         meta: this.options.meta,
         mutationKey: this.options.mutationKey
-      }, $ = this.#$ = Z2({
+      }, $ = this.#$ = G2({
         fn: () => {
           if (!this.options.mutationFn)
             return Promise.reject(/* @__PURE__ */ Error("No mutationFn found"));
           return this.options.mutationFn(X, Y);
         },
-        onFail: (G, W) => {
-          this.#G({
+        onFail: (z, W) => {
+          this.#z({
             type: "failed",
-            failureCount: G,
+            failureCount: z,
             error: W
           });
         },
         onPause: () => {
-          this.#G({ type: "pause" });
+          this.#z({ type: "pause" });
         },
         onContinue: Z,
         retry: this.options.retry ?? 0,
         retryDelay: this.options.retryDelay,
         networkMode: this.options.networkMode,
         canRun: () => this.#Y.canRun(this)
-      }), J = this.state.status === "pending", z = !$.canStart();
+      }), J = this.state.status === "pending", G = !$.canStart();
       try {
         if (J)
           Z();
         else {
-          if (this.#G({
+          if (this.#z({
             type: "pending",
             variables: X,
-            isPaused: z
+            isPaused: G
           }), this.#Y.config.onMutate)
             await this.#Y.config.onMutate(X, this, Y);
           let W = await this.options.onMutate?.(X, Y);
           if (W !== this.state.context)
-            this.#G({
+            this.#z({
               type: "pending",
               context: W,
               variables: X,
-              isPaused: z
+              isPaused: G
             });
         }
         if (this.state.isPaused && $.canStart())
           Z();
-        let G = await $.start();
-        return await this.#Y.config.onSuccess?.(G, X, this.state.context, this, Y), await this.options.onSuccess?.(G, X, this.state.context, Y), await this.#Y.config.onSettled?.(G, null, this.state.variables, this.state.context, this, Y), await this.options.onSettled?.(G, null, X, this.state.context, Y), this.#G({
+        let z = await $.start();
+        return await this.#Y.config.onSuccess?.(z, X, this.state.context, this, Y), await this.options.onSuccess?.(z, X, this.state.context, Y), await this.#Y.config.onSettled?.(z, null, this.state.variables, this.state.context, this, Y), await this.options.onSettled?.(z, null, X, this.state.context, Y), this.#z({
           type: "success",
-          data: G
-        }), G;
-      } catch (G) {
+          data: z
+        }), z;
+      } catch (z) {
         try {
-          await this.#Y.config.onError?.(G, X, this.state.context, this, Y);
+          await this.#Y.config.onError?.(z, X, this.state.context, this, Y);
         } catch (W) {
           Promise.reject(W);
         }
         try {
-          await this.options.onError?.(G, X, this.state.context, Y);
+          await this.options.onError?.(z, X, this.state.context, Y);
         } catch (W) {
           Promise.reject(W);
         }
         try {
-          await this.#Y.config.onSettled?.(void 0, G, this.state.variables, this.state.context, this, Y);
+          await this.#Y.config.onSettled?.(void 0, z, this.state.variables, this.state.context, this, Y);
         } catch (W) {
           Promise.reject(W);
         }
         try {
-          await this.options.onSettled?.(void 0, G, X, this.state.context, Y);
+          await this.options.onSettled?.(void 0, z, X, this.state.context, Y);
         } catch (W) {
           Promise.reject(W);
         }
-        throw this.#G({
+        throw this.#z({
           type: "error",
-          error: G
-        }), G;
+          error: z
+        }), z;
       } finally {
         if (this.#$ === $)
           this.#$ = void 0;
         this.#Y.runNext(this);
       }
     }
-    #G(X) {
+    #z(X) {
       let Z = (Y) => {
         switch (X.type) {
           case "failed":
@@ -877,7 +877,7 @@ SOFTWARE.
       });
     }
   };
-  function d7() {
+  function e7() {
     return {
       context: void 0,
       data: void 0,
@@ -892,7 +892,7 @@ SOFTWARE.
   }
 
   // node_modules/@tanstack/query-core/build/modern/mutationCache.js
-  var y9 = class extends r {
+  var c9 = class extends t {
     #X;
     #Z;
     #Y;
@@ -901,7 +901,7 @@ SOFTWARE.
       this.config = X, this.#X = /* @__PURE__ */ new Set, this.#Z = /* @__PURE__ */ new Map, this.#Y = 0;
     }
     build(X, Z, Y) {
-      let $ = new h9({
+      let $ = new l9({
         client: X,
         mutationCache: this,
         mutationId: ++this.#Y,
@@ -912,7 +912,7 @@ SOFTWARE.
     }
     add(X) {
       this.#X.add(X);
-      let Z = Y2(X);
+      let Z = z2(X);
       if (typeof Z === "string") {
         let Y = this.#Z.get(Z);
         if (Y)
@@ -928,7 +928,7 @@ SOFTWARE.
     remove(X) {
       if (this.#X.delete(X)) {
         X.destroy();
-        let Z = Y2(X);
+        let Z = z2(X);
         if (typeof Z === "string") {
           let Y = this.#Z.get(Z);
           if (Y) {
@@ -950,7 +950,7 @@ SOFTWARE.
       return this.#X.has(X);
     }
     canRun(X) {
-      let Z = Y2(X);
+      let Z = z2(X);
       if (typeof Z === "string") {
         let Y = this.#Z.get(Z)?.find(($) => $.state.status === "pending");
         return !Y || Y === X;
@@ -958,7 +958,7 @@ SOFTWARE.
         return !0;
     }
     runNext(X) {
-      let Z = Y2(X);
+      let Z = z2(X);
       if (typeof Z === "string")
         return this.#Z.get(Z)?.find((Y) => Y !== X && Y.state.isPaused)?.continue() ?? Promise.resolve();
       else
@@ -983,10 +983,10 @@ SOFTWARE.
         exact: !0,
         ...X
       };
-      return this.getAll().find((Y) => a1(Z, Y));
+      return this.getAll().find((Y) => Z2(Z, Y));
     }
     findAll(X = {}) {
-      return this.getAll().filter((Z) => a1(X, Z));
+      return this.getAll().filter((Z) => Z2(X, Z));
     }
     notify(X) {
       q.batch(() => {
@@ -1000,20 +1000,20 @@ SOFTWARE.
       return q.batch(() => Promise.all(X.map((Z) => Z.continue().catch(f))));
     }
   };
-  function Y2(X) {
+  function z2(X) {
     return X.options.scope?.id;
   }
 
   // node_modules/@tanstack/query-core/build/modern/infiniteQueryBehavior.js
-  function g9(X) {
+  function i9(X) {
     return { onFetch: (Z, Y) => {
-      let $ = Z.options, J = Z.fetchOptions?.meta?.fetchMore?.direction, z = Z.state.data?.pages || [], G = Z.state.data?.pageParams || [], W = {
+      let $ = Z.options, J = Z.fetchOptions?.meta?.fetchMore?.direction, G = Z.state.data?.pages || [], z = Z.state.data?.pageParams || [], W = {
         pages: [],
         pageParams: []
       }, H = 0, N = async () => {
         let V = !1, U = Z, Q = (A) => {
-          b9(A, () => Z.signal, () => V = !0, U[q1]);
-        }, K = t1(Z.options, Z.fetchOptions), D = async (A, _, O) => {
+          u9(A, () => Z.signal, () => V = !0, U[f1]);
+        }, K = Y2(Z.options, Z.fetchOptions), D = async (A, _, O) => {
           if (V)
             return Promise.reject(Z.signal.reason);
           if (_ == null && A.pages.length)
@@ -1029,20 +1029,20 @@ SOFTWARE.
             return Q(R), R;
           })(), E = await K(P), { maxPages: I } = Z.options;
           return {
-            pages: v2(A.pages, E, I, O),
-            pageParams: v2(A.pageParams, _, I, O)
+            pages: d2(A.pages, E, I, O),
+            pageParams: d2(A.pageParams, _, I, O)
           };
         };
-        if (J && z.length) {
-          let A = J === "backward", _ = A ? u7 : v9, O = {
-            pages: z,
-            pageParams: G
+        if (J && G.length) {
+          let A = J === "backward", _ = A ? X5 : n9, O = {
+            pages: G,
+            pageParams: z
           };
           W = await D(O, _($, O), A);
         } else {
-          let A = X ?? z.length;
+          let A = X ?? G.length;
           do {
-            let _ = H === 0 ? G[0] === void 0 ? $.initialPageParam : G[0] : v9($, W);
+            let _ = H === 0 ? z[0] === void 0 ? $.initialPageParam : z[0] : n9($, W);
             if (H > 0 && _ == null)
               break;
             W = await D(W, _), H++;
@@ -1063,28 +1063,28 @@ SOFTWARE.
         Z.fetchFn = N;
     } };
   }
-  function v9(X, { pages: Z, pageParams: Y }) {
+  function n9(X, { pages: Z, pageParams: Y }) {
     let $ = Z.length - 1;
     return Z.length > 0 ? X.getNextPageParam(Z[$], Z, Y[$], Y) : void 0;
   }
-  function u7(X, { pages: Z, pageParams: Y }) {
+  function X5(X, { pages: Z, pageParams: Y }) {
     return Z.length > 0 ? X.getPreviousPageParam?.(Z[0], Z, Y[0], Y) : void 0;
   }
 
   // node_modules/@tanstack/query-core/build/modern/query.js
-  var d9 = class extends X2 {
+  var r9 = class extends J2 {
     #X;
     #Z;
     #Y;
     #$;
-    #G;
+    #z;
     #J;
     #H;
     #U;
     #V;
     constructor(X) {
       super();
-      this.#V = !1, this.#U = X.defaultOptions, this.setOptions(X.options), this.observers = [], this.#G = X.client, this.#$ = this.#G.getQueryCache(), this.queryKey = X.queryKey, this.queryHash = X.queryHash, this.#Z = p9(this.options), this.state = X.state ?? this.#Z, this.scheduleGc();
+      this.#V = !1, this.#U = X.defaultOptions, this.setOptions(X.options), this.observers = [], this.#z = X.client, this.#$ = this.#z.getQueryCache(), this.queryKey = X.queryKey, this.queryHash = X.queryHash, this.#Z = o9(this.options), this.state = X.state ?? this.#Z, this.scheduleGc();
     }
     get meta() {
       return this.options.meta;
@@ -1102,9 +1102,9 @@ SOFTWARE.
       }, X?._type)
         this.#X = X._type;
       if (this.updateGcTime(this.options.gcTime), this.state && this.state.data === void 0) {
-        let Z = p9(this.options);
+        let Z = o9(this.options);
         if (Z.data !== void 0)
-          this.setState(m9(Z.data, Z.dataUpdatedAt)), this.#Z = Z;
+          this.setState(s9(Z.data, Z.dataUpdatedAt)), this.#Z = Z;
       }
     }
     optionalRemove() {
@@ -1112,7 +1112,7 @@ SOFTWARE.
         this.#$.remove(this);
     }
     setData(X, Z) {
-      let Y = k9(this.state.data, X, this.options);
+      let Y = d9(this.state.data, X, this.options);
       return this.#W({
         data: Y,
         type: "success",
@@ -1140,12 +1140,12 @@ SOFTWARE.
       this.destroy(), this.setState(this.resetState);
     }
     isActive() {
-      return this.observers.some((X) => J1(X.options.enabled, this) !== !1);
+      return this.observers.some((X) => z1(X.options.enabled, this) !== !1);
     }
     isDisabled() {
       if (this.getObserversCount() > 0)
         return !this.isActive();
-      return this.options.queryFn === Q1 || !this.isFetched();
+      return this.options.queryFn === E1 || !this.isFetched();
     }
     isFetched() {
       return this.state.dataUpdateCount + this.state.errorUpdateCount > 0;
@@ -1154,7 +1154,7 @@ SOFTWARE.
       if (this.state.data === void 0)
         return !1;
       if (this.getObserversCount() > 0)
-        return this.observers.some((X) => J1(X.options.staleTime, this) === "static");
+        return this.observers.some((X) => z1(X.options.staleTime, this) === "static");
       return !1;
     }
     isStale() {
@@ -1169,7 +1169,7 @@ SOFTWARE.
         return !1;
       if (this.state.isInvalidated)
         return !0;
-      return !w9(this.state.dataUpdatedAt, X);
+      return !m9(this.state.dataUpdatedAt, X);
     }
     onFocus() {
       this.observers.find((X) => X.shouldFetchOnWindowFocus())?.refetch({ cancelRefetch: !1 }), this.#J?.continue();
@@ -1226,7 +1226,7 @@ SOFTWARE.
       }
       let Y = new AbortController, $ = (N) => {
         Object.defineProperties(N, {
-          [q1]: {
+          [f1]: {
             value: Y.signal,
             enumerable: !0
           },
@@ -1238,9 +1238,9 @@ SOFTWARE.
           }
         });
       }, J = () => {
-        let N = t1(this.options, Z), U = (() => {
+        let N = Y2(this.options, Z), U = (() => {
           let Q = {
-            client: this.#G,
+            client: this.#z,
             queryKey: this.queryKey,
             meta: this.meta
           };
@@ -1249,27 +1249,27 @@ SOFTWARE.
         if (this.#V = !1, this.options.persister)
           return this.options.persister(N, U, this);
         return N(U);
-      }, G = (() => {
+      }, z = (() => {
         let N = {
           fetchOptions: Z,
           options: this.options,
           queryKey: this.queryKey,
-          client: this.#G,
+          client: this.#z,
           state: this.state,
           fetchFn: J
         };
         return $(N), N;
       })();
-      if ((this.#X === "infinite" ? g9(this.options.pages) : this.options.behavior)?.onFetch(G, this), this.#Y = this.state, this.state.fetchStatus === "idle" || this.state.fetchMeta !== G.fetchOptions?.meta)
+      if ((this.#X === "infinite" ? i9(this.options.pages) : this.options.behavior)?.onFetch(z, this), this.#Y = this.state, this.state.fetchStatus === "idle" || this.state.fetchMeta !== z.fetchOptions?.meta)
         this.#W({
           type: "fetch",
-          meta: G.fetchOptions?.meta
+          meta: z.fetchOptions?.meta
         });
-      let W = this.#J = Z2({
+      let W = this.#J = G2({
         initialPromise: Z?.initialPromise,
-        fn: G.fetchFn,
+        fn: z.fetchFn,
         onCancel: (N) => {
-          if (N instanceof E1 && N.revert)
+          if (N instanceof L1 && N.revert)
             this.setState({
               ...this.#Y,
               fetchStatus: "idle"
@@ -1289,9 +1289,9 @@ SOFTWARE.
         onContinue: () => {
           this.#W({ type: "continue" });
         },
-        retry: G.options.retry,
-        retryDelay: G.options.retryDelay,
-        networkMode: G.options.networkMode,
+        retry: z.options.retry,
+        retryDelay: z.options.retryDelay,
+        networkMode: z.options.networkMode,
         canRun: () => !0
       }), H = (async () => {
         try {
@@ -1300,7 +1300,7 @@ SOFTWARE.
             throw Error(`${this.queryHash} data is undefined`);
           return this.setData(N), this.#$.config.onSuccess?.(N, this), this.#$.config.onSettled?.(N, this.state.error, this), N;
         } catch (N) {
-          if (N instanceof E1) {
+          if (N instanceof L1) {
             if (N.silent) {
               if (this.#J !== W && this.#H)
                 return this.#H;
@@ -1349,13 +1349,13 @@ SOFTWARE.
           case "fetch":
             return {
               ...Y,
-              ...l7(Y.data, this.options),
+              ...Z5(Y.data, this.options),
               fetchMeta: X.meta ?? null
             };
           case "success": {
             let $ = {
               ...Y,
-              ...m9(X.data, X.dataUpdatedAt),
+              ...s9(X.data, X.dataUpdatedAt),
               dataUpdateCount: Y.dataUpdateCount + 1,
               ...!X.manual && {
                 fetchStatus: "idle",
@@ -1402,18 +1402,18 @@ SOFTWARE.
       });
     }
   };
-  function l7(X, Z) {
+  function Z5(X, Z) {
     return {
       fetchFailureCount: 0,
       fetchFailureReason: null,
-      fetchStatus: g2(Z.networkMode) ? "fetching" : "paused",
+      fetchStatus: u2(Z.networkMode) ? "fetching" : "paused",
       ...X === void 0 && {
         error: null,
         status: "pending"
       }
     };
   }
-  function m9(X, Z) {
+  function s9(X, Z) {
     return {
       data: X,
       dataUpdatedAt: Z ?? Date.now(),
@@ -1422,7 +1422,7 @@ SOFTWARE.
       status: "success"
     };
   }
-  function p9(X) {
+  function o9(X) {
     let Z = typeof X.initialData === "function" ? X.initialData() : X.initialData, Y = Z !== void 0, $ = Y ? typeof X.initialDataUpdatedAt === "function" ? X.initialDataUpdatedAt() : X.initialDataUpdatedAt : 0;
     return {
       data: Z,
@@ -1441,24 +1441,24 @@ SOFTWARE.
   }
 
   // node_modules/@tanstack/query-core/build/modern/queryCache.js
-  var u9 = class extends r {
+  var a9 = class extends t {
     #X;
     constructor(X = {}) {
       super();
       this.config = X, this.#X = /* @__PURE__ */ new Map;
     }
     build(X, Z, Y) {
-      let $ = Z.queryKey, J = Z.queryHash ?? x1($, Z), z = this.get(J);
-      if (!z)
-        z = new d9({
+      let $ = Z.queryKey, J = Z.queryHash ?? w1($, Z), G = this.get(J);
+      if (!G)
+        G = new r9({
           client: X,
           queryKey: $,
           queryHash: J,
           options: X.defaultQueryOptions(Z),
           state: Y,
           defaultOptions: X.getQueryDefaults($)
-        }), this.add(z);
-      return z;
+        }), this.add(G);
+      return G;
     }
     add(X) {
       if (!this.#X.has(X.queryHash))
@@ -1492,11 +1492,11 @@ SOFTWARE.
         exact: !0,
         ...X
       };
-      return this.getAll().find((Y) => r1(Z, Y));
+      return this.getAll().find((Y) => X2(Z, Y));
     }
     findAll(X = {}) {
       let Z = this.getAll();
-      return Object.keys(X).length > 0 ? Z.filter((Y) => r1(X, Y)) : Z;
+      return Object.keys(X).length > 0 ? Z.filter((Y) => X2(X, Y)) : Z;
     }
     notify(X) {
       q.batch(() => {
@@ -1522,25 +1522,25 @@ SOFTWARE.
   };
 
   // node_modules/@tanstack/query-core/build/modern/queryClient.js
-  var p2 = class {
+  var c2 = class {
     #X;
     #Z;
     #Y;
     #$;
-    #G;
+    #z;
     #J;
     #H;
     #U;
     constructor(X = {}) {
-      this.#X = X.queryCache || new u9, this.#Z = X.mutationCache || new y9, this.#Y = X.defaultOptions || {}, this.#$ = /* @__PURE__ */ new Map, this.#G = /* @__PURE__ */ new Map, this.#J = 0;
+      this.#X = X.queryCache || new a9, this.#Z = X.mutationCache || new c9, this.#Y = X.defaultOptions || {}, this.#$ = /* @__PURE__ */ new Map, this.#z = /* @__PURE__ */ new Map, this.#J = 0;
     }
     mount() {
       if (this.#J++, this.#J !== 1)
         return;
-      this.#H = i1.subscribe(async (X) => {
+      this.#H = e1.subscribe(async (X) => {
         if (X)
           await this.resumePausedMutations(), this.#X.onFocus();
-      }), this.#U = A1.subscribe(async (X) => {
+      }), this.#U = D1.subscribe(async (X) => {
         if (X)
           await this.resumePausedMutations(), this.#X.onOnline();
       });
@@ -1570,7 +1570,7 @@ SOFTWARE.
       let Z = this.defaultQueryOptions(X), Y = this.#X.build(this, Z), $ = Y.state.data;
       if ($ === void 0)
         return this.fetchQuery(X);
-      if (X.revalidateIfStale && Y.isStaleByTime(J1(Z.staleTime, Y)))
+      if (X.revalidateIfStale && Y.isStaleByTime(z1(Z.staleTime, Y)))
         this.prefetchQuery(Z);
       return Promise.resolve($);
     }
@@ -1580,10 +1580,10 @@ SOFTWARE.
       });
     }
     setQueryData(X, Z, Y) {
-      let $ = this.defaultQueryOptions({ queryKey: X }), J = this.#X.get($.queryHash)?.state.data, z = x9(Z, J);
-      if (z === void 0)
+      let $ = this.defaultQueryOptions({ queryKey: X }), J = this.#X.get($.queryHash)?.state.data, G = v9(Z, J);
+      if (G === void 0)
         return;
-      return this.#X.build(this, $).setData(z, {
+      return this.#X.build(this, $).setData(G, {
         ...Y,
         manual: !0
       });
@@ -1607,11 +1607,11 @@ SOFTWARE.
       let Y = this.#X;
       return q.batch(() => {
         let $ = Y.findAll(X), J = new Set($);
-        return $.forEach((z) => {
-          z.reset();
+        return $.forEach((G) => {
+          G.reset();
         }), this.refetchQueries({
           type: "active",
-          predicate: (z) => J.has(z)
+          predicate: (G) => J.has(G)
         }, Z);
       });
     }
@@ -1639,10 +1639,10 @@ SOFTWARE.
         ...Z,
         cancelRefetch: Z.cancelRefetch ?? !0
       }, $ = q.batch(() => this.#X.findAll(X).filter((J) => !J.isDisabled() && !J.isStatic()).map((J) => {
-        let z = J.fetch(void 0, Y), G = J.state.fetchStatus === "paused";
-        if (!Y.throwOnError || G)
-          z = z.catch(f);
-        return G ? Promise.resolve() : z;
+        let G = J.fetch(void 0, Y), z = J.state.fetchStatus === "paused";
+        if (!Y.throwOnError || z)
+          G = G.catch(f);
+        return z ? Promise.resolve() : G;
       }));
       return Promise.all($).then(f);
     }
@@ -1650,7 +1650,7 @@ SOFTWARE.
       let Z = this.defaultQueryOptions(X);
       if (Z.retry === void 0)
         Z.retry = !1;
-      let Y = this.#X.build(this, Z), $ = Y.isStaleByTime(J1(Z.staleTime, Y)) ? await Y.fetch(Z) : Y.state.data, J = Z.select;
+      let Y = this.#X.build(this, Z), $ = Y.isStaleByTime(z1(Z.staleTime, Y)) ? await Y.fetch(Z) : Y.state.data, J = Z.select;
       if (J)
         return J($);
       return $;
@@ -1660,7 +1660,7 @@ SOFTWARE.
       if (Z.retry === void 0)
         Z.retry = !1;
       let Y = this.#X.build(this, Z);
-      return Y.isStaleByTime(J1(Z.staleTime, Y)) ? Y.fetch(Z) : Promise.resolve(Y.state.data);
+      return Y.isStaleByTime(z1(Z.staleTime, Y)) ? Y.fetch(Z) : Promise.resolve(Y.state.data);
     }
     prefetchQuery(X) {
       return this.fetchQuery(X).then(f).catch(f);
@@ -1678,7 +1678,7 @@ SOFTWARE.
       return X._type = "infinite", this.ensureQueryData(X);
     }
     resumePausedMutations() {
-      if (A1.isOnline())
+      if (D1.isOnline())
         return this.#Z.resumePausedMutations();
       return Promise.resolve();
     }
@@ -1695,7 +1695,7 @@ SOFTWARE.
       this.#Y = X;
     }
     setQueryDefaults(X, Z) {
-      this.#$.set(g(X), {
+      this.#$.set(m(X), {
         queryKey: X,
         defaultOptions: Z
       });
@@ -1703,20 +1703,20 @@ SOFTWARE.
     getQueryDefaults(X) {
       let Z = [...this.#$.values()], Y = {};
       return Z.forEach(($) => {
-        if (a(X, $.queryKey))
+        if (e(X, $.queryKey))
           Object.assign(Y, $.defaultOptions);
       }), Y;
     }
     setMutationDefaults(X, Z) {
-      this.#G.set(g(X), {
+      this.#z.set(m(X), {
         mutationKey: X,
         defaultOptions: Z
       });
     }
     getMutationDefaults(X) {
-      let Z = [...this.#G.values()], Y = {};
+      let Z = [...this.#z.values()], Y = {};
       return Z.forEach(($) => {
-        if (a(X, $.mutationKey))
+        if (e(X, $.mutationKey))
           Object.assign(Y, $.defaultOptions);
       }), Y;
     }
@@ -1730,14 +1730,14 @@ SOFTWARE.
         _defaulted: !0
       };
       if (!Z.queryHash)
-        Z.queryHash = x1(Z.queryKey, Z);
+        Z.queryHash = w1(Z.queryKey, Z);
       if (Z.refetchOnReconnect === void 0)
         Z.refetchOnReconnect = Z.networkMode !== "always";
       if (Z.throwOnError === void 0)
         Z.throwOnError = !!Z.suspense;
       if (!Z.networkMode && Z.persister)
         Z.networkMode = "offlineFirst";
-      if (Z.queryFn === Q1)
+      if (Z.queryFn === E1)
         Z.enabled = !1;
       return Z;
     }
@@ -1756,7 +1756,7 @@ SOFTWARE.
     }
   };
   // src/application/ports/system/query_engine.ts
-  class m extends Error {
+  class p extends Error {
     kind;
     reason;
     constructor(X, Z) {
@@ -1770,8 +1770,8 @@ SOFTWARE.
   }
 
   // src/infrastructure/system/query_engine.ts
-  function l9() {
-    return new p2({
+  function t9() {
+    return new c2({
       defaultOptions: {
         queries: {
           retry: !1,
@@ -1782,26 +1782,26 @@ SOFTWARE.
       }
     });
   }
-  function J5() {
-    let X = l9();
+  function E5() {
+    let X = t9();
     return {
       get: (Z) => X.getQueryData([Z]),
       put(Z, Y) {
         X.setQueryData([Z], Y);
       },
       remove(Z) {
-        let Y = X.getQueryCache().get(g([Z]));
+        let Y = X.getQueryCache().get(m([Z]));
         if (Y)
           X.getQueryCache().remove(Y);
       },
       clear: () => X.clear()
     };
   }
-  function z5() {
-    let X = l9(), Z = X.getQueryCache();
+  function D5() {
+    let X = t9(), Z = X.getQueryCache();
     return {
       run(Y, $) {
-        let J = [Y], z = X.fetchQuery({
+        let J = [Y], G = X.fetchQuery({
           queryKey: J,
           queryFn: ({ signal: W }) => $((H) => {
             if (W.aborted)
@@ -1809,16 +1809,16 @@ SOFTWARE.
             else
               W.addEventListener("abort", H, { once: !0 });
           })
-        }), G = Z.get(g(J));
-        return z.catch((W) => {
-          throw new m(m2(W) ? "cancelled" : "failed", W);
+        }), z = Z.get(m(J));
+        return G.catch((W) => {
+          throw new p(l2(W) ? "cancelled" : "failed", W);
         }).finally(() => {
-          if (G && Z.get(g(J)) === G)
-            Z.remove(G);
+          if (z && Z.get(m(J)) === z)
+            Z.remove(z);
         });
       },
       cancel(Y) {
-        let $ = Z.get(g([Y]));
+        let $ = Z.get(m([Y]));
         if ($)
           Z.remove($);
       },
@@ -1826,25 +1826,25 @@ SOFTWARE.
       pending: () => Z.getAll().length
     };
   }
-  var c9 = Object.freeze({ records: J5, requests: z5 });
+  var e9 = Object.freeze({ records: E5, requests: D5 });
 
   // node_modules/p-queue/dist/lower-bound.js
-  function l2(X, Z, Y) {
+  function s2(X, Z, Y) {
     let $ = 0, J = X.length;
     while (J > 0) {
-      let z = Math.trunc(J / 2), G = $ + z;
-      if (Y(X[G], Z) <= 0)
-        $ = ++G, J -= z + 1;
+      let G = Math.trunc(J / 2), z = $ + G;
+      if (Y(X[z], Z) <= 0)
+        $ = ++z, J -= G + 1;
       else
-        J = z;
+        J = G;
     }
     return $;
   }
 
   // node_modules/p-queue/dist/priority-queue.js
-  var G5 = 100;
+  var L5 = 100;
 
-  class f1 {
+  class b1 {
     #X = [];
     #Z = 0;
     #Y() {
@@ -1858,31 +1858,31 @@ SOFTWARE.
           return Z;
       return -1;
     }
-    #G() {
+    #z() {
       let X = this.#X[this.#Z];
       if (this.#X[this.#Z] = void 0, this.#Z++, this.#Z === this.#X.length)
         this.#X.length = 0, this.#Z = 0;
-      else if (this.#Z > G5 && this.#Z > this.#X.length / 2)
+      else if (this.#Z > L5 && this.#Z > this.#X.length / 2)
         this.#Y();
       return X.run;
     }
     enqueue(X, Z) {
-      let { priority: Y = 0, id: $ } = Z ?? {}, { size: J } = this, z = {
+      let { priority: Y = 0, id: $ } = Z ?? {}, { size: J } = this, G = {
         priority: Y,
         id: $,
         run: X
       };
       if (J === 0) {
-        this.#X.length = 0, this.#Z = 0, this.#X.push(z);
+        this.#X.length = 0, this.#Z = 0, this.#X.push(G);
         return;
       }
       if (this.#X.at(-1).priority >= Y) {
-        this.#X.push(z);
+        this.#X.push(G);
         return;
       }
       this.#Y();
-      let G = l2(this.#X, z, (W, H) => W.priority === H.priority ? 0 : H.priority - W.priority);
-      this.#X.splice(G, 0, z);
+      let z = s2(this.#X, G, (W, H) => W.priority === H.priority ? 0 : H.priority - W.priority);
+      this.#X.splice(z, 0, G);
     }
     setPriority(X, Z) {
       let Y = this.#$((J) => J.id === X);
@@ -1896,12 +1896,12 @@ SOFTWARE.
     remove(X) {
       let Z = this.#$((Y) => (typeof X === "string" ? Y.id : Y.run) === X);
       if (Z === this.#Z)
-        this.#G();
+        this.#z();
       else if (Z !== -1)
         this.#X.splice(Z, 1);
     }
     dequeue() {
-      return this.#Z === this.#X.length ? void 0 : this.#G();
+      return this.#Z === this.#X.length ? void 0 : this.#z();
     }
     filter(X) {
       let Z = [];
@@ -1918,34 +1918,34 @@ SOFTWARE.
   }
 
   // node_modules/p-queue/dist/index.js
-  var $2 = 2147483647, n9 = globalThis.process?.getBuiltinModule?.("node:async_hooks"), W5 = (X) => {
-    if (n9 === void 0)
+  var W2 = 2147483647, X0 = globalThis.process?.getBuiltinModule?.("node:async_hooks"), K5 = (X) => {
+    if (X0 === void 0)
       return X;
-    let Z = new n9.AsyncResource("PQueueTask");
+    let Z = new X0.AsyncResource("PQueueTask");
     return () => Z.runInAsyncScope(X);
-  }, s9 = (X) => {
-    if (X !== void 0 && !(Number.isFinite(X) && X > 0 && X <= $2))
-      throw TypeError(`Expected \`timeout\` to be a positive finite number up to ${$2}, got \`${X}\` (${typeof X})`);
-  }, o9 = (X, Z) => {
+  }, Z0 = (X) => {
+    if (X !== void 0 && !(Number.isFinite(X) && X > 0 && X <= W2))
+      throw TypeError(`Expected \`timeout\` to be a positive finite number up to ${W2}, got \`${X}\` (${typeof X})`);
+  }, Y0 = (X, Z) => {
     if (!(typeof Z === "number" && Z >= 1 && (Z === 1 / 0 || Number.isInteger(Z))))
       throw TypeError(`Expected \`${X}\` to be an integer from 1 and up or \`Infinity\`, got \`${String(Z)}\` (${typeof Z})`);
-  }, H5 = (X, Z, Y) => {
-    if (o9("intervalCap", Z), !(Number.isFinite(X) && X >= 0))
+  }, _5 = (X, Z, Y) => {
+    if (Y0("intervalCap", Z), !(Number.isFinite(X) && X >= 0))
       throw TypeError(`Expected \`interval\` to be a finite number >= 0, got \`${String(X)}\` (${typeof X})`);
-    if (Z !== 1 / 0 && X > $2)
-      throw TypeError(`Expected \`interval\` to be at most ${$2} with an \`intervalCap\`, got \`${X}\``);
+    if (Z !== 1 / 0 && X > W2)
+      throw TypeError(`Expected \`interval\` to be at most ${W2} with an \`intervalCap\`, got \`${X}\``);
     if (Y && X === 0)
       throw TypeError("The `strict` option requires a non-zero `interval`");
     if (Y && Z === 1 / 0)
       throw TypeError("The `strict` option requires a finite `intervalCap`");
   };
 
-  class J2 extends EventTarget {
+  class H2 extends EventTarget {
     #X;
     #Z;
     #Y = 0;
     #$;
-    #G = !1;
+    #z = !1;
     #J = !1;
     #H;
     #U = 0;
@@ -1954,7 +1954,7 @@ SOFTWARE.
     #W;
     #Q = [];
     #A = 0;
-    #z;
+    #G;
     #R;
     #N = 0;
     #P;
@@ -1967,18 +1967,18 @@ SOFTWARE.
     constructor(X) {
       super();
       globalThis.process?.getBuiltinModule?.("node:events")?.setMaxListeners(1 / 0, this);
-      let { carryoverIntervalCount: Z = !1, intervalCap: Y = 1 / 0, interval: $ = 0, concurrency: J = 1 / 0, autoStart: z = !0, queueClass: G = f1, strict: W = !1, timeout: H } = X ?? {};
-      H5($, Y, W), this.#X = Z, this.#Z = Y === 1 / 0 || $ === 0, this.#$ = Y, this.#H = $, this.#W = W, this.#R = G, this.#z = new this.#R, this.concurrency = J, this.timeout = H, this.#D = !z, this.#l();
+      let { carryoverIntervalCount: Z = !1, intervalCap: Y = 1 / 0, interval: $ = 0, concurrency: J = 1 / 0, autoStart: G = !0, queueClass: z = b1, strict: W = !1, timeout: H } = X ?? {};
+      _5($, Y, W), this.#X = Z, this.#Z = Y === 1 / 0 || $ === 0, this.#$ = Y, this.#H = $, this.#W = W, this.#R = z, this.#G = new this.#R, this.concurrency = J, this.timeout = H, this.#D = !G, this.#l();
     }
     #M(X, Z) {
       let Y = this.#_.get(X);
       if (!Y) {
-        let J = /* @__PURE__ */ new Set, z = () => {
+        let J = /* @__PURE__ */ new Set, G = () => {
           this.#_.delete(X);
-          for (let G of J)
-            G();
+          for (let z of J)
+            z();
         };
-        Y = { callbacks: J, dispatch: z }, this.#_.set(X, Y), X.addEventListener("abort", z, { once: !0 });
+        Y = { callbacks: J, dispatch: G }, this.#_.set(X, Y), X.addEventListener("abort", G, { once: !0 });
       }
       let $ = Y;
       return $.callbacks.add(Z), () => {
@@ -1993,31 +1993,31 @@ SOFTWARE.
     async#K(X, Z) {
       let Y = Array.isArray(X) ? X : [X];
       return new Promise(($) => {
-        let J = new AbortController, z = () => {
+        let J = new AbortController, G = () => {
           if (Z && !Z())
             return;
           J.abort(), $();
         };
-        for (let G of Y)
-          this.addEventListener(G, z, { signal: J.signal });
+        for (let z of Y)
+          this.addEventListener(z, G, { signal: J.signal });
       });
     }
     get #q() {
-      if (this.#Z || this.#z.size === 0)
+      if (this.#Z || this.#G.size === 0)
         return !1;
       let X = Date.now();
       if (this.#W)
-        return this.#S(X), this.#x() >= this.#$;
-      return (this.#V === void 0 && this.#U <= X ? this.#C : this.#Y) >= this.#$;
+        return this.#C(X), this.#x() >= this.#$;
+      return (this.#V === void 0 && this.#U <= X ? this.#S : this.#Y) >= this.#$;
     }
-    get #C() {
+    get #S() {
       return this.#X ? this.#N : 0;
     }
     #I() {
       let X = this.#q;
-      if (X === this.#G)
+      if (X === this.#z)
         return;
-      this.#G = X, this.#B(X ? "rateLimit" : "rateLimitCleared");
+      this.#z = X, this.#B(X ? "rateLimit" : "rateLimitCleared");
     }
     #u() {
       if (this.#Z)
@@ -2035,13 +2035,13 @@ SOFTWARE.
       if (this.#Z)
         return;
       this.addEventListener("add", () => {
-        if (this.#z.size > 0)
+        if (this.#G.size > 0)
           this.#O();
       }), this.addEventListener("next", () => {
         this.#O();
       });
     }
-    #S(X) {
+    #C(X) {
       while (this.#A < this.#Q.length) {
         let Y = this.#Q[this.#A];
         if (Y !== void 0 && X - Y >= this.#H)
@@ -2076,21 +2076,21 @@ SOFTWARE.
         return !0;
       return (this.#W ? this.#x() : this.#Y) < this.#$;
     }
-    get #s() {
+    get #i() {
       return this.#N < this.#P;
     }
-    #o() {
+    #s() {
       if (this.#N--, this.#N === 0)
         this.#B("pendingZero");
       this.#F(), this.#B("next");
     }
-    #i() {
+    #o() {
       if (this.#E = void 0, this.#m(), !this.#D)
         this.#g();
     }
     #f(X) {
       if (this.#W) {
-        if (this.#S(X), this.#x() >= this.#$) {
+        if (this.#C(X), this.#x() >= this.#$) {
           let Y = this.#Q[this.#A], $ = this.#H - (X - Y);
           return this.#k($), !0;
         }
@@ -2099,7 +2099,7 @@ SOFTWARE.
       if (this.#V === void 0) {
         let Z = this.#U - X;
         if (Z <= 0)
-          this.#Y = this.#C;
+          this.#Y = this.#S;
         else
           return this.#k(Z), !0;
       }
@@ -2109,7 +2109,7 @@ SOFTWARE.
       if (this.#E !== void 0)
         return;
       this.#E = setTimeout(() => {
-        this.#i();
+        this.#o();
       }, X);
     }
     #b() {
@@ -2123,10 +2123,10 @@ SOFTWARE.
       clearTimeout(this.#E), this.#E = void 0;
     }
     #y() {
-      if (this.#b(), this.#B("empty"), this.#N > 0 || this.#z.size > 0)
+      if (this.#b(), this.#B("empty"), this.#N > 0 || this.#G.size > 0)
         return;
       if (this.#h(), this.#W)
-        this.#S(Date.now());
+        this.#C(Date.now());
       this.#B("idle");
     }
     #v() {
@@ -2137,7 +2137,7 @@ SOFTWARE.
       return X;
     }
     #r() {
-      if (this.#z.size === 0)
+      if (this.#G.size === 0)
         return this.#y(), !1;
       if (this.#D) {
         if (!this.#w)
@@ -2145,8 +2145,8 @@ SOFTWARE.
         return !1;
       }
       let X = Date.now(), Z = !this.#f(X);
-      if (this.#w && this.#s) {
-        let Y = this.#z.dequeue();
+      if (this.#w && this.#i) {
+        let Y = this.#G.dequeue();
         if (!this.#Z)
           this.#c(X), this.#O();
         if (Z)
@@ -2174,7 +2174,7 @@ SOFTWARE.
             this.#b();
           else
             this.#U = Date.now() + this.#H;
-        this.#Y = this.#C;
+        this.#Y = this.#S;
       }
       this.#F(), this.#O();
     }
@@ -2183,7 +2183,7 @@ SOFTWARE.
         ;
     }
     #p() {
-      if (this.#z.size > 0)
+      if (this.#G.size > 0)
         this.#F();
     }
     async#a(X, Z, Y) {
@@ -2192,16 +2192,16 @@ SOFTWARE.
         timeout: this.#j,
         ...Z,
         id: $
-      }, s9(Z.timeout), Z.priority !== void 0 && (typeof Z.priority !== "number" || Number.isNaN(Z.priority)))
+      }, Z0(Z.timeout), Z.priority !== void 0 && (typeof Z.priority !== "number" || Number.isNaN(Z.priority)))
         throw TypeError(`Expected \`priority\` to be a number, got \`${String(Z.priority)}\` (${typeof Z.priority})`);
-      return Y.id = $, Y.priority = Z.priority ?? 0, new Promise((J, z) => {
+      return Y.id = $, Y.priority = Z.priority ?? 0, new Promise((J, G) => {
         if (Z.signal?.aborted) {
-          z(Z.signal.reason);
+          G(Z.signal.reason);
           return;
         }
-        let G = W5(async () => {
+        let z = K5(async () => {
           if (Y.stopListeningForAbort?.(), this.#L.delete(Y), Z.signal?.aborted) {
-            this.#u(), z(Z.signal.reason);
+            this.#u(), G(Z.signal.reason);
             return;
           }
           this.#N++;
@@ -2217,7 +2217,7 @@ SOFTWARE.
             if (Z.timeout !== void 0) {
               let { signal: A, timeout: _ } = Z, O = new AbortController;
               if (Q = setTimeout(() => {
-                O.abort(new i9(`Task timed out after ${_}ms (queue has ${this.#N} running, ${this.#z.size} waiting)`));
+                O.abort(new $0(`Task timed out after ${_}ms (queue has ${this.#N} running, ${this.#G.size} waiting)`));
               }, _), A)
                 U = this.#M(A, () => {
                   O.abort(A.reason);
@@ -2241,21 +2241,21 @@ SOFTWARE.
             let D = await K;
             J(D), this.#B("completed", D);
           } catch (K) {
-            z(K), this.#B("error", K);
+            G(K), this.#B("error", K);
           } finally {
             clearTimeout(Q), V?.(), U?.(), this.#T.delete(H), queueMicrotask(() => {
-              this.#o();
+              this.#s();
             });
           }
-        }), W = this.#z.size > 0;
-        if (this.#z.enqueue(G, Z), Y.reject = z, this.#L.add(Y), Z.signal) {
+        }), W = this.#G.size > 0;
+        if (this.#G.enqueue(z, Z), Y.reject = G, this.#L.add(Y), Z.signal) {
           let { signal: H } = Z;
           Y.stopListeningForAbort = this.#M(H, () => {
-            if (this.#L.delete(Y), this.#z instanceof f1)
-              this.#z.remove(G);
+            if (this.#L.delete(Y), this.#G instanceof b1)
+              this.#G.remove(z);
             else
-              this.#z.remove($);
-            z(H.reason), this.#F(), this.#B("next");
+              this.#G.remove($);
+            G(H.reason), this.#F(), this.#B("next");
           });
         }
         if (this.#B("add"), W)
@@ -2268,20 +2268,20 @@ SOFTWARE.
       return this.#j;
     }
     set timeout(X) {
-      s9(X), this.#j = X;
+      Z0(X), this.#j = X;
     }
     get concurrency() {
       return this.#P;
     }
     set concurrency(X) {
-      o9("concurrency", X), this.#P = X, this.#p();
+      Y0("concurrency", X), this.#P = X, this.#p();
     }
     setPriority(X, Z) {
       if (typeof Z !== "number" || !Number.isFinite(Z))
         throw TypeError(`Expected \`priority\` to be a finite number, got \`${Z}\` (${typeof Z})`);
       for (let Y of this.#L)
         if (Y.id === X) {
-          this.#z.setPriority(X, Z), Y.priority = Z;
+          this.#G.setPriority(X, Z), Y.priority = Z;
           return;
         }
       throw ReferenceError(`No promise function with the id "${X}" exists in the queue.`);
@@ -2306,9 +2306,9 @@ SOFTWARE.
       this.#D = !0;
     }
     clear() {
-      if (this.#z.size === 0)
+      if (this.#G.size === 0)
         return;
-      this.#z = new this.#R;
+      this.#G = new this.#R;
       let X = new DOMException("The queue was cleared", "AbortError");
       for (let Z of this.#L)
         Z.stopListeningForAbort?.(), Z.isCleared = !0, Z.promise?.catch(() => {
@@ -2317,17 +2317,17 @@ SOFTWARE.
       this.#L.clear(), this.#y(), this.#I(), this.#B("next");
     }
     async onEmpty() {
-      if (this.#z.size === 0)
+      if (this.#G.size === 0)
         return;
-      await this.#K(["empty", "active"], () => this.#z.size === 0);
+      await this.#K(["empty", "active"], () => this.#G.size === 0);
     }
     async onSizeLessThan(X) {
-      if (this.#z.size < X)
+      if (this.#G.size < X)
         return;
-      await this.#K(["next", "active"], () => this.#z.size < X);
+      await this.#K(["next", "active"], () => this.#G.size < X);
     }
     async onIdle() {
-      if (this.#N === 0 && this.#z.size === 0)
+      if (this.#N === 0 && this.#G.size === 0)
         return;
       await this.#K("idle");
     }
@@ -2354,10 +2354,10 @@ SOFTWARE.
       });
     }
     get size() {
-      return this.#z.size;
+      return this.#G.size;
     }
     sizeBy(X) {
-      return this.#z.filter(X).length;
+      return this.#G.filter(X).length;
     }
     get pending() {
       return this.#N;
@@ -2369,7 +2369,7 @@ SOFTWARE.
       return this.#q;
     }
     get isSaturated() {
-      return this.#z.size > 0 && (this.#N >= this.#P || this.isRateLimited);
+      return this.#G.size > 0 && (this.#N >= this.#P || this.isRateLimited);
     }
     get runningTasks() {
       return Array.from(this.#T, (X) => ({
@@ -2379,21 +2379,21 @@ SOFTWARE.
     }
   }
 
-  class i9 extends DOMException {
+  class $0 extends DOMException {
     constructor(X) {
       super(X, "TimeoutError");
     }
   }
 
   // src/infrastructure/system/dispatch.ts
-  var r9 = (X) => {
-    let Z = new J2({ concurrency: X });
+  var J0 = (X) => {
+    let Z = new H2({ concurrency: X });
     return {
       async add(Y) {
         try {
           await Z.add(Y);
         } catch ($) {
-          throw new m("failed", $);
+          throw new p("failed", $);
         }
       }
     };
@@ -2403,44 +2403,44 @@ SOFTWARE.
   function b(X) {
     return { enumerable: !0, value: X };
   }
-  function a9(X) {
+  function G0(X) {
     return { enumerable: !0, writable: !0, value: X };
   }
-  var D1 = {}, N5 = () => !0, t9 = () => ({}), n2 = (X) => X, V5 = (X, Z, Y, $) => X.apply(Y, $) && Z.apply(Y, $), e9 = (X, Z, Y, [$, J]) => Z.call(Y, X.call(Y, $, J), J), b1 = (X, Z) => Object.freeze(Object.create(X, Z));
-  function c2(X, Z, Y) {
+  var K1 = {}, O5 = () => !0, z0 = () => ({}), r2 = (X) => X, F5 = (X, Z, Y, $) => X.apply(Y, $) && Z.apply(Y, $), W0 = (X, Z, Y, [$, J]) => Z.call(Y, X.call(Y, $, J), J), y1 = (X, Z) => Object.freeze(Object.create(X, Z));
+  function o2(X, Z, Y) {
     return X.reduce(($, J) => {
-      return function(...z) {
-        return Y($, J, this, z);
+      return function(...G) {
+        return Y($, J, this, G);
       };
     }, Z);
   }
-  function X0(X) {
-    return b1(this, { fn: b(X) });
+  function H0(X) {
+    return y1(this, { fn: b(X) });
   }
-  var s2 = {}, d8 = X0.bind(s2);
-  var Z0 = {}, u8 = X0.bind(Z0);
-  function k1(X, Z) {
+  var a2 = {}, X6 = H0.bind(a2);
+  var N0 = {}, Z6 = H0.bind(N0);
+  function h1(X, Z) {
     return Z.filter((Y) => X.isPrototypeOf(Y));
   }
-  function Y0(X, Z, ...Y) {
-    let $ = c2(k1(Z0, Y).map((z) => z.fn), N5, V5), J = c2(k1(s2, Y).map((z) => z.fn), n2, e9);
-    return b1(this, {
+  function V0(X, Z, ...Y) {
+    let $ = o2(h1(N0, Y).map((G) => G.fn), O5, F5), J = o2(h1(a2, Y).map((G) => G.fn), r2, W0);
+    return y1(this, {
       from: b(X),
       to: b(Z),
       guards: b($),
       reducers: b(J)
     });
   }
-  var $0 = {}, J0 = {}, z0 = Y0.bind($0), l8 = Y0.bind(J0, null);
-  function G0(X, Z, Y) {
-    return N0(Z, X, Y, this.immediates) || X;
+  var B0 = {}, U0 = {}, Q0 = V0.bind(B0), Y6 = V0.bind(U0, null);
+  function A0(X, Z, Y) {
+    return L0(Z, X, Y, this.immediates) || X;
   }
-  function B5(X, Z, Y, $) {
+  function P5(X, Z, Y, $) {
     if ($ !== X.current)
       Z.context = this.reducers.call(Z, Z.context, Y);
-    return this.immediates ? G0.call(this, X, Z, Y) : X;
+    return this.immediates ? A0.call(this, X, Z, Y) : X;
   }
-  function U5(X) {
+  function I5(X) {
     let Z = /* @__PURE__ */ new Map;
     for (let Y of X) {
       if (!Z.has(Y.from))
@@ -2449,19 +2449,19 @@ SOFTWARE.
     }
     return Z;
   }
-  var Q5 = { enter: n2 };
-  function W0(...X) {
-    let Z = k1($0, X), Y = k1(J0, X), $ = k1(s2, X), J = {
+  var R5 = { enter: r2 };
+  function E0(...X) {
+    let Z = h1(B0, X), Y = h1(U0, X), $ = h1(a2, X), J = {
       final: b(!Z.length && !Y.length),
-      transitions: b(U5(Z))
+      transitions: b(I5(Z))
     };
     if (Y.length)
-      J.immediates = b(Y), J.enter = b(G0);
+      J.immediates = b(Y), J.enter = b(A0);
     if ($.length)
-      J.reducers = b(c2($.map((z) => z.fn), n2, e9)), J.enter = b(B5);
-    return b1(Q5, J);
+      J.reducers = b(o2($.map((G) => G.fn), r2, W0)), J.enter = b(P5);
+    return y1(R5, J);
   }
-  var A5 = {
+  var T5 = {
     get state() {
       return {
         name: this.current,
@@ -2469,98 +2469,98 @@ SOFTWARE.
       };
     }
   };
-  function H0(X, Z, Y = t9) {
+  function D0(X, Z, Y = z0) {
     if (typeof X !== "string")
-      Y = Z || t9, Z = X, X = Object.keys(Z)[0];
-    if (D1._create)
-      D1._create(X, Z);
-    return b1(A5, {
+      Y = Z || z0, Z = X, X = Object.keys(Z)[0];
+    if (K1._create)
+      K1._create(X, Z);
+    return y1(T5, {
       context: b(Y),
       current: b(X),
       states: b(Z)
     });
   }
-  function N0(X, Z, Y, $) {
+  function L0(X, Z, Y, $) {
     let { context: J } = X;
-    for (let { to: z, guards: G, reducers: W } of $)
-      if (G(J, Y)) {
+    for (let { to: G, guards: z, reducers: W } of $)
+      if (z(J, Y)) {
         X.context = W.call(X, J, Y);
-        let H = Z.original || Z, N = b1(H, {
-          current: b(z),
+        let H = Z.original || Z, N = y1(H, {
+          current: b(G),
           original: { value: H }
         });
-        if (D1._onEnter)
-          D1._onEnter(Z, z, X.context, J, Y);
+        if (K1._onEnter)
+          K1._onEnter(Z, G, X.context, J, Y);
         let V = N.state.value;
         X.machine = N;
         let U = V.enter(N, X, Y, Z.current);
         return X.onChange(X), U;
       }
   }
-  function E5(X, Z) {
-    let Y = Z.type || Z, { machine: $ } = X, { value: J, name: z } = $.state;
+  function j5(X, Z) {
+    let Y = Z.type || Z, { machine: $ } = X, { value: J, name: G } = $.state;
     if (J.transitions.has(Y))
-      return N0(X, $, Z, J.transitions.get(Y)) || $;
-    else if (D1._send)
-      D1._send(Y, z);
+      return L0(X, $, Z, J.transitions.get(Y)) || $;
+    else if (K1._send)
+      K1._send(Y, G);
     return $;
   }
-  var D5 = {
+  var M5 = {
     send(X) {
-      E5(this, X);
+      j5(this, X);
     }
   };
-  function V0(X, Z, Y, $) {
-    let J = Object.create(D5, {
-      machine: a9(X),
-      context: a9(X.context(Y, $)),
+  function K0(X, Z, Y, $) {
+    let J = Object.create(M5, {
+      machine: G0(X),
+      context: G0(X.context(Y, $)),
       onChange: b(Z)
     });
     return J.send = J.send.bind(J), J.machine = J.machine.state.value.enter(J.machine, J, $), J;
   }
 
   // src/infrastructure/system/machine.ts
-  var B0 = (X, Z) => {
-    let Y = Object.fromEntries(Object.entries(Z).map(([J, z]) => [J, W0(...Object.entries(z).map(([G, W]) => z0(G, W)))])), $ = H0(X, Y);
+  var _0 = (X, Z) => {
+    let Y = Object.fromEntries(Object.entries(Z).map(([J, G]) => [J, E0(...Object.entries(G).map(([z, W]) => Q0(z, W)))])), $ = D0(X, Y);
     return () => {
-      let J = V0($, () => {}), z = !1;
+      let J = K0($, () => {}), G = !1;
       return {
         state: () => J.machine.current,
-        send(G) {
-          if (!z)
-            J.send(G);
+        send(z) {
+          if (!G)
+            J.send(z);
         },
         stop() {
-          z = !0;
+          G = !0;
         }
       };
     };
   };
 
   // node_modules/@preact/signals-core/dist/signals-core.module.js
-  var L5 = Symbol.for("preact-signals");
-  function o2() {
-    if (!(z1 > 1)) {
+  var S5 = Symbol.for("preact-signals");
+  function t2() {
+    if (!(W1 > 1)) {
       var X, Z = !1;
       (function() {
-        var J = G2;
-        G2 = void 0;
+        var J = V2;
+        V2 = void 0;
         while (J !== void 0) {
-          var z = J.S;
-          if (z.v === J.v) {
-            for (var G = z.t;G !== void 0; G = G.x)
-              if (G.i === J.i)
-                G.i = z.i;
+          var G = J.S;
+          if (G.v === J.v) {
+            for (var z = G.t;z !== void 0; z = z.x)
+              if (z.i === J.i)
+                z.i = G.i;
           }
           J = J.o;
         }
       })();
-      while (y1 !== void 0) {
-        var Y = y1;
-        y1 = void 0, z2++;
+      while (g1 !== void 0) {
+        var Y = g1;
+        g1 = void 0, N2++;
         while (Y !== void 0) {
           var $ = Y.u;
-          if (Y.u = void 0, Y.f &= -3, !(8 & Y.f) && E0(Y))
+          if (Y.u = void 0, Y.f &= -3, !(8 & Y.f) && I0(Y))
             try {
               Y.c();
             } catch (J) {
@@ -2570,37 +2570,37 @@ SOFTWARE.
           Y = $;
         }
       }
-      if (z2 = 0, z1--, Z)
+      if (N2 = 0, W1--, Z)
         throw X;
     } else
-      z1--;
+      W1--;
   }
-  var h1, S = void 0;
-  function H2(X) {
-    var Z = S, Y = h1;
-    S = void 0, h1 = void 0;
+  var v1, C = void 0;
+  function U2(X) {
+    var Z = C, Y = v1;
+    C = void 0, v1 = void 0;
     try {
       return X();
     } finally {
-      S = Z, h1 = Y;
+      C = Z, v1 = Y;
     }
   }
-  var y1 = void 0, z1 = 0, z2 = 0;
-  var U0 = 0, G2 = void 0, W2 = 0;
-  function Q0(X) {
-    if (S !== void 0) {
+  var g1 = void 0, W1 = 0, N2 = 0;
+  var O0 = 0, V2 = void 0, B2 = 0;
+  function F0(X) {
+    if (C !== void 0) {
       var Z = X.n;
-      if (Z === void 0 || Z.t !== S) {
-        if (Z = { i: 0, S: X, p: S.s, n: void 0, t: S, e: void 0, x: void 0, r: Z }, S.s !== void 0)
-          S.s.n = Z;
-        if (S.s = Z, X.n = Z, 32 & S.f)
+      if (Z === void 0 || Z.t !== C) {
+        if (Z = { i: 0, S: X, p: C.s, n: void 0, t: C, e: void 0, x: void 0, r: Z }, C.s !== void 0)
+          C.s.n = Z;
+        if (C.s = Z, X.n = Z, 32 & C.f)
           X.S(Z);
         return Z;
       } else if (Z.i === -1) {
         if (Z.i = 0, Z.n !== void 0) {
           if (Z.n.p = Z.p, Z.p !== void 0)
             Z.p.n = Z.n;
-          Z.p = S.s, Z.n = void 0, S.s.n = Z, S.s = Z;
+          Z.p = C.s, Z.n = void 0, C.s.n = Z, C.s = Z;
         }
         return Z;
       }
@@ -2609,7 +2609,7 @@ SOFTWARE.
   function y(X, Z) {
     this.v = X, this.i = 0, this.n = void 0, this.t = void 0, this.l = 0, this.W = Z == null ? void 0 : Z.watched, this.Z = Z == null ? void 0 : Z.unwatched, this.name = Z == null ? void 0 : Z.name;
   }
-  y.prototype.brand = L5;
+  y.prototype.brand = S5;
   y.prototype.h = function() {
     return !0;
   };
@@ -2619,7 +2619,7 @@ SOFTWARE.
       if (X.x = Y, this.t = X, Y !== void 0)
         Y.e = X;
       else
-        H2(function() {
+        U2(function() {
           var $;
           ($ = Z.W) == null || $.call(Z);
         });
@@ -2634,7 +2634,7 @@ SOFTWARE.
         $.e = Y, X.x = void 0;
       if (X === this.t) {
         if (this.t = $, $ === void 0)
-          H2(function() {
+          U2(function() {
             var J;
             (J = Z.Z) == null || J.call(Z);
           });
@@ -2643,9 +2643,9 @@ SOFTWARE.
   };
   y.prototype.subscribe = function(X) {
     var Z = this;
-    return _5(function() {
+    return x5(function() {
       var Y = Z.value;
-      H2(function() {
+      U2(function() {
         return X(Y);
       });
     }, { name: "sub" });
@@ -2661,43 +2661,43 @@ SOFTWARE.
   };
   y.prototype.peek = function() {
     var X = this;
-    return H2(function() {
+    return U2(function() {
       return X.value;
     });
   };
   Object.defineProperty(y.prototype, "value", { get: function() {
-    var X = Q0(this);
+    var X = F0(this);
     if (X !== void 0)
       X.i = this.i;
     return this.v;
   }, set: function(X) {
     if (X !== this.v) {
-      if (z2 > 100)
+      if (N2 > 100)
         throw Error("Cycle detected");
       (function(Y) {
-        if (z1 !== 0 && z2 === 0) {
-          if (Y.l !== U0)
-            Y.l = U0, G2 = { S: Y, v: Y.v, i: Y.i, o: G2 };
+        if (W1 !== 0 && N2 === 0) {
+          if (Y.l !== O0)
+            Y.l = O0, V2 = { S: Y, v: Y.v, i: Y.i, o: V2 };
         }
-      })(this), this.v = X, this.i++, W2++, z1++;
+      })(this), this.v = X, this.i++, B2++, W1++;
       try {
         for (var Z = this.t;Z !== void 0; Z = Z.x)
           Z.t.N();
       } finally {
-        o2();
+        t2();
       }
     }
   } });
-  function A0(X, Z) {
+  function P0(X, Z) {
     return new y(X, Z);
   }
-  function E0(X) {
+  function I0(X) {
     for (var Z = X.s;Z !== void 0; Z = Z.n)
       if (Z.S.i !== Z.i || !Z.S.h() || Z.S.i !== Z.i)
         return !0;
     return !1;
   }
-  function D0(X) {
+  function R0(X) {
     for (var Z = X.s;Z !== void 0; Z = Z.n) {
       var Y = Z.S.n;
       if (Y !== void 0)
@@ -2708,7 +2708,7 @@ SOFTWARE.
       }
     }
   }
-  function L0(X) {
+  function T0(X) {
     var Z = X.s, Y = void 0;
     while (Z !== void 0) {
       var $ = Z.p;
@@ -2725,31 +2725,31 @@ SOFTWARE.
     }
     X.s = Y;
   }
-  function L1(X, Z) {
-    y.call(this, void 0, Z), this.x = X, this.s = void 0, this.g = W2 - 1, this.f = 4;
+  function _1(X, Z) {
+    y.call(this, void 0, Z), this.x = X, this.s = void 0, this.g = B2 - 1, this.f = 4;
   }
-  L1.prototype = new y;
-  L1.prototype.h = function() {
+  _1.prototype = new y;
+  _1.prototype.h = function() {
     if (this.f &= -3, 1 & this.f)
       return !1;
     if ((36 & this.f) == 32)
       return !0;
-    if (this.f &= -5, this.g === W2)
+    if (this.f &= -5, this.g === B2)
       return !0;
-    if (this.g = W2, this.f |= 1, this.i > 0 && !E0(this))
+    if (this.g = B2, this.f |= 1, this.i > 0 && !I0(this))
       return this.f &= -2, !0;
-    var X = S;
+    var X = C;
     try {
-      D0(this), S = this;
+      R0(this), C = this;
       var Z = this.x();
       if (16 & this.f || this.v !== Z || this.i === 0)
         this.v = Z, this.f &= -17, this.i++;
     } catch (Y) {
       this.v = Y, this.f |= 16, this.i++;
     }
-    return S = X, L0(this), this.f &= -2, !0;
+    return C = X, T0(this), this.f &= -2, !0;
   };
-  L1.prototype.S = function(X) {
+  _1.prototype.S = function(X) {
     if (this.t === void 0) {
       this.f |= 36;
       for (var Z = this.s;Z !== void 0; Z = Z.n)
@@ -2757,7 +2757,7 @@ SOFTWARE.
     }
     y.prototype.S.call(this, X);
   };
-  L1.prototype.U = function(X) {
+  _1.prototype.U = function(X) {
     if (this.t !== void 0) {
       if (y.prototype.U.call(this, X), this.t === void 0) {
         this.f &= -33;
@@ -2766,59 +2766,59 @@ SOFTWARE.
       }
     }
   };
-  L1.prototype.N = function() {
+  _1.prototype.N = function() {
     if (!(2 & this.f)) {
       this.f |= 6;
       for (var X = this.t;X !== void 0; X = X.x)
         X.t.N();
     }
   };
-  Object.defineProperty(L1.prototype, "value", { get: function() {
+  Object.defineProperty(_1.prototype, "value", { get: function() {
     if (1 & this.f)
       throw Error("Cycle detected");
-    var X = Q0(this);
+    var X = F0(this);
     if (this.h(), X !== void 0)
       X.i = this.i;
     if (16 & this.f)
       throw this.v;
     return this.v;
   } });
-  function K0(X) {
+  function j0(X) {
     var Z = X.j;
     if (X.j = void 0, typeof Z == "function") {
-      z1++;
-      var Y = S;
-      S = void 0;
+      W1++;
+      var Y = C;
+      C = void 0;
       try {
         Z();
       } catch ($) {
-        throw X.x = void 0, X.f &= -2, X.f |= 8, i2(X), $;
+        throw X.x = void 0, X.f &= -2, X.f |= 8, e2(X), $;
       } finally {
-        S = Y, o2();
+        C = Y, t2();
       }
     }
   }
-  function i2(X) {
+  function e2(X) {
     for (var Z = X.s;Z !== void 0; Z = Z.n)
       Z.S.U(Z);
-    X.s = void 0, K0(X);
+    X.s = void 0, j0(X);
   }
-  function K5(X) {
-    if (S !== this)
+  function C5(X) {
+    if (C !== this)
       throw Error("Out-of-order effect");
-    L0(this), S = X, this.f &= -2;
+    T0(this), C = X, this.f &= -2;
     try {
       if (8 & this.f)
-        i2(this);
+        e2(this);
     } finally {
-      o2();
+      t2();
     }
   }
-  function K1(X, Z) {
-    if (this.x = X, this.j = void 0, this.s = void 0, this.u = void 0, this.f = 32, this.name = Z == null ? void 0 : Z.name, h1)
-      h1.push(this);
+  function O1(X, Z) {
+    if (this.x = X, this.j = void 0, this.s = void 0, this.u = void 0, this.f = 32, this.name = Z == null ? void 0 : Z.name, v1)
+      v1.push(this);
   }
-  K1.prototype.c = function() {
+  O1.prototype.c = function() {
     var X = this.S();
     try {
       if (8 & this.f)
@@ -2832,26 +2832,26 @@ SOFTWARE.
       X();
     }
   };
-  K1.prototype.S = function() {
+  O1.prototype.S = function() {
     if (1 & this.f)
       throw Error("Cycle detected");
-    this.f |= 1, this.f &= -9, K0(this), D0(this), z1++;
-    var X = S;
-    return S = this, K5.bind(this, X);
+    this.f |= 1, this.f &= -9, j0(this), R0(this), W1++;
+    var X = C;
+    return C = this, C5.bind(this, X);
   };
-  K1.prototype.N = function() {
+  O1.prototype.N = function() {
     if (!(2 & this.f))
-      this.f |= 2, this.u = y1, y1 = this;
+      this.f |= 2, this.u = g1, g1 = this;
   };
-  K1.prototype.d = function() {
+  O1.prototype.d = function() {
     if (this.x = void 0, this.f |= 8, !(1 & this.f))
-      i2(this);
+      e2(this);
   };
-  K1.prototype.dispose = function() {
+  O1.prototype.dispose = function() {
     this.d();
   };
-  function _5(X, Z) {
-    var Y = new K1(X, Z);
+  function x5(X, Z) {
+    var Y = new O1(X, Z);
     try {
       Y.c();
     } catch (J) {
@@ -2862,17 +2862,17 @@ SOFTWARE.
   }
 
   // src/infrastructure/system/signal_channel.ts
-  function _0() {
-    let X = A0(0), Z = /* @__PURE__ */ new Set;
+  function M0() {
+    let X = P0(0), Z = /* @__PURE__ */ new Set;
     return {
       listen(Y) {
         let $ = [];
         Z.add($);
         let J = X.subscribe(() => {
-          for (let z of $.splice(0)) {
+          for (let G of $.splice(0)) {
             if (!Z.has($))
               break;
-            Y(z);
+            Y(G);
           }
         });
         return () => {
@@ -2888,28 +2888,28 @@ SOFTWARE.
   }
 
   // src/infrastructure/system/session_diagnostics.ts
-  function O0(X, Z) {
+  function S0(X, Z) {
     let Y = {};
-    function $(z, G = 1) {
-      if (Number.isFinite(G))
-        Y[z] = (Y[z] ?? 0) + Math.max(0, G);
+    function $(G, z = 1) {
+      if (Number.isFinite(z))
+        Y[G] = (Y[G] ?? 0) + Math.max(0, z);
     }
     let J = () => Object.freeze({ ...Y });
-    for (let z of ["ratemifyMetrics", "lampaPosterRatingsMetrics"])
+    for (let G of ["ratemifyMetrics", "lampaPosterRatingsMetrics"])
       try {
-        if (!(z in Z))
-          Object.defineProperty(Z, z, { configurable: !0, value: J });
+        if (!(G in Z))
+          Object.defineProperty(Z, G, { configurable: !0, value: J });
       } catch {}
     return {
       measure: $,
-      report(z) {
-        $(z.code === "ratings_source.native_fallback" ? "fallbacks" : "failures"), X.report(z);
+      report(G) {
+        $(G.code === "ratings_source.native_fallback" ? "fallbacks" : "failures"), X.report(G);
       }
     };
   }
 
   // src/domain/value_objects/media_key.ts
-  function N2(X, Z) {
+  function Q2(X, Z) {
     if (typeof Z !== "string" && typeof Z !== "number")
       return null;
     let Y = String(Z);
@@ -2918,29 +2918,29 @@ SOFTWARE.
   function M(X) {
     return X.type + ":" + X.id;
   }
-  function r2(X, Z) {
+  function X9(X, Z) {
     let Y = X.tmdbId;
     if (Y != null)
-      return N2(X.type, Y);
+      return Q2(X.type, Y);
     let $ = X.catalog;
     if ($ != null && $ !== "" && !Z.some((J) => J === $))
       return null;
-    return N2(X.type, X.catalogId);
+    return Q2(X.type, X.catalogId);
   }
 
   // src/application/session/preload_scope.ts
-  function F0(X, Z, Y) {
-    let $, J = 0, z = /* @__PURE__ */ new Set;
+  function C0(X, Z, Y) {
+    let $, J = 0, G = /* @__PURE__ */ new Set;
     return {
-      covers(G) {
-        for (let W of z)
-          if (W.keys.has(M(G)))
+      covers(z) {
+        for (let W of G)
+          if (W.keys.has(M(z)))
             return !0;
         return !1;
       },
-      displayed(G, W) {
-        let H = M(G);
-        for (let N of z) {
+      displayed(z, W) {
+        let H = M(z);
+        for (let N of G) {
           if (!N.warmed.has(H))
             continue;
           try {
@@ -2955,20 +2955,20 @@ SOFTWARE.
       },
       reset() {
         $ = void 0, J = 0;
-        for (let G of z)
-          G.close();
+        for (let z of G)
+          z.close();
       },
-      open(G) {
+      open(z) {
         let W = X.ticket(), H = Y.now(), N = $ === void 0 ? 1 / 0 : H - $.started, V = N >= 0 && N < J, U = { started: H };
         $ = U;
-        let Q = /* @__PURE__ */ new Set, K = () => z.has(_) && W.valid(), D = () => {
-          if (!z.delete(_))
+        let Q = /* @__PURE__ */ new Set, K = () => G.has(_) && W.valid(), D = () => {
+          if (!G.delete(_))
             return;
           for (let O of Q)
             O();
           Q.clear(), _.warmed.clear();
-        }, A = !1, _ = { keys: G, close: D, warmed: /* @__PURE__ */ new Set };
-        return z.add(_), {
+        }, A = !1, _ = { keys: z, close: D, warmed: /* @__PURE__ */ new Set };
+        return G.add(_), {
           active: K,
           close: D,
           fastNavigation: V,
@@ -2993,7 +2993,7 @@ SOFTWARE.
   }
 
   // src/application/session/flows.ts
-  function P0(X) {
+  function x0(X) {
     let Z = { CLOSE: "disposed" }, Y = { RESET: "cancelled", FINISH: "done" };
     return {
       createView: X("new", {
@@ -3019,20 +3019,20 @@ SOFTWARE.
   }
 
   // src/domain/value_objects/lifetime.ts
-  function v1(X) {
+  function m1(X) {
     return Number.isFinite(X) ? Object.freeze({ expiresAt: X }) : null;
   }
-  var _1 = Object.freeze({ expiresAt: 0 });
-  function V2(X) {
+  var F1 = Object.freeze({ expiresAt: 0 });
+  function A2(X) {
     return Number.isFinite(X) ? Object.freeze({ notBefore: X }) : null;
   }
-  function a2(X) {
-    return X.expiresAt === _1.expiresAt;
+  function Z9(X) {
+    return X.expiresAt === F1.expiresAt;
   }
-  function t2(X, Z) {
+  function Y9(X, Z) {
     return X.expiresAt > Z;
   }
-  function I0(X, Z) {
+  function q0(X, Z) {
     return X !== null && X.notBefore > Z;
   }
 
@@ -3041,62 +3041,62 @@ SOFTWARE.
 
   // src/domain/value_objects/ratings.ts
   function x(X) {
-    return s(X);
+    return i(X);
   }
-  function s(X) {
+  function i(X) {
     return Object.freeze(Object.fromEntries(h.map((Z) => [Z, X(Z)])));
   }
-  var t = x(() => null);
-  function e2(X, Z) {
+  var X1 = x(() => null);
+  function $9(X, Z) {
     return Z.every((Y) => X[Y] !== null);
   }
-  function G1(X) {
+  function H1(X) {
     return h.every((Z) => X[Z] === null);
   }
-  function R0(X, Z) {
-    return e2(X, h.filter((Y) => Z[Y]));
+  function w0(X, Z) {
+    return $9(X, h.filter((Y) => Z[Y]));
   }
-  function O1(X, Z) {
-    return s((Y) => Z[Y] ? X[Y] : null);
+  function P1(X, Z) {
+    return i((Y) => Z[Y] ? X[Y] : null);
   }
 
   // src/domain/value_objects/ratings_policy.ts
-  var X9 = 86400000, O5 = Object.freeze({
+  var J9 = 86400000, q5 = Object.freeze({
     completeWith: h,
-    completeLookupMs: 7 * X9,
-    incompleteLookupMs: X9,
-    cardSeedMs: 7 * X9,
+    completeLookupMs: 7 * J9,
+    incompleteLookupMs: J9,
+    cardSeedMs: 7 * J9,
     failedLookupBackoffMs: 300000
   });
-  function T0(X) {
-    return Object.freeze({ ...O5, completeWith: Object.freeze([...X]) });
+  function f0(X) {
+    return Object.freeze({ ...q5, completeWith: Object.freeze([...X]) });
   }
-  function j0(X, Z) {
+  function k0(X, Z) {
     return X.completeWith.every((Y) => Z.includes(Y));
   }
-  function Z9(X, Z) {
-    return e2(Z, X.completeWith);
+  function G9(X, Z) {
+    return $9(Z, X.completeWith);
   }
-  function M0(X, Z, Y) {
-    return v1(Y + (Z9(X, Z) ? X.completeLookupMs : X.incompleteLookupMs)) ?? _1;
+  function b0(X, Z, Y) {
+    return m1(Y + (G9(X, Z) ? X.completeLookupMs : X.incompleteLookupMs)) ?? F1;
   }
-  function C0(X, Z) {
-    return v1(Z + X.cardSeedMs) ?? _1;
+  function h0(X, Z) {
+    return m1(Z + X.cardSeedMs) ?? F1;
   }
-  function S0(X, Z) {
-    return V2(Z + X.failedLookupBackoffMs);
+  function y0(X, Z) {
+    return A2(Z + X.failedLookupBackoffMs);
   }
 
   // src/domain/value_objects/source_selection.ts
-  function x0(X) {
+  function v0(X) {
     return h.some((Z) => X[Z]);
   }
 
   // src/application/dto/poster_query.ts
-  function F1(X) {
-    return X.media !== null && x0(X.selection);
+  function I1(X) {
+    return X.media !== null && v0(X.selection);
   }
-  function B2(X, Z, Y) {
+  function E2(X, Z, Y) {
     if (!Y || !X.media || !Z?.media || M(X.media) !== M(Z.media))
       return X;
     let $ = x((J) => Y[J] && Z.card[J] === X.card[J] ? null : X.card[J]);
@@ -3104,15 +3104,15 @@ SOFTWARE.
   }
 
   // src/application/mappers/contract_sources.ts
-  var F5 = Object.freeze(["imdb", "kp"]), q0 = F5;
+  var w5 = Object.freeze(["imdb", "kp"]), g0 = w5;
 
   // src/application/mappers/displayed_ratings_mapper.ts
-  function Y9(X, Z = null) {
-    return Object.fromEntries(q0.map((Y) => [Y, X[Y] ?? Z?.[Y] ?? null]));
+  function z9(X, Z = null) {
+    return Object.fromEntries(g0.map((Y) => [Y, X[Y] ?? Z?.[Y] ?? null]));
   }
 
   // src/domain/value_objects/score.ts
-  function e(X) {
+  function Z1(X) {
     if (typeof X !== "number" && typeof X !== "string")
       return null;
     let Z = String(X).trim().replace(",", ".");
@@ -3123,30 +3123,30 @@ SOFTWARE.
   }
 
   // src/application/mappers/poster_query_mapper.ts
-  function U2(X, Z, Y) {
+  function D2(X, Z, Y) {
     return {
-      media: X && r2(X, Y),
-      card: x(($) => e(X?.[$])),
+      media: X && X9(X, Y),
+      card: x(($) => Z1(X?.[$])),
       selection: { imdb: Z.imdb, kp: Z.kp },
       enrich: Z.enrich
     };
   }
-  function w0(X, Z) {
+  function m0(X, Z) {
     if (X?.catalog && !Z.includes(X.catalog))
       return null;
-    return e(X?.voteAverage);
+    return Z1(X?.voteAverage);
   }
-  function f0(X, Z, Y) {
+  function p0(X, Z, Y) {
     if (!X?.inline)
       return null;
     if (X.inline.owner) {
-      let $ = r2(X.inline.owner, Y);
+      let $ = X9(X.inline.owner, Y);
       if (!$ || !Z.media || M($) !== M(Z.media))
         return null;
     }
-    return O1(x(($) => e(X.inline?.[$])), Z.selection);
+    return P1(x(($) => Z1(X.inline?.[$])), Z.selection);
   }
-  function k0(X, Z, Y) {
+  function d0(X, Z, Y) {
     return JSON.stringify([
       X.media && M(X.media),
       ...h.map(($) => [X.card[$], X.selection[$]]),
@@ -3157,7 +3157,7 @@ SOFTWARE.
   }
 
   // src/application/facade/poster_ratings_service.ts
-  function P5(X) {
+  function f5(X) {
     return {
       get pending() {
         return X.pending;
@@ -3166,34 +3166,34 @@ SOFTWARE.
       dispose: () => X.dispose()
     };
   }
-  function b0(X, Z, Y, $) {
+  function u0(X, Z, Y, $) {
     return {
-      prepare(J, z, G) {
-        let W = U2(J, z, $.tmdbCatalogs), H = w0(J, $.tmdbCatalogs), N = f0(J, W, $.tmdbCatalogs), V = X(W, G ? U2(G, z, $.tmdbCatalogs) : void 0);
+      prepare(J, G, z) {
+        let W = D2(J, G, $.tmdbCatalogs), H = m0(J, $.tmdbCatalogs), N = p0(J, W, $.tmdbCatalogs), V = X(W, z ? D2(z, G, $.tmdbCatalogs) : void 0);
         return {
-          observation: F1(W) ? J : G ?? null,
+          observation: I1(W) ? J : z ?? null,
           tmdb: H,
-          signature: k0(W, H, N),
-          preview: () => Y9(V.preview(), N),
+          signature: d0(W, H, N),
+          preview: () => z9(V.preview(), N),
           refreshes: V.refreshes,
           keeps: (U) => V.keeps(U),
-          start: (U) => P5(V.start({
-            show: (Q) => U.show(Y9(Q, N)),
+          start: (U) => f5(V.start({
+            show: (Q) => U.show(z9(Q, N)),
             isCurrent: () => U.isCurrent(),
             priority: () => U.priority?.() ?? "visible"
           }))
         };
       },
-      preload(J, z, G) {
-        let W = (H) => U2(H, z, $.tmdbCatalogs);
-        return Y(J.map(W), G?.map(W));
+      preload(J, G, z) {
+        let W = (H) => D2(H, G, $.tmdbCatalogs);
+        return Y(J.map(W), z?.map(W));
       },
       clear: Z
     };
   }
 
   // src/application/session/cache_epoch.ts
-  function h0() {
+  function l0() {
     let X = 0;
     return {
       advance() {
@@ -3207,42 +3207,42 @@ SOFTWARE.
   }
 
   // src/application/session/persistence_order.ts
-  function y0() {
+  function c0() {
     let X = /* @__PURE__ */ new Map, Z = Promise.resolve(), Y = Z;
     function $(J) {
-      let z = Z.then(J);
-      return Z = z.catch(() => {}), z;
+      let G = Z.then(J);
+      return Z = G.catch(() => {}), G;
     }
     return {
       readable: (J) => X.get(J) ?? Y,
-      write(J, z) {
-        let G = $(z), W = Z;
+      write(J, G) {
+        let z = $(G), W = Z;
         return X.set(J, W), W.then(() => {
           if (X.get(J) === W)
             X.delete(J);
-        }), G;
+        }), z;
       },
       reset(J) {
         X.clear();
-        let z = $(J);
-        return Y = Z, z;
+        let G = $(J);
+        return Y = Z, G;
       }
     };
   }
 
   // src/application/session/lookup_holds.ts
-  function v0(X) {
+  function n0(X) {
     let Z = /* @__PURE__ */ new Map;
     return {
       hold(Y) {
         let $ = M(Y), J = Z.get($) ?? /* @__PURE__ */ new Set;
         Z.set($, J);
-        let z = () => {
-          if (!J.delete(z) || J.size || Z.get($) !== J)
+        let G = () => {
+          if (!J.delete(G) || J.size || Z.get($) !== J)
             return;
           Z.delete($), X($);
         };
-        return J.add(z), z;
+        return J.add(G), G;
       },
       has: (Y) => Z.has(Y),
       clear() {
@@ -3252,7 +3252,7 @@ SOFTWARE.
   }
 
   // src/application/session/lookup_priority.ts
-  function Q2(X) {
+  function L2(X) {
     let Z = 0;
     for (let Y of X.listeners.values()) {
       let $ = Y();
@@ -3263,20 +3263,20 @@ SOFTWARE.
     }
     return Z;
   }
-  var I5 = 6;
-  function g0() {
+  var k5 = 6;
+  function i0() {
     let X = 0;
     return {
       next(Z) {
         let Y, $, J = -1;
-        for (let z of Z) {
-          if (z.running)
+        for (let G of Z) {
+          if (G.running)
             continue;
-          Y ??= z;
-          let G = Q2(z);
-          if (G > J)
-            J = G, $ = z;
-          if (J === 2 || X >= I5)
+          Y ??= G;
+          let z = L2(G);
+          if (z > J)
+            J = z, $ = G;
+          if (J === 2 || X >= k5)
             break;
         }
         if (!Y)
@@ -3294,8 +3294,8 @@ SOFTWARE.
   }
 
   // src/application/session/lookup_admission.ts
-  var g1 = 2;
-  function R5(X, Z, Y) {
+  var p1 = 2;
+  function b5(X, Z, Y) {
     let $ = Y(), J;
     return {
       id: X,
@@ -3313,8 +3313,8 @@ SOFTWARE.
         return $.state() === "cancelled";
       },
       wait() {
-        return new Promise((z) => {
-          J = z;
+        return new Promise((G) => {
+          J = G;
         });
       },
       resume() {
@@ -3322,14 +3322,14 @@ SOFTWARE.
       }
     };
   }
-  function m0(X, Z, Y) {
-    let $ = /* @__PURE__ */ new Map, J = g0(), z = 0, G = Y(g1), W = 0;
+  function s0(X, Z, Y) {
+    let $ = /* @__PURE__ */ new Map, J = i0(), G = 0, z = Y(p1), W = 0;
     function H() {
-      if (W > g1)
+      if (W > p1)
         return;
       W++;
-      let V = z;
-      G.add(async () => {
+      let V = G;
+      z.add(async () => {
         let U = J.next($.values());
         if (!U)
           return;
@@ -3342,7 +3342,7 @@ SOFTWARE.
           N(U);
         X.report({ code: "ratings_lookup.failed" });
       }).finally(() => {
-        if (W--, W < g1 && [...$.values()].some((U) => !U.running))
+        if (W--, W < p1 && [...$.values()].some((U) => !U.running))
           H();
       });
     }
@@ -3354,7 +3354,7 @@ SOFTWARE.
     return {
       current: (V) => $.get(V),
       reserve(V, U) {
-        let Q = $.get(V), K = Q ?? R5(V, ++z, Z), D = {};
+        let Q = $.get(V), K = Q ?? b5(V, ++G, Z), D = {};
         if (Q)
           K.flow.send("RETURN"), X.measure?.("joined");
         if ($.set(V, K), K.listeners.set(D, () => {
@@ -3369,12 +3369,12 @@ SOFTWARE.
       },
       discard: N,
       preferDetail(V, U) {
-        if (V.running || Q2(V) !== 2)
+        if (V.running || L2(V) !== 2)
           return;
         let Q = [...$.values()].filter((D) => D.running);
-        if (Q.length < g1 || Q.some((D) => D.flow.state() === "yielding"))
+        if (Q.length < p1 || Q.some((D) => D.flow.state() === "yielding"))
           return;
-        let K = Q.find((D) => !D.yielded && D.flow.state() === "interruptible" && D.interrupt && !U(D.id) && Q2(D) === 0);
+        let K = Q.find((D) => !D.yielded && D.flow.state() === "interruptible" && D.interrupt && !U(D.id) && L2(D) === 0);
         if (!K?.interrupt)
           return;
         K.yielded = !0, K.flow.send("YIELD"), X.measure?.("preempted"), K.interrupt();
@@ -3398,7 +3398,7 @@ SOFTWARE.
   }
 
   // src/application/session/listener_delivery.ts
-  async function W1(X, Z, Y) {
+  async function N1(X, Z, Y) {
     try {
       await X(Z);
     } catch {
@@ -3407,34 +3407,34 @@ SOFTWARE.
   }
 
   // src/application/session/refresh_queue.ts
-  function p0(X, Z, Y, $, J) {
-    let z = m0(Z, $, J), G = v0(W);
+  function o0(X, Z, Y, $, J) {
+    let G = s0(Z, $, J), z = n0(W);
     function W(N) {
-      let V = z.current(N);
-      if (!V || V.listeners.size || G.has(N))
+      let V = G.current(N);
+      if (!V || V.listeners.size || z.has(N))
         return;
       if (!V.running) {
-        z.discard(V), Y.cancel(V.attempt);
+        G.discard(V), Y.cancel(V.attempt);
         return;
       }
       V.flow.send("LEAVE"), Promise.resolve().then(() => {
-        if (z.current(N) !== V || V.listeners.size || G.has(N) || !V.interrupt || V.flow.state() !== "grace")
+        if (G.current(N) !== V || V.listeners.size || z.has(N) || !V.interrupt || V.flow.state() !== "grace")
           return;
-        z.discard(V), Y.cancel(V.attempt);
+        G.discard(V), Y.cancel(V.attempt);
       });
     }
     function H(N, V, U, Q = () => "visible", K) {
-      let D = M(N), A = X.ticket(), _ = z.reserve(D, Q), O = _.entry, L = _.task;
+      let D = M(N), A = X.ticket(), _ = G.reserve(D, Q), O = _.entry, L = _.task;
       if (!L.running)
-        Promise.resolve().then(() => z.preferDetail(L, G.has));
-      let P = () => A.valid() && z.current(D) === L, E = () => P() && (L.listeners.size > 0 || G.has(D)), I = Y.run(L.attempt, async (v) => {
+        Promise.resolve().then(() => G.preferDetail(L, z.has));
+      let P = () => A.valid() && G.current(D) === L, E = () => P() && (L.listeners.size > 0 || z.has(D)), I = Y.run(L.attempt, async (g) => {
         if (!U || L.claimed)
-          throw new m("failed");
+          throw new p("failed");
         L.claimed = !0;
         let n = () => U(E, (j) => {
           if (!E()) {
             if (P())
-              z.discard(L);
+              G.discard(L);
             return j(), () => {};
           }
           return L.interrupt = j, L.flow.send("ARM"), () => {
@@ -3445,88 +3445,88 @@ SOFTWARE.
           };
         });
         try {
-          v(() => L.interrupt?.());
+          g(() => L.interrupt?.());
           for (;; ) {
             if (!L.running)
               await L.wait();
             if (!P())
-              throw new m("cancelled");
+              throw new p("cancelled");
             let j = await n();
             if (L.flow.state() !== "yielding" || !E())
               return j;
-            z.requeue(L);
+            G.requeue(L);
           }
         } catch (j) {
           if (P())
             Z.report({ code: "ratings_lookup.failed" });
           throw j;
         } finally {
-          z.finish(L);
+          G.finish(L);
         }
       }), R = !0;
-      I.then((v) => {
+      I.then((g) => {
         if (R && A.valid() && !L.discarded)
-          W1(V, v, Z);
+          N1(V, g, Z);
       }, () => {
         if (P()) {
           if (U && !L.claimed)
-            z.discard(L), z.finish(L);
+            G.discard(L), G.finish(L);
           Z.report({ code: "ratings_lookup.failed" });
         }
         if (R && A.valid() && K)
-          W1(K, void 0, Z);
-      }).finally(C);
-      function C() {
+          N1(K, void 0, Z);
+      }).finally(S);
+      function S() {
         if (!R)
           return;
-        if (R = !1, L.listeners.delete(O), z.current(D) === L)
+        if (R = !1, L.listeners.delete(O), G.current(D) === L)
           W(D);
       }
-      return C;
+      return S;
     }
     return {
       subscribe: H,
-      hold: G.hold.bind(G),
+      hold: z.hold.bind(z),
       joinRunning(N, V, U) {
-        if (!z.current(M(N))?.running)
+        if (!G.current(M(N))?.running)
           return;
         return H(N, V, void 0, U);
       },
       clear() {
-        G.clear(), z.clear(), Y.clear();
+        z.clear(), G.clear(), Y.clear();
       }
     };
   }
 
   // src/application/session/title_memory.ts
-  function d0(X, Z = 1000) {
+  function r0(X, Z = 1000) {
     let Y = /* @__PURE__ */ new Set, $ = /* @__PURE__ */ new Map;
-    function J(z) {
+    function J(G) {
       if (Y.size <= Z)
         return;
-      for (let G of Y) {
-        if (G === z || $.has(G))
+      for (let z of Y) {
+        if (z === G || $.has(z))
           continue;
-        if (X.remove(G), Y.delete(G), Y.size <= Z)
+        if (X.remove(z), Y.delete(z), Y.size <= Z)
           break;
       }
     }
     return {
-      get: (z) => X.get(z),
-      put(z, G) {
-        X.put(z, G), Y.delete(z), Y.add(z), J(z);
+      get: (G) => X.get(G),
+      put(G, z) {
+        X.put(G, z), Y.delete(G), Y.add(G), J(G);
       },
-      hold(z) {
-        let G = !0;
-        return $.set(z, ($.get(z) ?? 0) + 1), () => {
-          if (!G)
+      hold(G) {
+        let z = !0;
+        return $.set(G, ($.get(G) ?? 0) + 1), () => {
+          if (!z)
             return;
-          G = !1;
-          let W = $.get(z) - 1;
+          z = !1;
+          let W = $.get(G) - 1;
           if (W)
-            $.set(z, W);
+            $.set(G, W);
           else
-            $.delete(z);
+            $.delete(G);
           J();
         };
       },
@@ -3537,44 +3537,44 @@ SOFTWARE.
   }
 
   // src/domain/value_objects/card_observation.ts
-  function $9(X, Z) {
+  function W9(X, Z) {
     return h.some((Y) => Z[Y] !== null && Z[Y] !== X?.[Y]);
   }
-  function A2(X, Z, Y) {
+  function K2(X, Z, Y) {
     return x(($) => {
       let J = Y[$];
       return J !== null && J !== Z?.[$] ? J : X[$];
     });
   }
-  function J9(X, Z) {
+  function H9(X, Z) {
     return x((Y) => Z[Y] ?? X?.[Y] ?? null);
   }
 
   // src/domain/value_objects/rating_changes.ts
-  function u0(X, Z, Y) {
-    return s(($) => Y[$] === null || Y[$] === Z?.[$] ? X[$] : { revised: X[$] !== null });
+  function a0(X, Z, Y) {
+    return i(($) => Y[$] === null || Y[$] === Z?.[$] ? X[$] : { revised: X[$] !== null });
   }
-  function l0(X, Z, Y, $) {
-    return s((J) => {
-      let z = Z[J];
-      if (!z || $?.[J] != null)
+  function t0(X, Z, Y, $) {
+    return i((J) => {
+      let G = Z[J];
+      if (!G || $?.[J] != null)
         return X?.[J] ?? null;
-      return { score: z, atStart: Y[J] };
+      return { score: G, atStart: Y[J] };
     });
   }
-  function c0(X, Z, Y) {
-    let { card: $, lookup: J } = Y, z = $ ? A2(X, Z, $) : X, G = s((H) => {
+  function e0(X, Z, Y) {
+    let { card: $, lookup: J } = Y, G = $ ? K2(X, Z, $) : X, z = i((H) => {
       let N = Y.live[H];
       return N?.revised || $?.[H] !== Z?.[H] ? N : null;
     }), W = x((H) => {
       let N = J?.[H];
-      if (N && (!G[H] || G[H] === N.atStart))
+      if (N && (!z[H] || z[H] === N.atStart))
         return N.score;
-      return (G[H]?.revised ? $?.[H] : null) ?? z[H];
+      return (z[H]?.revised ? $?.[H] : null) ?? G[H];
     });
-    return { live: G, ratings: W };
+    return { live: z, ratings: W };
   }
-  function n0(X, Z, Y, $) {
+  function X4(X, Z, Y, $) {
     return x((J) => {
       if ($?.[J] != null || Z[J] && Z[J] !== Y[J])
         return null;
@@ -3583,18 +3583,18 @@ SOFTWARE.
   }
 
   // src/domain/entities/rated_title.ts
-  class X1 {
+  class Y1 {
     state;
-    live = s(() => null);
+    live = i(() => null);
     lookupScores = null;
     constructor(X) {
       this.state = X;
     }
     static unseen(X) {
-      return new X1({ key: X, ratings: t, freshness: _1, retry: null, partialCard: !1, lastCard: null, coverage: [] });
+      return new Y1({ key: X, ratings: X1, freshness: F1, retry: null, partialCard: !1, lastCard: null, coverage: [] });
     }
     static restore(X) {
-      return new X1(X);
+      return new Y1(X);
     }
     get key() {
       return this.state.key;
@@ -3606,50 +3606,50 @@ SOFTWARE.
       return this.state;
     }
     withCard(X) {
-      return A2(this.state.ratings, this.state.lastCard, X);
+      return K2(this.state.ratings, this.state.lastCard, X);
     }
     isCurrent(X, Z) {
-      return t2(this.state.freshness, X) && j0(Z, this.state.coverage);
+      return Y9(this.state.freshness, X) && k0(Z, this.state.coverage);
     }
     lookupVerdict(X, Z) {
-      if (I0(this.state.retry, X))
+      if (q0(this.state.retry, X))
         return "backoff";
       return !this.state.partialCard && this.isCurrent(X, Z) ? "fresh" : "due";
     }
     satisfies(X, Z, Y, $) {
-      if (!this.isCurrent(Y, $) || $9(this.state.lastCard, X))
+      if (!this.isCurrent(Y, $) || W9(this.state.lastCard, X))
         return !1;
-      return !this.state.partialCard || R0(this.state.ratings, Z);
+      return !this.state.partialCard || w0(this.state.ratings, Z);
     }
     beginLookup() {
       return { live: this.live, card: this.state.lastCard, partialCard: this.state.partialCard, freshness: this.state.freshness };
     }
     observeCard(X, Z, Y) {
-      if (!$9(this.state.lastCard, X))
+      if (!W9(this.state.lastCard, X))
         return !1;
       let $ = this.withCard(X);
-      this.live = u0(this.live, this.state.lastCard, X);
-      let J = a2(this.state.freshness) && G1(this.state.ratings);
+      this.live = a0(this.live, this.state.lastCard, X);
+      let J = Z9(this.state.freshness) && H1(this.state.ratings);
       return this.state = {
         ...this.state,
         ratings: $,
-        lastCard: J9(this.state.lastCard, X),
-        freshness: J ? C0(Y, Z) : this.state.freshness,
+        lastCard: H9(this.state.lastCard, X),
+        freshness: J ? h0(Y, Z) : this.state.freshness,
         coverage: J ? Y.completeWith : this.state.coverage,
-        partialCard: (J || this.state.partialCard) && !Z9(Y, $)
+        partialCard: (J || this.state.partialCard) && !G9(Y, $)
       }, !0;
     }
     completeLookup(X, Z, Y, $) {
-      let J = Z.partialCard && t2(Z.freshness, Y), { ratings: z, lastCard: G } = this.state, W = J ? Z.card : null, H = n0(X, this.live, Z.live, W);
+      let J = Z.partialCard && Y9(Z.freshness, Y), { ratings: G, lastCard: z } = this.state, W = J ? Z.card : null, H = X4(X, this.live, Z.live, W);
       this.state = {
         key: this.state.key,
-        ratings: x((N) => H[N] ?? z[N] ?? G?.[N] ?? null),
-        freshness: M0($, X, Y),
+        ratings: x((N) => H[N] ?? G[N] ?? z?.[N] ?? null),
+        freshness: b0($, X, Y),
         retry: null,
         partialCard: !1,
-        lastCard: G,
+        lastCard: z,
         coverage: $.completeWith
-      }, this.lookupScores = l0(this.lookupScores, X, Z.live, W);
+      }, this.lookupScores = t0(this.lookupScores, X, Z.live, W);
     }
     changes() {
       let { lastCard: X, freshness: Z, coverage: Y, retry: $ } = this.state;
@@ -3658,26 +3658,26 @@ SOFTWARE.
       return { live: this.live, card: X, lookup: this.lookupScores, freshness: Z, coverage: Y, retry: $ };
     }
     reconcile(X) {
-      let Z = this.state, { card: Y, lookup: $ } = X, { live: J, ratings: z } = c0(Z.ratings, Z.lastCard, X);
+      let Z = this.state, { card: Y, lookup: $ } = X, { live: J, ratings: G } = e0(Z.ratings, Z.lastCard, X);
       this.live = J;
-      let G = a2(Z.freshness) && G1(Z.ratings) && !!Y, W = $ || G ? X.coverage : Z.coverage;
+      let z = Z9(Z.freshness) && H1(Z.ratings) && !!Y, W = $ || z ? X.coverage : Z.coverage;
       this.state = {
         ...Z,
-        ratings: z,
+        ratings: G,
         coverage: W,
-        freshness: $ || G ? X.freshness : Z.freshness,
+        freshness: $ || z ? X.freshness : Z.freshness,
         retry: $ ? X.retry : X.retry ?? Z.retry,
-        lastCard: Y ? J9(Z.lastCard, Y) : Z.lastCard,
-        partialCard: !$ && (G || Z.partialCard) && W.some((H) => z[H] === null)
+        lastCard: Y ? H9(Z.lastCard, Y) : Z.lastCard,
+        partialCard: !$ && (z || Z.partialCard) && W.some((H) => G[H] === null)
       };
     }
     failLookup(X, Z) {
-      this.state = { ...this.state, retry: S0(Z, X) };
+      this.state = { ...this.state, retry: y0(Z, X) };
     }
   }
 
   // src/application/ports/errors/port_error.ts
-  class H1 extends Error {
+  class V1 extends Error {
     kind;
     reason;
     constructor(X, Z) {
@@ -3691,14 +3691,14 @@ SOFTWARE.
   }
 
   // src/application/ports/external/ratings_source.ts
-  class T extends H1 {
+  class T extends V1 {
     port = "ratings_source";
     name = "RatingsSourceError";
   }
 
   // src/application/session/diagnostic_events.ts
-  function m1(X, Z) {
-    if (!(X instanceof H1))
+  function d1(X, Z) {
+    if (!(X instanceof V1))
       return { code: Z };
     if (X instanceof T)
       return { code: X.code() };
@@ -3707,7 +3707,7 @@ SOFTWARE.
   }
 
   // src/application/session/title_recovery.ts
-  function s0(X) {
+  function Z4(X) {
     let Z = /* @__PURE__ */ new WeakMap;
     function Y($) {
       Z.set($, "provisional");
@@ -3724,13 +3724,13 @@ SOFTWARE.
           return !1;
         return Z.delete(J), !0;
       },
-      recovered($, J, z) {
-        if (X.readable($), !z)
+      recovered($, J, G) {
+        if (X.readable($), !G)
           return;
-        let G = z.changes();
-        if (G)
-          J.reconcile(G);
-        Z.set(J, G ? "merged" : "restored");
+        let z = G.changes();
+        if (z)
+          J.reconcile(z);
+        Z.set(J, z ? "merged" : "restored");
       },
       finish($) {
         let J = Z.get($);
@@ -3742,12 +3742,12 @@ SOFTWARE.
   }
 
   // src/application/session/title_updates.ts
-  function T5(X, Z) {
-    let Y = X(), $ = /* @__PURE__ */ new Set, J = [], z = !1;
+  function h5(X, Z) {
+    let Y = X(), $ = /* @__PURE__ */ new Set, J = [], G = !1;
     return {
-      listen(G) {
+      listen(z) {
         let W = Y.listen((H) => {
-          W1(G, H, Z);
+          N1(z, H, Z);
         });
         return $.add(W), () => {
           if ($.delete(W))
@@ -3757,42 +3757,42 @@ SOFTWARE.
       get empty() {
         return !$.size;
       },
-      publish(G) {
-        if (J.push(G), z)
+      publish(z) {
+        if (J.push(z), G)
           return;
-        z = !0;
+        G = !0;
         try {
           for (let W of J)
             Y.send(W);
         } finally {
-          J.length = 0, z = !1;
+          J.length = 0, G = !1;
         }
       },
       clear() {
         J.length = 0;
-        for (let G of $)
-          G();
+        for (let z of $)
+          z();
         $.clear();
       }
     };
   }
-  function o0(X, Z, Y) {
+  function Y4(X, Z, Y) {
     let $ = /* @__PURE__ */ new Map;
     return {
-      hold(J, z) {
-        let G = M(J), W = X.hold(G);
-        if (!z)
+      hold(J, G) {
+        let z = M(J), W = X.hold(z);
+        if (!G)
           return W;
-        let H = $.get(G) ?? T5(Y, Z);
-        $.set(G, H);
-        let N = H.listen(z);
+        let H = $.get(z) ?? h5(Y, Z);
+        $.set(z, H);
+        let N = H.listen(G);
         return () => {
-          if (N(), W(), H.empty && $.get(G) === H)
-            $.delete(G);
+          if (N(), W(), H.empty && $.get(z) === H)
+            $.delete(z);
         };
       },
-      publish(J, z) {
-        $.get(J)?.publish(z);
+      publish(J, G) {
+        $.get(J)?.publish(G);
       },
       clear() {
         for (let J of $.values())
@@ -3803,13 +3803,13 @@ SOFTWARE.
   }
 
   // src/application/session/title_store.ts
-  var j5 = Object.freeze({ status: "unavailable" });
-  function i0(X) {
-    let { repository: Z, epoch: Y, memory: $, unreadable: J, order: z, diagnostics: G } = X, W = o0($, G, X.openChannel), { reads: H } = X, N = s0(J), V = (D) => $.get(M(D));
+  var y5 = Object.freeze({ status: "unavailable" });
+  function $4(X) {
+    let { repository: Z, epoch: Y, memory: $, unreadable: J, order: G, diagnostics: z } = X, W = Y4($, z, X.openChannel), { reads: H } = X, N = Z4(J), V = (D) => $.get(M(D));
     function U(D) {
       let A = M(D.key);
       if ($.put(A, D), N.canSave(A, D))
-        H.cancel(A), z.write(A, () => Z.save(D)).catch((_) => G.report(m1(_, "ratings_storage.failed")));
+        H.cancel(A), G.write(A, () => Z.save(D)).catch((_) => z.report(d1(_, "ratings_storage.failed")));
       W.publish(A, D.ratings);
     }
     function Q(D) {
@@ -3821,24 +3821,24 @@ SOFTWARE.
         let P = !1;
         if (L(() => {
           P = !0;
-        }), await z.readable(A), P || !O.valid())
+        }), await G.readable(A), P || !O.valid())
           return null;
-        G.measure?.("diskReads");
-        let E = await Z.find(D).catch(() => j5);
+        z.measure?.("diskReads");
+        let E = await Z.find(D).catch(() => y5);
         if (P || !O.valid())
           return null;
         if (E.status === "unavailable") {
           if (J.mark(A))
-            G.report({ code: "ratings_storage.read_unavailable" });
+            z.report({ code: "ratings_storage.read_unavailable" });
           return null;
         }
         if (E.status === "found")
-          G.measure?.("diskHits");
-        let I = E.status === "found" ? E.title : X1.unseen(D);
+          z.measure?.("diskHits");
+        let I = E.status === "found" ? E.title : Y1.unseen(D);
         return N.recovered(A, I, V(D) ?? _), $.put(A, I), I;
       }).catch((L) => {
-        if (!(L instanceof m && L.kind === "cancelled") && J.mark(A))
-          G.report({ code: "ratings_storage.read_unavailable" });
+        if (!(L instanceof p && L.kind === "cancelled") && J.mark(A))
+          z.report({ code: "ratings_storage.read_unavailable" });
         return O.valid() ? V(D) ?? null : null;
       });
     }
@@ -3846,7 +3846,7 @@ SOFTWARE.
       let A = Y.ticket(), _ = await Q(D), O = V(D) ?? _;
       if (O)
         return O;
-      let L = X1.unseen(D);
+      let L = Y1.unseen(D);
       if (N.protect(L), A.valid())
         $.put(M(D), L);
       return L;
@@ -3867,13 +3867,13 @@ SOFTWARE.
       },
       hold: W.hold.bind(W),
       clear() {
-        return $.clear(), H.clear(), W.clear(), J.clear(), z.reset(() => Z.clear());
+        return $.clear(), H.clear(), W.clear(), J.clear(), G.reset(() => Z.clear());
       }
     };
   }
 
   // src/application/session/unreadable_titles.ts
-  function r0(X = 1000) {
+  function J4(X = 1000) {
     let Z = /* @__PURE__ */ new Set;
     return {
       mark(Y) {
@@ -3896,31 +3896,31 @@ SOFTWARE.
   }
 
   // src/application/use_cases/ratings/clear_ratings_cache.ts
-  function a0(X, Z, Y, $) {
+  function G4(X, Z, Y, $) {
     return () => {
       return X.advance(), $(), Z.clear(), Y.clear();
     };
   }
 
   // src/application/use_cases/ratings/prefetch_window.ts
-  function t0(X, Z, Y) {
-    let $ = 0, J = 0, z = 0, G = 0, W = !1, H = [];
+  function z4(X, Z, Y) {
+    let $ = 0, J = 0, G = 0, z = 0, W = !1, H = [];
     return {
       next() {
-        if (J < 8 && G < H.length)
-          return H[G++];
+        if (J < 8 && z < H.length)
+          return H[z++];
         while ($ < X.length) {
           let N = X[$++];
           if (J < 8 || Y(N))
             return N;
-          if (++z === 4 || $ === X.length)
-            return z = 0, Z.measure?.("prefetchProbes"), N;
+          if (++G === 4 || $ === X.length)
+            return G = 0, Z.measure?.("prefetchProbes"), N;
           H.push(N), Z.measure?.("deferred");
         }
       },
       feedback(N) {
         if (Z.measure?.("backgroundSamples"), N)
-          W = !0, Z.measure?.("backgroundUseful"), J = z = 0;
+          W = !0, Z.measure?.("backgroundUseful"), J = G = 0;
         else
           J++;
       },
@@ -3950,65 +3950,65 @@ SOFTWARE.
   }
 
   // src/application/dto/title_ratings.ts
-  function E2(X, Z) {
+  function _2(X, Z) {
     return h.every((Y) => X[Y] === Z[Y]);
   }
-  function p(X) {
-    return s((Z) => X[Z]);
+  function d(X) {
+    return i((Z) => X[Z]);
   }
-  function N1(X, Z) {
-    return O1(X, Z);
+  function B1(X, Z) {
+    return P1(X, Z);
   }
 
   // src/application/use_cases/ratings/preload_ratings.ts
-  function e0(X) {
+  function W4(X) {
     let Z = /* @__PURE__ */ new Map;
     for (let Y of X) {
-      if (!F1(Y))
+      if (!I1(Y))
         continue;
       let $ = M(Y.media), J = Z.get($);
       Z.set($, J ? {
         ...J,
-        card: x((z) => J.card[z] ?? Y.card[z])
+        card: x((G) => J.card[G] ?? Y.card[G])
       } : Y);
     }
     return Z;
   }
-  function X4(X, Z, Y, $, J, z, G) {
+  function H4(X, Z, Y, $, J, G, z) {
     return (W, H) => {
-      let N = H && e0(H), V = e0(W), U = /* @__PURE__ */ new Set, Q = $.open(U), K = [];
+      let N = H && W4(H), V = W4(W), U = /* @__PURE__ */ new Set, Q = $.open(U), K = [];
       for (let [A, _] of V) {
-        let { media: O, enrich: L, selection: P } = _, E = X.peek(O), I = B2(_, N?.get(A), E?.ratings).card;
-        if (E?.satisfies(I, P, J.now(), z) && !X.needsRecovery(O))
+        let { media: O, enrich: L, selection: P } = _, E = X.peek(O), I = E2(_, N?.get(A), E?.ratings).card;
+        if (E?.satisfies(I, P, J.now(), G) && !X.needsRecovery(O))
           continue;
         let R = L && Y.joinRunning?.(O, () => {}, () => "background");
         if (R)
           Q.add(R);
         U.add(A), K.push({ ..._, card: I, enrich: L && !R, initial: E?.ratings });
       }
-      let D = t0(K, G, (A) => !A.enrich || !G1(A.card));
+      let D = z4(K, z, (A) => !A.enrich || !H1(A.card));
       return D.start(async ({ media: A, card: _, enrich: O, selection: L, initial: P }) => {
         U.delete(M(A));
-        let E = X.peek(A)?.ratings, I = E === P ? _ : x((C) => E?.[C] && E[C] !== P?.[C] ? null : _[C]), R = await Z(A, I);
-        if (!Q.active() || !O || X.peek(A)?.satisfies(I, L, J.now(), z))
+        let E = X.peek(A)?.ratings, I = E === P ? _ : x((S) => E?.[S] && E[S] !== P?.[S] ? null : _[S]), R = await Z(A, I);
+        if (!Q.active() || !O || X.peek(A)?.satisfies(I, L, J.now(), G))
           return;
-        await new Promise((C) => {
-          let v = !1, n, j = () => {
-            if (v)
+        await new Promise((S) => {
+          let g = !1, n, j = () => {
+            if (g)
               return !1;
-            return v = !0, n?.(), C(), !0;
-          }, U1 = Y(A, (o1) => {
+            return g = !0, n?.(), S(), !0;
+          }, A1 = Y(A, (t1) => {
             if (!j())
               return;
-            if (Q.active() && X.peek(A)?.lookupVerdict(J.now(), z) === "fresh") {
-              let $1 = !E2(N1(R, L), N1(o1, L));
-              if (D.feedback($1), $1)
+            if (Q.active() && X.peek(A)?.lookupVerdict(J.now(), G) === "fresh") {
+              let G1 = !_2(B1(R, L), B1(t1, L));
+              if (D.feedback(G1), G1)
                 Q.warmed(A);
             }
           }, () => "background", j);
-          if (!v)
+          if (!g)
             n = Q.add(() => {
-              j(), U1();
+              j(), A1();
             });
         });
       }, Q.active, Q.fastNavigation), Q.close;
@@ -4016,32 +4016,32 @@ SOFTWARE.
   }
 
   // src/application/use_cases/ratings/observe_card.ts
-  function Z4(X, Z, Y, $) {
-    return async (J, z) => {
-      let G = Z.ticket(), W = await X.acquire(J);
-      if (!G.valid())
-        return p(t);
+  function N4(X, Z, Y, $) {
+    return async (J, G) => {
+      let z = Z.ticket(), W = await X.acquire(J);
+      if (!z.valid())
+        return d(X1);
       let H = X.current(J) ?? W;
-      if (H.observeCard(z, Y.now(), $))
+      if (H.observeCard(G, Y.now(), $))
         X.save(H);
       else
         X.finishRecovery(H);
-      return p(H.ratings);
+      return d(H.ratings);
     };
   }
 
   // src/application/use_cases/ratings/refresh_title_ratings.ts
-  function Y4(X) {
-    let { titles: Z, source: Y, epoch: $, clock: J, policy: z, diagnostics: G } = X;
+  function V4(X) {
+    let { titles: Z, source: Y, epoch: $, clock: J, policy: G, diagnostics: z } = X;
     function W(V, U, Q) {
-      return G.report(m1(Q, U)), V.failLookup(J.now(), z), Z.save(V), p(V.ratings);
+      return z.report(d1(Q, U)), V.failLookup(J.now(), G), Z.save(V), d(V.ratings);
     }
     async function H(V, U, Q) {
       let K = $.ticket(), D = Z.current(V) ?? await Z.acquire(V);
-      if (!K.valid() || D.lookupVerdict(J.now(), z) !== "due" || !U())
-        return p(D.ratings);
+      if (!K.valid() || D.lookupVerdict(J.now(), G) !== "due" || !U())
+        return d(D.ratings);
       let A = D.beginLookup(), _ = !1, O = Q && ((E) => Q(() => {
-        _ = !0, G.measure?.("cancelled"), E();
+        _ = !0, z.measure?.("cancelled"), E();
       })), L;
       try {
         L = { scores: await Y.fetch(V, O) };
@@ -4049,27 +4049,27 @@ SOFTWARE.
         L = { error: E };
       }
       if (_ || !K.valid())
-        return p(D.ratings);
+        return d(D.ratings);
       let P = Z.current(V) ?? D;
       if ("error" in L) {
         let E = L.error;
         if (E instanceof T && (E.kind === "cancelled" || E.kind === "rate_limited"))
-          return p(P.ratings);
+          return d(P.ratings);
         if (!U())
-          return G.report(m1(E, "ratings_source.failed")), p(P.ratings);
+          return z.report(d1(E, "ratings_source.failed")), d(P.ratings);
         return W(P, "ratings_source.failed", E);
       }
       try {
-        G.measure?.(G1(L.scores) ? "emptyResponses" : "withScores"), P.completeLookup(L.scores, A, J.now(), z);
+        z.measure?.(H1(L.scores) ? "emptyResponses" : "withScores"), P.completeLookup(L.scores, A, J.now(), G);
       } catch (E) {
         return W(P, "ratings_lookup.failed", E);
       }
-      return Z.save(P), p(P.ratings);
+      return Z.save(P), d(P.ratings);
     }
     return Object.assign((V, U, Q, K) => {
       let D = J.now();
       return X.queue.subscribe(V, U, (A, _) => {
-        return G.measure?.("queueMs", J.now() - D), G.measure?.("queueSamples"), H(V, A, _);
+        return z.measure?.("queueMs", J.now() - D), z.measure?.("queueSamples"), H(V, A, _);
       }, Q, K);
     }, {
       joinRunning: X.queue.joinRunning?.bind(X.queue),
@@ -4078,15 +4078,15 @@ SOFTWARE.
   }
 
   // src/application/use_cases/ratings/show_poster_ratings.ts
-  function $4(X) {
+  function B4(X) {
     return (Z) => {
       let Y = Z.media && X.peek(Z.media);
-      return p(O1(Y ? Y.withCard(Z.card) : Z.card, Z.selection));
+      return d(P1(Y ? Y.withCard(Z.card) : Z.card, Z.selection));
     };
   }
 
   // src/application/session/interest.ts
-  function J4() {
+  function U4() {
     let X = /* @__PURE__ */ new Set, Z = !0;
     return {
       get active() {
@@ -4110,37 +4110,37 @@ SOFTWARE.
   }
 
   // src/application/use_cases/ratings/track_poster_ratings.ts
-  var M5 = 300;
-  function z4(X) {
-    let { titles: Z, epoch: Y, clock: $, scheduler: J, diagnostics: z } = X;
-    function G(W) {
+  var v5 = 300;
+  function Q4(X) {
+    let { titles: Z, epoch: Y, clock: $, scheduler: J, diagnostics: G } = X;
+    function z(W) {
       return Z.peek(W.media)?.satisfies(W.card, W.selection, $.now(), X.policy) === !0;
     }
     return (W, H) => {
-      let N = H && W.media ? Z.peek(W.media)?.ratings : void 0, V = B2(W, H, N), U = F1(V) ? V : null, Q = !!U && Z.needsRecovery(U.media), K = U && (Q || !G(U)) ? U : null, D = K !== null && V.enrich, A = Y.ticket();
+      let N = H && W.media ? Z.peek(W.media)?.ratings : void 0, V = E2(W, H, N), U = I1(V) ? V : null, Q = !!U && Z.needsRecovery(U.media), K = U && (Q || !z(U)) ? U : null, D = K !== null && V.enrich, A = Y.ticket();
       return {
         preview: () => X.show(V),
         refreshes: D,
-        keeps: (_) => _.pending || !D || !!U && G({ ...U, card: t }),
+        keeps: (_) => _.pending || !D || !!U && z({ ...U, card: X1 }),
         start(_) {
           let O = X.createView(), L = _.priority?.bind(_);
           if (U)
-            z.measure?.(K ? "trackedTitles" : "memoryHits");
+            G.measure?.(K ? "trackedTitles" : "memoryHits");
           let P = $.now();
           O.send(D ? "DELAY" : "LOCAL");
-          let E = J4();
+          let E = U4();
           E.add(() => {
             O.send("CLOSE"), O.stop();
           });
-          let I = (w, i) => W1(w, i, z), R, C;
-          function v(w) {
+          let I = (w, a) => N1(w, a, G), R, S;
+          function g(w) {
             if (P >= 0 && Object.values(w).some(Boolean))
-              z.measure?.("firstScoreMs", $.now() - P), z.measure?.("firstScoreSamples"), P = -1;
-            C = w;
-            let i = _.show(w);
+              G.measure?.("firstScoreMs", $.now() - P), G.measure?.("firstScoreSamples"), P = -1;
+            S = w;
+            let a = _.show(w);
             if (U && Object.values(w).some(Boolean))
               X.displayed?.(U.media, L);
-            return i;
+            return a;
           }
           function n() {
             if (!A.valid() || !E.active)
@@ -4149,31 +4149,31 @@ SOFTWARE.
               if (_.isCurrent())
                 return !0;
             } catch {
-              z.report({ code: "view.failed" });
+              G.report({ code: "view.failed" });
             }
             return E.cancel(), !1;
           }
           function j(w) {
             if (!n())
               return;
-            let i = R ?? w;
-            if (!R || !C || !E2(i, C))
-              return v(i);
+            let a = R ?? w;
+            if (!R || !S || !_2(a, S))
+              return g(a);
           }
-          let U1;
-          function o1(w, i = !1) {
-            U1 = X.observe(w.media, i ? t : w.card), U1.then((w7) => A.valid() ? I(j, N1(w7, w.selection)) : void 0);
+          let A1;
+          function t1(w, a = !1) {
+            A1 = X.observe(w.media, a ? X1 : w.card), A1.then((u7) => A.valid() ? I(j, B1(u7, w.selection)) : void 0);
           }
-          let $1 = {
+          let G1 = {
             get pending() {
               return A.valid() && ["delay", "reading", "subscribed"].includes(O.state());
             },
             redraw() {
               if (!A.valid() || !E.active)
                 return;
-              if (U1 && K && Z.needsRecovery(K.media))
-                o1(K, !0);
-              I(v, R ?? X.show(V));
+              if (A1 && K && Z.needsRecovery(K.media))
+                t1(K, !0);
+              I(g, R ?? X.show(V));
             },
             dispose() {
               E.cancel();
@@ -4181,85 +4181,85 @@ SOFTWARE.
           };
           if (V.media && A.valid())
             E.add(Z.hold(V.media, (w) => {
-              return R = N1(w, V.selection), j(R);
+              return R = B1(w, V.selection), j(R);
             }));
-          if ($1.redraw(), !K || !A.valid())
-            return $1;
-          let { media: k2, selection: x7 } = K;
-          if (o1(K), !D)
-            return $1;
-          let R9 = (w) => {
-            return O.send("RESULT"), j(N1(w, x7));
-          }, T9 = X.refresh.hold?.(k2), j9 = T9 && E.add(T9), q7 = () => {
+          if (G1.redraw(), !K || !A.valid())
+            return G1;
+          let { media: v2, selection: p7 } = K;
+          if (t1(K), !D)
+            return G1;
+          let w9 = (w) => {
+            return O.send("RESULT"), j(B1(w, p7));
+          }, f9 = X.refresh.hold?.(v2), k9 = f9 && E.add(f9), d7 = () => {
             if (!n())
               return;
-            O.send("TIMER"), U1?.then(() => {
+            O.send("TIMER"), A1?.then(() => {
               if (!n())
                 return;
               let w = !1;
-              if (X.covers?.(k2))
+              if (X.covers?.(v2))
                 try {
                   w = L?.() === "background";
                 } catch {
-                  z.report({ code: "view.failed" });
+                  G.report({ code: "view.failed" });
                 }
-              if (G(K) || w)
-                I(R9, X.show({ ...V, card: t }));
+              if (z(K) || w)
+                I(w9, X.show({ ...V, card: X1 }));
               else if (O.send("JOIN"), O.state() === "subscribed")
-                E.add(X.refresh(k2, R9, L, () => O.send("REFUSED")));
-            }).finally(j9);
+                E.add(X.refresh(v2, w9, L, () => O.send("REFUSED")));
+            }).finally(k9);
           };
           try {
-            E.add(J.after(M5, q7));
+            E.add(J.after(v5, d7));
           } catch {
-            j9?.(), O.send("REFUSED"), z.report({ code: "ratings_lookup.failed" });
+            k9?.(), O.send("REFUSED"), G.report({ code: "ratings_lookup.failed" });
           }
-          return $1;
+          return G1;
         }
       };
     };
   }
 
   // src/application/composition/compose_poster_ratings.ts
-  function C5(X) {
-    let { repository: Z, source: Y, clock: $, scheduler: J, diagnostics: z } = X, G = T0(Y.provides), W = h0(), H = i0({
+  function g5(X) {
+    let { repository: Z, source: Y, clock: $, scheduler: J, diagnostics: G } = X, z = f0(Y.provides), W = l0(), H = $4({
       repository: Z,
       epoch: W,
-      diagnostics: z,
+      diagnostics: G,
       openChannel: X.openChannel,
       reads: X.queries.requests(),
-      memory: d0(X.queries.records()),
-      unreadable: r0(),
-      order: y0()
-    }), { createView: N, createJob: V } = P0(X.lifecycle), U = p0(W, z, X.queries.requests(), V, X.dispatch), Q = Z4(H, W, $, G), K = Y4({ titles: H, queue: U, source: Y, epoch: W, clock: $, policy: G, diagnostics: z }), D = $4(H), A = F0(W, z, $), _ = z4({
+      memory: r0(X.queries.records()),
+      unreadable: J4(),
+      order: c0()
+    }), { createView: N, createJob: V } = x0(X.lifecycle), U = o0(W, G, X.queries.requests(), V, X.dispatch), Q = N4(H, W, $, z), K = V4({ titles: H, queue: U, source: Y, epoch: W, clock: $, policy: z, diagnostics: G }), D = B4(H), A = C0(W, G, $), _ = Q4({
       covers: A.covers.bind(A),
       displayed: A.displayed.bind(A),
       createView: N,
       titles: H,
       epoch: W,
       clock: $,
-      policy: G,
+      policy: z,
       scheduler: J,
-      diagnostics: z,
+      diagnostics: G,
       show: D,
       observe: Q,
       refresh: K
-    }), O = a0(W, U, H, A.reset.bind(A)), L = X4(H, Q, K, A, $, G, z);
-    return { service: b0(_, O, L, { tmdbCatalogs: X.tmdbCatalogs }), titles: H, observe: Q, refresh: K, show: D, clear: O };
+    }), O = G4(W, U, H, A.reset.bind(A)), L = H4(H, Q, K, A, $, z, G);
+    return { service: u0(_, O, L, { tmdbCatalogs: X.tmdbCatalogs }), titles: H, observe: Q, refresh: K, show: D, clear: O };
   }
-  function G4(X) {
-    return C5(X).service;
+  function A4(X) {
+    return g5(X).service;
   }
 
   // src/infrastructure/external/cub/cancellation.ts
-  function p1(X, Z) {
+  function u1(X, Z) {
     let Y = !1, $;
     function J() {
       Y = !0;
-      let z = $;
+      let G = $;
       $ = void 0;
       try {
-        z?.();
+        G?.();
       } catch {}
     }
     return {
@@ -4275,10 +4275,10 @@ SOFTWARE.
       }
     };
   }
-  function W4(X) {
+  function E4(X) {
     if (!X)
       return;
-    let Z = !1, Y = p1(X, () => {
+    let Z = !1, Y = u1(X, () => {
       Z = !0;
     });
     if (Y.attach(), Y.release(), Z)
@@ -4286,33 +4286,33 @@ SOFTWARE.
   }
 
   // src/infrastructure/external/cub/cub_transport.ts
-  var P1 = 6000;
+  var R1 = 6000;
 
-  class I1 extends Error {
+  class T1 extends Error {
   }
 
   // src/infrastructure/external/cub/retry_after.ts
-  class V1 extends T {
+  class U1 extends T {
     waitMs;
     constructor(X) {
       super("rate_limited");
       this.waitMs = X;
     }
   }
-  function S5(X, Z) {
+  function m5(X, Z) {
     if (typeof X !== "string")
       return;
     let Y = X.trim();
     if (/^\d+$/.test(Y)) {
-      let z = Number(Y) * 1000;
-      return Number.isSafeInteger(z + Z) ? z : void 0;
+      let G = Number(Y) * 1000;
+      return Number.isSafeInteger(G + Z) ? G : void 0;
     }
-    let $ = x5(Y, Z), J = Date.parse($);
+    let $ = p5(Y, Z), J = Date.parse($);
     if (!Number.isFinite(J) || new Date(J).toUTCString() !== $)
       return;
     return Math.max(0, J - Z);
   }
-  function x5(X, Z) {
+  function p5(X, Z) {
     let Y = /^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), (..)-(...)-(\d{2}) (.{8}) GMT$/.exec(X);
     if (Y) {
       let [, N, V, U, Q] = Y, K = new Date(Z), D = K.setUTCFullYear(K.getUTCFullYear() + 50), A = Math.floor(K.getUTCFullYear() / 100) * 100 + Number(U), _ = (O) => X.slice(0, 3) + ", " + N + " " + V + " " + O + " " + Q + " GMT";
@@ -4321,21 +4321,21 @@ SOFTWARE.
     let $ = /^(...) (...) ( [1-9]|[1-3]\d) (.{8}) (.{4})$/.exec(X);
     if (!$)
       return X;
-    let [, J, z, G, W, H] = $;
-    return J + ", " + G.replace(" ", "0") + " " + z + " " + H + " " + W + " GMT";
+    let [, J, G, z, W, H] = $;
+    return J + ", " + z.replace(" ", "0") + " " + G + " " + H + " " + W + " GMT";
   }
-  function D2(X, Z) {
+  function O2(X, Z) {
     if (X !== 429)
       return new T("transport");
     try {
-      return new V1(S5(Z(), Date.now()));
+      return new U1(m5(Z(), Date.now()));
     } catch {
-      return new V1(void 0);
+      return new U1(void 0);
     }
   }
 
   // node_modules/limiter/dist/esm/RequestQueue.js
-  class d1 {
+  class l1 {
     tail;
     run(X) {
       let Z = this.tail ? this.tail.then(X) : X(), Y = Z.then(() => {
@@ -4351,16 +4351,16 @@ SOFTWARE.
   }
 
   // node_modules/limiter/dist/esm/clock.js
-  function B1() {
+  function Q1() {
     return performance.now();
   }
-  function L2(X) {
+  function F2(X) {
     return new Promise((Z) => setTimeout(Z, Math.min(2147483647, Math.max(1, Math.ceil(X)))));
   }
 
   // node_modules/limiter/dist/esm/TokenBucket.js
-  class R1 {
-    requests = new d1;
+  class j1 {
+    requests = new l1;
     bucketSize;
     tokensPerInterval;
     interval;
@@ -4392,21 +4392,21 @@ SOFTWARE.
         this.interval = Y;
       if (!Number.isFinite(this.interval) || this.interval <= 0)
         throw RangeError("interval must be a finite positive number of milliseconds");
-      this.parentBucket = $, this.content = 0, this.lastDrip = B1();
+      this.parentBucket = $, this.content = 0, this.lastDrip = Q1();
     }
     async removeTokens(X) {
       return o(X, "count"), this.getWaitTime(X), this.requests.run(async () => {
         while (!0) {
           if (this.tryRemoveTokens(X))
             return this.remainingTokens();
-          await L2(Math.max(1, this.getWaitTime(X)));
+          await F2(Math.max(1, this.getWaitTime(X)));
         }
       });
     }
     getWaitTime(X) {
       o(X, "count");
       let Z = 0;
-      for (let Y of z9(this)) {
+      for (let Y of N9(this)) {
         if (X > Y.bucketSize)
           throw RangeError(`Requested tokens ${X} exceeds bucket size ${Y.bucketSize}`);
         if (Y.drip(), X > Y.content)
@@ -4418,7 +4418,7 @@ SOFTWARE.
       if (!this.parentBucket)
         return this.bucketSize === 0 ? Number.POSITIVE_INFINITY : this.content;
       let X = Number.POSITIVE_INFINITY;
-      for (let Z of z9(this))
+      for (let Z of N9(this))
         X = Math.min(X, Z.content);
       return X;
     }
@@ -4432,7 +4432,7 @@ SOFTWARE.
           return !1;
         return this.content -= X, !0;
       }
-      let Z = z9(this);
+      let Z = N9(this);
       for (let Y of Z) {
         if (X > Y.bucketSize)
           return !1;
@@ -4445,10 +4445,10 @@ SOFTWARE.
     }
     drip() {
       if (this.tokensPerInterval === 0) {
-        let z = this.content;
-        return this.content = this.bucketSize, this.content > z;
+        let G = this.content;
+        return this.content = this.bucketSize, this.content > G;
       }
-      let X = B1(), Z = Math.max(X - this.lastDrip, 0);
+      let X = Q1(), Z = Math.max(X - this.lastDrip, 0);
       this.lastDrip = X;
       let Y = this.tokensPerInterval / this.interval, $ = Number.isFinite(Y) ? Z * Y : Z * this.tokensPerInterval / this.interval, J = this.content;
       return this.content = Math.min(this.content + $, this.bucketSize), Math.floor(this.content) > Math.floor(J);
@@ -4458,7 +4458,7 @@ SOFTWARE.
     if (!Number.isFinite(X) || X < 0 || X > Number.MAX_SAFE_INTEGER)
       throw RangeError(`${Z} must be a finite non-negative number no greater than Number.MAX_SAFE_INTEGER`);
   }
-  function z9(X) {
+  function N9(X) {
     let Z = [], Y = /* @__PURE__ */ new Set;
     for (let $ = X;$ && $.bucketSize !== 0; $ = $.parentBucket) {
       if (Y.has($))
@@ -4469,18 +4469,18 @@ SOFTWARE.
   }
 
   // node_modules/limiter/dist/esm/RateLimiter.js
-  class H4 {
-    requests = new d1;
+  class D4 {
+    requests = new l1;
     tokenBucket;
     curIntervalStart;
     tokensThisInterval;
     fireImmediately;
     constructor({ tokensPerInterval: X, interval: Z, fireImmediately: Y }) {
-      this.tokenBucket = new R1({
+      this.tokenBucket = new j1({
         bucketSize: X,
         tokensPerInterval: X,
         interval: Z
-      }), this.tokenBucket.content = X, this.curIntervalStart = B1(), this.tokensThisInterval = 0, this.fireImmediately = Y ?? !1;
+      }), this.tokenBucket.content = X, this.curIntervalStart = Q1(), this.tokensThisInterval = 0, this.fireImmediately = Y ?? !1;
     }
     async removeTokens(X) {
       if (o(X, "count"), X > this.tokenBucket.bucketSize)
@@ -4491,14 +4491,14 @@ SOFTWARE.
         while (!0) {
           if (this.tryRemoveTokens(X))
             return this.tokenBucket.content;
-          await L2(this.getWaitTime(X));
+          await F2(this.getWaitTime(X));
         }
       });
     }
     tryRemoveTokens(X) {
       if (o(X, "count"), X > this.tokenBucket.bucketSize)
         return !1;
-      let Z = B1();
+      let Z = Q1();
       if (Z < this.curIntervalStart || Z - this.curIntervalStart >= this.tokenBucket.interval)
         this.curIntervalStart = Z, this.tokensThisInterval = 0;
       if (X > this.tokenBucket.tokensPerInterval - this.tokensThisInterval)
@@ -4511,7 +4511,7 @@ SOFTWARE.
     getWaitTime(X) {
       if (o(X, "count"), X > this.tokenBucket.bucketSize)
         throw RangeError(`Requested tokens ${X} exceeds maximum tokens per interval ${this.tokenBucket.bucketSize}`);
-      let Z = this.tokenBucket.getWaitTime(X), Y = B1(), J = Y >= this.curIntervalStart && Y - this.curIntervalStart < this.tokenBucket.interval && X > this.tokenBucket.tokensPerInterval - this.tokensThisInterval ? this.curIntervalStart + this.tokenBucket.interval - Y : 0;
+      let Z = this.tokenBucket.getWaitTime(X), Y = Q1(), J = Y >= this.curIntervalStart && Y - this.curIntervalStart < this.tokenBucket.interval && X > this.tokenBucket.tokensPerInterval - this.tokensThisInterval ? this.curIntervalStart + this.tokenBucket.interval - Y : 0;
       return Math.max(0, Math.ceil(J), Z);
     }
     getTokensRemaining() {
@@ -4519,22 +4519,22 @@ SOFTWARE.
     }
   }
   // src/infrastructure/external/cub/transport_budget.ts
-  var q5 = 12, G9 = 20;
-  function N4() {
-    let X = new R1({ bucketSize: q5 * G9, interval: 1000, tokensPerInterval: 1000 });
-    return X.content = X.bucketSize, () => X.tryRemoveTokens(G9) ? 0 : Math.max(1, X.getWaitTime(G9));
+  var d5 = 12, V9 = 20;
+  function L4() {
+    let X = new j1({ bucketSize: d5 * V9, interval: 1000, tokensPerInterval: 1000 });
+    return X.content = X.bucketSize, () => X.tryRemoveTokens(V9) ? 0 : Math.max(1, X.getWaitTime(V9));
   }
 
   // src/infrastructure/external/cub/source_pause.ts
-  function V4(X, Z) {
-    let Y = N4(), $ = 0, J = 0, z = !1, G = Symbol(), W = /* @__PURE__ */ new Set, H = /* @__PURE__ */ new Set;
+  function K4(X, Z) {
+    let Y = L4(), $ = 0, J = 0, G = !1, z = Symbol(), W = /* @__PURE__ */ new Set, H = /* @__PURE__ */ new Set;
     function N() {
       for (let Q of [...W])
         Q();
     }
     function V(Q, K) {
       return new Promise((D, A) => {
-        let _ = p1(K, E), O = Number.isFinite(Q) ? setTimeout(P, Math.min(Q, 2147483647)) : void 0;
+        let _ = u1(K, E), O = Number.isFinite(Q) ? setTimeout(P, Math.min(Q, 2147483647)) : void 0;
         function L() {
           if (!W.delete(P))
             return !1;
@@ -4557,7 +4557,7 @@ SOFTWARE.
       });
     }
     function U() {
-      if (z)
+      if (G)
         return 1 / 0;
       let Q = $ - Date.now();
       return Q > 0 ? Q : Y();
@@ -4576,13 +4576,13 @@ SOFTWARE.
         if (H.delete(D), H.size)
           N();
       }
-      let A = G, _ = $ !== 0;
+      let A = z, _ = $ !== 0;
       if (_)
-        z = !0, Z();
+        G = !0, Z();
       try {
         let O = await Q(async (L) => {
           await Promise.resolve();
-          while (A === G) {
+          while (A === z) {
             let P = Y();
             if (!P)
               return L();
@@ -4590,42 +4590,42 @@ SOFTWARE.
           }
           throw new T("rate_limited");
         });
-        if (_ && A === G)
+        if (_ && A === z)
           J = 0, $ = 0;
         return O;
       } catch (O) {
-        if (O instanceof V1) {
-          G = Symbol();
+        if (O instanceof U1) {
+          z = Symbol();
           let L = Math.min(60000, 5000 * 2 ** Math.min(J++, 4)), P = O.waitMs ?? Math.floor(L * (0.8 + Math.random() * 0.2));
           $ = Math.max($, Date.now() + Math.max(1000, P)), X();
-        } else if (_ && A === G && !(O instanceof T && O.kind === "cancelled"))
+        } else if (_ && A === z && !(O instanceof T && O.kind === "cancelled"))
           $ = Date.now() + 5000;
         throw O;
       } finally {
         if (_)
-          z = !1, N();
+          G = !1, N();
       }
     };
   }
 
   // src/infrastructure/external/cub/automatic_transport.ts
-  function B4(X) {
-    let Z = V4(() => X.rateLimited?.(), () => X.probe?.("source")), Y = 0, $ = 0, J = !1, z = !1;
-    function G() {
+  function _4(X) {
+    let Z = K4(() => X.rateLimited?.(), () => X.probe?.("source")), Y = 0, $ = 0, J = !1, G = !1;
+    function z() {
       try {
         let N = X.useHost();
-        return z = !1, N;
+        return G = !1, N;
       } catch {
-        if (!z)
+        if (!G)
           X.fallback();
-        return z = !0, !0;
+        return G = !0, !0;
       }
     }
     function W(N, V, U) {
-      return W4(V), X.attempt?.("native"), X.native(N, void 0, U);
+      return E4(V), X.attempt?.("native"), X.native(N, void 0, U);
     }
     let H = (N, V) => Z(async (U) => {
-      if (!X.direct || G() || J || Y > Date.now())
+      if (!X.direct || z() || J || Y > Date.now())
         return W(N, V);
       let Q = Y !== 0;
       if (Q)
@@ -4638,12 +4638,12 @@ SOFTWARE.
           Y = 0, $ = 0;
         return D;
       } catch (D) {
-        if (!(D instanceof I1))
+        if (!(D instanceof T1))
           throw D;
         if (!Y || Q)
           Y = Date.now() + Math.min(300000, 30000 * 2 ** Math.min($++, 4)), X.fallback();
         return U(() => {
-          let A = P1 - Math.max(0, Date.now() - K);
+          let A = R1 - Math.max(0, Date.now() - K);
           if (A <= 0)
             throw new T("timeout");
           return W(N, V, A);
@@ -4657,7 +4657,7 @@ SOFTWARE.
       try {
         return await H(N, V);
       } catch (U) {
-        if (!(U instanceof V1) || !V)
+        if (!(U instanceof U1) || !V)
           throw U;
         return H(N, V);
       }
@@ -4665,11 +4665,11 @@ SOFTWARE.
   }
 
   // src/infrastructure/external/cub/cub_request.ts
-  var w5 = 5000;
-  function f5(X) {
+  var u5 = 5000;
+  function l5(X) {
     try {
       if (X && typeof X === "object" && "status" in X && X.status === 429)
-        return D2(429, () => {
+        return O2(429, () => {
           if (!("getResponseHeader" in X))
             return;
           let Z = X.getResponseHeader;
@@ -4679,23 +4679,23 @@ SOFTWARE.
     } catch {}
     return new T("transport");
   }
-  function K2(X) {
+  function P2(X) {
     return async (Z, Y, $) => {
       let J;
       try {
         J = X();
-      } catch (z) {
-        throw new T("transport", z);
+      } catch (G) {
+        throw new T("transport", G);
       }
-      return k5(J, Z, $);
+      return c5(J, Z, $);
     };
   }
-  function k5(X, Z, Y = P1) {
+  function c5(X, Z, Y = R1) {
     return new Promise(($, J) => {
-      let z = (H) => {
-        clearTimeout(G), J(H);
-      }, G = setTimeout(async () => {
-        z(new T("timeout"));
+      let G = (H) => {
+        clearTimeout(z), J(H);
+      }, z = setTimeout(async () => {
+        G(new T("timeout"));
         try {
           await X.clear?.();
         } catch {}
@@ -4703,76 +4703,76 @@ SOFTWARE.
       function W(H) {
         try {
           if (H && (typeof H === "object" || typeof H === "function") && "then" in H)
-            return z(new T("malformed"));
+            return G(new T("malformed"));
         } catch {
-          return z(new T("malformed"));
+          return G(new T("malformed"));
         }
-        clearTimeout(G), $(H);
+        clearTimeout(z), $(H);
       }
       try {
-        X.timeout?.(Math.min(w5, Y)), X.native(Z, W, (H) => z(f5(H)), null, { dataType: "json" });
+        X.timeout?.(Math.min(u5, Y)), X.native(Z, W, (H) => G(l5(H)), null, { dataType: "json" });
       } catch (H) {
-        z(new T("transport", H));
+        G(new T("transport", H));
       }
     });
   }
 
   // src/infrastructure/external/cub/fetch_transport.ts
-  function U4(X) {
+  function O4(X) {
     if (X instanceof Error && X.name === "AbortError")
       throw new T("cancelled");
   }
-  function Q4(X) {
+  function F4(X) {
     try {
       X.abort();
     } catch {}
   }
-  async function b5(X, Z, Y) {
+  async function n5(X, Z, Y) {
     let $;
     try {
       $ = await X.fetch(Z, { signal: Y.signal, credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" });
     } catch (J) {
-      throw U4(J), new I1;
+      throw O4(J), new T1;
     }
     if (!$.ok) {
-      let J = D2($.status, () => $.headers.get("Retry-After"));
-      throw Q4(Y), J;
+      let J = O2($.status, () => $.headers.get("Retry-After"));
+      throw F4(Y), J;
     }
     try {
       return await $.json();
     } catch (J) {
-      throw U4(J), new T("malformed");
+      throw O4(J), new T("malformed");
     }
   }
-  function h5(X, Z, Y) {
+  function i5(X, Z, Y) {
     return new Promise(($, J) => {
-      let z;
+      let G;
       try {
-        z = new X.AbortController;
+        G = new X.AbortController;
       } catch {
-        J(new I1);
+        J(new T1);
         return;
       }
-      let G = !1, W = p1(Y, () => N("cancelled"));
+      let z = !1, W = u1(Y, () => N("cancelled"));
       function H() {
-        if (G)
+        if (z)
           return !1;
-        return G = !0, clearTimeout(V), W.release(), !0;
+        return z = !0, clearTimeout(V), W.release(), !0;
       }
       function N(U) {
         if (!H())
           return;
-        J(new T(U)), Q4(z);
+        J(new T(U)), F4(G);
       }
-      let V = setTimeout(() => N("timeout"), P1);
+      let V = setTimeout(() => N("timeout"), R1);
       try {
         W.attach();
       } catch {
         N("cancelled");
       }
-      if (G)
+      if (z)
         return;
-      b5(X, Z, z).then((U) => {
+      n5(X, Z, G).then((U) => {
         if (H())
           $(U);
       }, (U) => {
@@ -4781,55 +4781,55 @@ SOFTWARE.
       });
     });
   }
-  function A4(X) {
+  function P4(X) {
     try {
       if (typeof X.fetch !== "function" || typeof X.AbortController !== "function" || typeof X.AbortController.prototype.abort !== "function" || !("signal" in X.Request.prototype))
         return;
-      return (Z, Y) => h5(X, Z, Y);
+      return (Z, Y) => i5(X, Z, Y);
     } catch {
       return;
     }
   }
 
   // src/infrastructure/external/cub/cub_detail_url.ts
-  function E4(X) {
+  function I4(X) {
     return typeof X === "string" && /^[a-z]{2}(?:[-_][a-z]{2})?$/i.test(X) ? X : "en";
   }
-  function D4(X) {
+  function R4(X) {
     return /^[a-z0-9]+(?:[.-][a-z0-9]+)+$/i.test(X);
   }
-  function L4(X, Z, Y, $) {
-    let J = [$.split(/[-_]/)[0], "en", "null"].filter((z, G, W) => W.indexOf(z) === G);
+  function T4(X, Z, Y, $) {
+    let J = [$.split(/[-_]/)[0], "en", "null"].filter((G, z, W) => W.indexOf(G) === z);
     return "https://tmdb." + X + "/3/" + Y.type + "/" + Y.id + "?api_key=" + encodeURIComponent(Z) + "&append_to_response=content_ratings,release_dates,external_ids,keywords,alternative_titles,images&include_image_language=" + J.join(",") + "&language=" + $;
   }
 
   // src/infrastructure/external/cub/cub_title_payload.ts
-  var K4 = Object.freeze({ imdb: "imdb_rating", kp: "kp_rating" }), _4 = Object.freeze(Object.keys(K4));
-  function O4(X, Z) {
+  var j4 = Object.freeze({ imdb: "imdb_rating", kp: "kp_rating" }), M4 = Object.freeze(Object.keys(j4));
+  function S4(X, Z) {
     if (!X || typeof X !== "object" || !("id" in X))
       return "malformed";
-    if (N2(Z.type, X.id)?.id !== Z.id)
+    if (Q2(Z.type, X.id)?.id !== Z.id)
       return "mismatch";
     let Y = { ...X };
-    return x(($) => e(Y[K4[$]]));
+    return x(($) => Z1(Y[j4[$]]));
   }
 
   // src/infrastructure/external/cub/ratings_source.ts
-  function F4(X, Z = K2(() => X.createRequest())) {
+  function C4(X, Z = P2(() => X.createRequest())) {
     return {
-      provides: _4,
+      provides: M4,
       async fetch(Y, $) {
-        let J, z, G;
+        let J, G, z;
         try {
-          J = X.domain(), z = X.apiKey(), G = X.language();
+          J = X.domain(), G = X.apiKey(), z = X.language();
         } catch (V) {
           throw new T("not_configured", V);
         }
-        if (!D4(J) || !z)
+        if (!R4(J) || !G)
           throw new T("not_configured");
         let W;
         try {
-          W = L4(J, z, Y, E4(G));
+          W = T4(J, G, Y, I4(z));
         } catch (V) {
           if (V instanceof URIError)
             throw new T("not_configured", V);
@@ -4837,7 +4837,7 @@ SOFTWARE.
         }
         let H = await Z(W, $), N;
         try {
-          N = O4(H, Y);
+          N = S4(H, Y);
         } catch {
           throw new T("malformed");
         }
@@ -4849,98 +4849,98 @@ SOFTWARE.
   }
 
   // src/application/ports/repositories/title_repository.ts
-  class d extends H1 {
+  class u extends V1 {
     port = "ratings_storage";
     name = "RatingsStorageError";
   }
 
   // src/infrastructure/repositories/indexeddb/schema/ratings_v1.ts
-  var R4 = "lampa-poster-ratings", _2 = "ratings", H9 = "expires";
-  function y5(X) {
-    X.createObjectStore(_2).createIndex(H9, "expires");
+  var w4 = "lampa-poster-ratings", I2 = "ratings", U9 = "expires";
+  function s5(X) {
+    X.createObjectStore(I2).createIndex(U9, "expires");
   }
-  var N9 = Object.freeze([y5]), T4 = N9.length;
-  function V9(X) {
+  var Q9 = Object.freeze([s5]), f4 = Q9.length;
+  function A9(X) {
     return X.type + ":" + X.id;
   }
-  var W9 = Object.freeze({ imdb: "imdb", kp: "kp" }), j4 = Object.freeze(["imdb", "kp"]);
-  function P4(X) {
-    return { [W9.imdb]: X.imdb, [W9.kp]: X.kp };
+  var B9 = Object.freeze({ imdb: "imdb", kp: "kp" }), k4 = Object.freeze(["imdb", "kp"]);
+  function x4(X) {
+    return { [B9.imdb]: X.imdb, [B9.kp]: X.kp };
   }
-  function I4(X) {
+  function q4(X) {
     let Z = { ...X };
-    return x((Y) => e(Z[W9[Y]]));
+    return x((Y) => Z1(Z[B9[Y]]));
   }
-  function v5(X) {
+  function o5(X) {
     if (!Array.isArray(X))
-      return j4;
+      return k4;
     return h.filter((Z) => X.includes(Z));
   }
-  function M4(X) {
-    let Z = { ...P4(X.ratings), expires: X.freshness.expiresAt };
+  function b4(X) {
+    let Z = { ...x4(X.ratings), expires: X.freshness.expiresAt };
     if (X.retry)
       Z.retryAfter = X.retry.notBefore;
     if (X.partialCard)
       Z.partialCard = !0;
     if (X.lastCard)
-      Z.lastCard = P4(X.lastCard);
-    if (X.coverage.join() !== j4.join())
+      Z.lastCard = x4(X.lastCard);
+    if (X.coverage.join() !== k4.join())
       Z.sources = [...X.coverage];
     return Z;
   }
-  function C4(X, Z) {
-    let Y = X && typeof X === "object" && "expires" in X && typeof X.expires === "number" ? v1(X.expires) : null;
+  function h4(X, Z) {
+    let Y = X && typeof X === "object" && "expires" in X && typeof X.expires === "number" ? m1(X.expires) : null;
     if (!X || typeof X !== "object" || !Y)
       return null;
     let $ = "lastCard" in X && X.lastCard;
     return {
       key: Z,
-      ratings: I4(X),
+      ratings: q4(X),
       freshness: Y,
-      retry: "retryAfter" in X && typeof X.retryAfter === "number" ? V2(X.retryAfter) : null,
+      retry: "retryAfter" in X && typeof X.retryAfter === "number" ? A2(X.retryAfter) : null,
       partialCard: "partialCard" in X && X.partialCard === !0,
-      lastCard: $ && typeof $ === "object" && "imdb" in $ && "kp" in $ ? I4($) : null,
-      coverage: v5("sources" in X ? X.sources : void 0)
+      lastCard: $ && typeof $ === "object" && "imdb" in $ && "kp" in $ ? q4($) : null,
+      coverage: o5("sources" in X ? X.sources : void 0)
     };
   }
 
   // src/infrastructure/repositories/indexeddb/indexeddb_connection.ts
-  var B9 = 500;
-  function S4(X) {
+  var E9 = 500;
+  function y4(X) {
     let Z = 0, Y;
     function $() {
       if (!X)
-        return Promise.reject(new d("unavailable"));
+        return Promise.reject(new u("unavailable"));
       if (Y)
         return Y;
       if (Z >= 2)
-        return Promise.reject(new d("timeout"));
-      let z;
+        return Promise.reject(new u("timeout"));
+      let G;
       try {
-        z = X.open(R4, T4);
+        G = X.open(w4, f4);
       } catch (W) {
-        return Promise.reject(new d("unavailable", W));
+        return Promise.reject(new u("unavailable", W));
       }
       Z++;
-      let G = new Promise((W, H) => {
+      let z = new Promise((W, H) => {
         let V = setTimeout(() => {
-          if (Y === G)
+          if (Y === z)
             Y = void 0;
-          H(new d("timeout"));
-        }, B9);
-        z.onupgradeneeded = (U) => {
-          for (let Q of N9.slice(U.oldVersion))
-            Q(z.result);
-        }, z.onerror = () => {
-          if (clearTimeout(V), Z--, Y === G)
+          H(new u("timeout"));
+        }, E9);
+        G.onupgradeneeded = (U) => {
+          for (let Q of Q9.slice(U.oldVersion))
+            Q(G.result);
+        }, G.onerror = () => {
+          if (clearTimeout(V), Z--, Y === z)
             Y = void 0;
-          H(new d("unavailable", z.error));
-        }, z.onblocked = () => {
-          clearTimeout(V), H(new d("timeout"));
-        }, z.onsuccess = () => {
+          H(new u("unavailable", G.error));
+        }, G.onblocked = () => {
+          clearTimeout(V), H(new u("timeout"));
+        }, G.onsuccess = () => {
           clearTimeout(V), Z--;
-          let U = z.result;
-          if (Y !== G && Y) {
+          let U = G.result;
+          if (Y !== z && Y) {
             U.close();
             return;
           }
@@ -4955,16 +4955,16 @@ SOFTWARE.
           }, W(U);
         };
       });
-      return Y = G, G;
+      return Y = z, z;
     }
-    async function J(z, G) {
+    async function J(G, z) {
       let W = await $();
       return new Promise((H, N) => {
         let V, U;
         try {
-          V = W.transaction(_2, z);
+          V = W.transaction(I2, G);
           try {
-            U = G(V.objectStore(_2));
+            U = z(V.objectStore(I2));
           } catch (K) {
             try {
               V.abort();
@@ -4972,23 +4972,23 @@ SOFTWARE.
             throw K;
           }
         } catch (K) {
-          return N(new d("unavailable", K));
+          return N(new u("unavailable", K));
         }
         let Q = setTimeout(() => {
           try {
             V.abort();
           } catch (K) {
             if (K instanceof DOMException && K.name === "InvalidStateError") {
-              Q = setTimeout(() => N(new d("timeout")), B9);
+              Q = setTimeout(() => N(new u("timeout")), E9);
               return;
             }
           }
-          N(new d("timeout"));
-        }, B9);
+          N(new u("timeout"));
+        }, E9);
         V.oncomplete = () => {
           clearTimeout(Q), H(U.result);
         }, V.onabort = () => {
-          clearTimeout(Q), N(new d("aborted", V.error));
+          clearTimeout(Q), N(new u("aborted", V.error));
         };
       });
     }
@@ -4996,19 +4996,19 @@ SOFTWARE.
   }
 
   // src/infrastructure/repositories/indexeddb/stored_titles_limit.ts
-  var g5 = 1e4;
-  function x4(X, Z, Y = g5) {
+  var r5 = 1e4;
+  function v4(X, Z, Y = r5) {
     let $ = X.count();
     $.onsuccess = () => {
       let J = $.result - Y;
       if (J <= 0)
         return;
-      let z = X.index(H9).getAllKeys(void 0, J + 1);
-      z.onsuccess = () => {
-        let G = z.result.filter((N) => N !== Z).slice(0, J);
-        for (let N of G)
+      let G = X.index(U9).getAllKeys(void 0, J + 1);
+      G.onsuccess = () => {
+        let z = G.result.filter((N) => N !== Z).slice(0, J);
+        for (let N of z)
           X.delete(N);
-        let W = J - G.length;
+        let W = J - z.length;
         if (W <= 0)
           return;
         let H = X.getAllKeys(void 0, W + 1);
@@ -5021,24 +5021,24 @@ SOFTWARE.
   }
 
   // src/infrastructure/repositories/indexeddb/indexeddb_title_repository.ts
-  function q4(X) {
-    let { transact: Z } = S4(X);
+  function g4(X) {
+    let { transact: Z } = y4(X);
     return {
       async find(Y) {
         let $;
         try {
-          $ = await Z("readonly", (z) => z.get(V9(Y)));
+          $ = await Z("readonly", (G) => G.get(A9(Y)));
         } catch {
           return { status: "unavailable" };
         }
-        let J = C4($, Y);
-        return J ? { status: "found", title: X1.restore(J) } : { status: "absent" };
+        let J = h4($, Y);
+        return J ? { status: "found", title: Y1.restore(J) } : { status: "absent" };
       },
       async save(Y) {
-        let $ = V9(Y.key), J = M4(Y.snapshot());
-        await Z("readwrite", (z) => {
-          let G = z.put(J, $);
-          return x4(z, $), G;
+        let $ = A9(Y.key), J = b4(Y.snapshot());
+        await Z("readwrite", (G) => {
+          let z = G.put(J, $);
+          return v4(G, $), z;
         });
       },
       async clear() {
@@ -5048,19 +5048,19 @@ SOFTWARE.
   }
 
   // src/infrastructure/system/browser_scheduler.ts
-  var w4 = Object.freeze({
+  var m4 = Object.freeze({
     after(X, Z) {
       try {
         let Y = setTimeout(Z, X);
         return () => clearTimeout(Y);
       } catch (Y) {
-        throw new m("failed", Y);
+        throw new p("failed", Y);
       }
     }
   });
 
   // src/infrastructure/system/console_diagnostics.ts
-  var f4 = Object.freeze({
+  var p4 = Object.freeze({
     report(X) {
       try {
         console.debug("[Ratemify] " + X.code + (X.detail ? ": " + X.detail : ""));
@@ -5069,7 +5069,7 @@ SOFTWARE.
   });
 
   // src/infrastructure/system/system_clock.ts
-  var k4 = Object.freeze({ now: () => Date.now() });
+  var d4 = Object.freeze({ now: () => Date.now() });
 
   // src/presentation/lampa/markup/lampa_markup.ts
   var B = Object.freeze({
@@ -5083,12 +5083,17 @@ SOFTWARE.
     activityBody: ".activity__body",
     feedItem: ".feed-item",
     feedHeader: ".feed-item__head",
+    feedArtwork: ".feed-item__right",
+    feedIcon: ".feed-item__icon",
+    feedWithPreview: ".feed-item--episode,.feed-item--trailer",
     feedLabel: ".feed-item__label",
     feedInfo: ".feed-item__info",
     feedPoster: ".feed-item__poster-img",
     feedMini: ".feed-item__minicard",
     torrentHeader: ".explorer-card__head",
     torrentVote: ".explorer-card__head-rate",
+    detailFacts: ".full-start-new__details",
+    detailTitle: ".full-start-new__title",
     detailHeader: ".full-start-new",
     posterRatings: ".card__view",
     posterIcons: ".card__icons",
@@ -5120,19 +5125,19 @@ SOFTWARE.
   });
 
   // src/presentation/lampa/sources/displayed_sources.ts
-  var Z1 = Object.freeze({
+  var $1 = Object.freeze({
     imdb: Object.freeze({ label: "IMDb", setting: "Show IMDb", cardField: "imdb_rating", nativeScore: "rate--imdb" }),
     kp: Object.freeze({ label: "KP", setting: "Show Kinopoisk", cardField: "kp_rating", nativeScore: "rate--kp" })
-  }), T1 = Object.freeze(Object.keys(Z1));
-  function j1(X) {
-    return Object.fromEntries(T1.map((Z) => [Z, X(Z)]));
+  }), M1 = Object.freeze(Object.keys($1));
+  function S1(X) {
+    return Object.fromEntries(M1.map((Z) => [Z, X(Z)]));
   }
-  function O2(X, Z) {
+  function R2(X, Z) {
     let Y = [];
-    for (let $ of T1) {
+    for (let $ of M1) {
       let J = X[$];
       if (J)
-        Y.push({ source: $, label: Z1[$].label, value: J });
+        Y.push({ source: $, label: $1[$].label, value: J });
     }
     if (Z)
       Y.push({ source: "tmdb", label: "TMDB", value: Z });
@@ -5140,57 +5145,57 @@ SOFTWARE.
   }
 
   // src/presentation/lampa/host/read_card.ts
-  function M1(X) {
+  function C1(X) {
     return typeof X === "number" || typeof X === "string" ? X : null;
   }
-  function m5(X) {
+  function a5(X) {
     if (!X.media_type && "profile_path" in X || X.profile_path || X.known_for_department || X.episode_number != null || X.season_number != null || X.media_type && X.media_type !== "movie" && X.media_type !== "tv")
       return !1;
-    return X.tmdb_id == null || M1(X.tmdb_id) !== null || M1(X.id) === null;
+    return X.tmdb_id == null || C1(X.tmdb_id) !== null || C1(X.id) === null;
   }
   function l(X) {
     if (!X || typeof X !== "object")
       return null;
     let Z = X;
-    if (!m5(Z))
+    if (!a5(Z))
       return null;
     let Y = Z.source;
     if (Y != null && typeof Y !== "string" && typeof Y !== "number")
       return null;
     return {
       type: Z.media_type === "tv" || !Z.media_type && (Z.original_name || Z.first_air_date || Z.name) ? "tv" : "movie",
-      tmdbId: M1(Z.tmdb_id),
-      catalogId: M1(Z.id),
+      tmdbId: C1(Z.tmdb_id),
+      catalogId: C1(Z.id),
       catalog: Y?.toString() || null,
-      voteAverage: M1(Z.vote_average),
-      ...j1((J) => M1(Z[Z1[J].cardField]))
+      voteAverage: C1(Z.vote_average),
+      ...S1((J) => C1(Z[$1[J].cardField]))
     };
   }
 
   // src/presentation/lampa/host/catalog_rows.ts
-  function p5(X) {
+  function t5(X) {
     let Z = "data" in X && X.data;
     if (!Z || typeof Z !== "object" || !("results" in Z) || !Array.isArray(Z.results))
       return null;
     return Z.results.map(l).filter(($) => $?.catalogId != null || $?.tmdbId != null);
   }
-  function b4(X, Z) {
+  function u4(X, Z) {
     let Y = null, $ = null;
     function J() {
       Y = null, $ = null, Z();
     }
-    return X.Listener.follow("line", (z) => {
-      if (!z || typeof z !== "object" || !("type" in z) || !("line" in z))
+    return X.Listener.follow("line", (G) => {
+      if (!G || typeof G !== "object" || !("type" in G) || !("line" in G))
         return;
-      let G = z.line;
-      if (!G || typeof G !== "object" || !("html" in G) || !(G.html instanceof HTMLElement))
+      let z = G.line;
+      if (!z || typeof z !== "object" || !("html" in z) || !(z.html instanceof HTMLElement))
         return;
-      let W = G.html;
-      if (z.type === "destroy" && W === Y)
+      let W = z.html;
+      if (G.type === "destroy" && W === Y)
         return J();
-      if (z.type !== "toggle" || !W.matches(B.catalogRow) || !W.closest(B.activity + "." + B.activeActivity))
+      if (G.type !== "toggle" || !W.matches(B.catalogRow) || !W.closest(B.activity + "." + B.activeActivity))
         return;
-      Y = W, $ = p5(z), Z();
+      Y = W, $ = t5(G), Z();
     }), () => {
       if (!Y?.isConnected)
         return Y = null, $ = null, null;
@@ -5201,173 +5206,173 @@ SOFTWARE.
   }
 
   // src/presentation/lampa/host/feed_index.ts
-  function u1(X) {
+  function c1(X) {
     return !!X && typeof X === "object";
   }
-  function U9(X) {
+  function D9(X) {
     return typeof X === "string" || typeof X === "number";
   }
-  function F2(X) {
+  function T2(X) {
     return typeof X === "string" ? X.split(/[?#]/)[0]?.split("/").pop() : void 0;
   }
-  function Q9(X, Z) {
+  function L9(X, Z) {
     return X.type === Z.type && X.catalog === Z.catalog && String(X.catalogId) === String(Z.catalogId) && (X.tmdbId === Z.tmdbId || X.tmdbId != null && Z.tmdbId != null && String(X.tmdbId) === String(Z.tmdbId));
   }
-  function d5(X, Z) {
+  function e5(X, Z) {
     if (X === void 0)
       return Z;
-    if (!X || !Q9(X, Z))
+    if (!X || !L9(X, Z))
       return null;
     return {
       ...X,
-      ...j1((Y) => X[Y] ?? Z[Y]),
+      ...S1((Y) => X[Y] ?? Z[Y]),
       voteAverage: X.voteAverage ?? Z.voteAverage ?? null
     };
   }
-  function u5(X) {
+  function X3(X) {
     let Z = [], Y = /* @__PURE__ */ new Map;
     for (let $ of X) {
-      if (!u1($) || !u1($.data))
+      if (!c1($) || !c1($.data))
         continue;
-      let J = $.data, z = F2(J.poster_path), G = $.card_type;
-      if (G !== "movie" && G !== "tv")
+      let J = $.data, G = T2(J.poster_path), z = $.card_type;
+      if (z !== "movie" && z !== "tv")
         continue;
-      if (!U9($.card_id) || J.tmdb_id != null && !U9(J.tmdb_id))
+      if (!D9($.card_id) || J.tmdb_id != null && !D9(J.tmdb_id))
         continue;
-      if (J.id != null && (!U9(J.id) || String(J.id) !== String($.card_id)))
+      if (J.id != null && (!D9(J.id) || String(J.id) !== String($.card_id)))
         continue;
-      let W = l({ ...J, id: $.card_id, media_type: G });
+      let W = l({ ...J, id: $.card_id, media_type: z });
       if (!W || W.catalogId === null)
         continue;
-      if (Z.push(W), !z || z === "img_broken.svg")
+      if (Z.push(W), !G || G === "img_broken.svg")
         continue;
-      Y.set(z, d5(Y.get(z), W));
+      Y.set(G, e5(Y.get(G), W));
     }
     return { index: Y, cards: Z };
   }
-  function h4(X) {
-    if (!u1(X) || !u1(X.params) || typeof X.params.url !== "string")
+  function l4(X) {
+    if (!c1(X) || !c1(X.params) || typeof X.params.url !== "string")
       return null;
-    if (!/\/api\/feed\/all(?:[?#]|$)/.test(X.params.url) || !u1(X.data) || !Array.isArray(X.data.result))
+    if (!/\/api\/feed\/all(?:[?#]|$)/.test(X.params.url) || !c1(X.data) || !Array.isArray(X.data.result))
       return null;
     let Z = X.data.result, Y;
     function $() {
       if (!Y)
-        Y = u5(Z), Z = void 0;
+        Y = X3(Z), Z = void 0;
       return Y;
     }
     return {
       find(J) {
-        let z = F2(J);
-        return z ? $().index.get(z) ?? null : null;
+        let G = T2(J);
+        return G ? $().index.get(G) ?? null : null;
       },
       all: () => $().cards
     };
   }
 
   // src/presentation/lampa/host/feed_snapshots.ts
-  function y4(X) {
-    let Z = F2(X.querySelector(B.feedPoster)?.getAttribute("src"));
+  function c4(X) {
+    let Z = T2(X.querySelector(B.feedPoster)?.getAttribute("src"));
     return Z && Z !== "img_broken.svg" ? Z : null;
   }
-  function v4(X, Z, Y) {
-    let $ = /* @__PURE__ */ new WeakMap, J = /* @__PURE__ */ new WeakMap, z = () => Z.querySelector("." + B.activeActivity + " " + B.activityBody);
-    return X.Listener.follow("request_secuses", (G) => {
-      let W = h4(G);
+  function n4(X, Z, Y) {
+    let $ = /* @__PURE__ */ new WeakMap, J = /* @__PURE__ */ new WeakMap, G = () => Z.querySelector("." + B.activeActivity + " " + B.activityBody);
+    return X.Listener.follow("request_secuses", (z) => {
+      let W = l4(z);
       if (!W)
         return;
-      let H = z();
+      let H = G();
       if (!H)
         return;
       let N = H.querySelectorAll(B.feedItem);
       if (N.length && $.has(H)) {
         let V = /* @__PURE__ */ new WeakMap;
         N.forEach((U) => V.set(U, {
-          image: y4(U),
+          image: c4(U),
           text: U.querySelector(B.feedInfo)?.textContent ?? null
         })), J.set(H, { lookup: W, previous: V });
         return;
       }
       if (J.delete(H), $.set(H, W), N.length)
         Y();
-    }), Z.addEventListener("update", ({ target: G }) => {
-      if (!(G instanceof HTMLElement) || !G.matches(B.feedItem))
+    }), Z.addEventListener("update", ({ target: z }) => {
+      if (!(z instanceof HTMLElement) || !z.matches(B.feedItem))
         return;
-      let W = G.closest(B.activityBody);
+      let W = z.closest(B.activityBody);
       if (W)
-        J.get(W)?.previous.delete(G);
+        J.get(W)?.previous.delete(z);
     }, !0), {
-      find(G, W) {
-        let H = G.closest(B.activityBody), N = y4(G);
+      find(z, W) {
+        let H = z.closest(B.activityBody), N = c4(z);
         if (!H)
           return null;
-        let V = J.get(H), U = V?.previous.get(G);
+        let V = J.get(H), U = V?.previous.get(z);
         if (V && (!U || N && (U.image !== N || U.text !== (W?.textContent ?? null))))
           $.set(H, V.lookup), J.delete(H), queueMicrotask(Y);
         return $.get(H)?.find(N) ?? null;
       },
       current() {
-        let G = z();
-        if (!G?.querySelector(B.feedItem))
+        let z = G();
+        if (!z?.querySelector(B.feedItem))
           return null;
-        let W = $.get(G)?.all();
-        return W ? { owner: G, cards: W } : null;
+        let W = $.get(z)?.all();
+        return W ? { owner: z, cards: W } : null;
       }
     };
   }
 
   // src/presentation/lampa/host/feed_cards.ts
-  function l5(X) {
+  function Z3(X) {
     let Z = (X?.textContent ?? "").split(" / "), Y = [], $ = null, J = null;
-    for (let z of Z) {
-      let G = /^(IMDB|KP) (\d+(?:[.,]\d+)?)$/i.exec(z);
-      if (!G)
-        Y.push(z);
-      else if (G[1]?.toUpperCase() === "IMDB")
-        $ = G[2];
+    for (let G of Z) {
+      let z = /^(IMDB|KP) (\d+(?:[.,]\d+)?)$/i.exec(G);
+      if (!z)
+        Y.push(G);
+      else if (z[1]?.toUpperCase() === "IMDB")
+        $ = z[2];
       else
-        J = G[2];
+        J = z[2];
     }
     return { text: Y.join(" / "), imdb: $, kp: J };
   }
-  function g4(X, Z, Y) {
-    let $ = v4(X, Z, Y), J = /* @__PURE__ */ new WeakMap;
-    function z(G) {
-      let W = G.querySelector(B.feedInfo), H = $.find(G, W), { imdb: N, kp: V, text: U } = l5(W);
+  function i4(X, Z, Y) {
+    let $ = n4(X, Z, Y), J = /* @__PURE__ */ new WeakMap;
+    function G(z) {
+      let W = z.querySelector(B.feedInfo), H = $.find(z, W), { imdb: N, kp: V, text: U } = Z3(W);
       if (W) {
         let K = J.get(W);
-        if (K && K.text === W.textContent && (!H || !Q9(K.card, H)))
+        if (K && K.text === W.textContent && (!H || !L9(K.card, H)))
           return { input: H, metadata: U, info: W };
         if (H)
           J.set(W, { text: W.textContent, card: H });
       }
       return { input: H ? { ...H, inline: { imdb: N, kp: V } } : N || V ? l({ imdb_rating: N, kp_rating: V }) : null, metadata: U, info: W };
     }
-    return { read: z, current: $.current.bind($) };
+    return { read: G, current: $.current.bind($) };
   }
 
   // src/presentation/lampa/host/active_title.ts
-  function P2(X, Z) {
+  function j2(X, Z) {
     try {
       let Y = X.Activity?.active();
       if (!Y || typeof Y !== "object" || !("component" in Y) || Y.component !== Z)
         return null;
-      let { activity: $, movie: J, card: z } = Y;
+      let { activity: $, movie: J, card: G } = Y;
       if (!$ || typeof $ !== "object" || !("body" in $) || !($.body instanceof HTMLElement))
         return null;
-      let G = J ?? z;
-      return G && typeof G === "object" ? { body: $.body, title: G } : null;
+      let z = J ?? G;
+      return z && typeof z === "object" ? { body: $.body, title: z } : null;
     } catch {
       return null;
     }
   }
 
   // src/presentation/lampa/host/host_event.ts
-  function A9(X) {
+  function K9(X) {
     return typeof X === "object" && X !== null && "type" in X && typeof X.type === "string";
   }
-  function c5(X) {
-    if (!A9(X) || X.type !== "complite")
+  function Y3(X) {
+    if (!K9(X) || X.type !== "complite")
       return null;
     let { data: Z, body: Y } = X;
     if (!Z || typeof Z !== "object" || !("movie" in Z) || !Z.movie || typeof Z.movie !== "object")
@@ -5379,58 +5384,65 @@ SOFTWARE.
       return null;
     return { element: $, movie: Z.movie };
   }
-  function m4(X) {
-    return A9(X) && X.type === "ready";
+  function s4(X) {
+    return K9(X) && X.type === "ready";
   }
-  function p4(X, Z) {
+  function o4(X, Z) {
     X.Listener.follow("full", ($) => {
-      let J = c5($);
+      let J = Y3($);
       if (J)
         Z(J.element, J.movie);
     });
-    let Y = P2(X, "full");
+    let Y = j2(X, "full");
     if (Y)
       Z(Y.body, Y.title);
   }
-  function d4(X, Z, Y) {
+  function r4(X, Z, Y) {
     X.Listener.follow("activity", ($) => {
-      if (!A9($) || $.type !== "start" && $.type !== "archive")
+      if (!K9($) || $.type !== "start" && $.type !== "archive")
         return;
       Y?.($.type), requestAnimationFrame(Z);
     });
   }
 
   // src/presentation/lampa/host/lampa_views.ts
-  function E9(X) {
+  function _9(X) {
     return X.matches(B.feedItem);
   }
-  function u4(X, Z) {
+  function a4(X, Z) {
     let Y = X.closest(B.activity);
     if (!X.isConnected || Y && !Y.classList.contains(B.activeActivity))
       return null;
-    if (D9(X))
+    if (O9(X))
       return X;
-    if (E9(X))
+    if (_9(X))
       return X.querySelector(B.feedHeader);
     return X.querySelector(Z ? B.detailRatings : B.posterRatings);
   }
-  function l4(X) {
+  function t4(X) {
+    let Z = X.card_data;
+    if (!Z || typeof Z !== "object" || !("cub_hundred_fire" in Z))
+      return !1;
+    let Y = Z.cub_hundred_fire, $ = typeof Y === "string" ? Number(Y) : Y;
+    return typeof $ === "number" && Number.isSafeInteger($) && $ > 0;
+  }
+  function e4(X) {
     return X.matches(B.collection) ? null : l(X.card_data);
   }
-  function c4(X) {
+  function X7(X) {
     return X.matches(B.detailHeader) ? X : X.querySelector(B.detailHeader);
   }
-  function D9(X) {
+  function O9(X) {
     return X.matches(B.torrentHeader);
   }
-  function n4(X, Z) {
-    let Y = P2(Z, "torrents");
+  function Z7(X, Z) {
+    let Y = j2(Z, "torrents");
     return Y && Y.body === X.closest(B.activityBody) ? l(Y.title) : null;
   }
 
   // src/presentation/lampa/host/extension_row.ts
-  var s4 = [B.extension, B.extensionName, B.extensionDescription].join(", ");
-  function I2(X, Z) {
+  var Y7 = [B.extension, B.extensionName, B.extensionDescription].join(", ");
+  function M2(X, Z) {
     if (!X || !Z)
       return;
     let Y = X.querySelector(":scope > " + B.extensionName);
@@ -5441,9 +5453,9 @@ SOFTWARE.
   }
 
   // src/presentation/lampa/host/catalog_window.ts
-  function o4(X, Z) {
+  function $7(X, Z) {
     let Y = /* @__PURE__ */ new WeakMap, $ = /* @__PURE__ */ new WeakMap, J = /* @__PURE__ */ new WeakSet;
-    function z(W) {
+    function G(W) {
       let H = W ?? X, N = Y.get(H);
       if (!N) {
         let V = X.defaultView?.innerHeight ?? 720, U = Math.ceil(V * 0.75);
@@ -5462,17 +5474,17 @@ SOFTWARE.
       }
       return N;
     }
-    function G(W) {
+    function z(W) {
       $.get(W)?.unobserve(W), $.delete(W), J.delete(W);
     }
     return {
       add(W) {
         let H = W.closest(B.catalogRow + ", " + B.catalogGrid);
         if (!H || !W.matches(B.poster))
-          return G(W), !1;
-        let N = z(H.closest(B.verticalScroll));
+          return z(W), !1;
+        let N = G(H.closest(B.verticalScroll));
         if ($.get(W) !== N)
-          G(W), $.set(W, N), N.observe(W);
+          z(W), $.set(W, N), N.observe(W);
         return !0;
       },
       has: (W) => J.has(W),
@@ -5480,14 +5492,21 @@ SOFTWARE.
         let H = [B.catalogRow, B.catalogGrid].map((N) => N + " " + B.poster).join(",");
         X.querySelectorAll(H).forEach(W);
       },
-      remove: G
+      remove: z
     };
   }
 
   // src/presentation/lampa/host/observe_cards.ts
-  var R2 = [B.poster, B.feedItem, B.torrentHeader].join(", "), T2 = R2 + ", " + B.detailHeader, n5 = [T2, B.extension, B.posterRatings, B.posterNativeVote, B.feedHeader, B.feedLabel, B.feedInfo, B.feedPoster, B.detailRatings, B.detailLabels].join(", "), s5 = [B.posterRatings, B.detailRatings, B.feedItem + " *", B.torrentHeader, B.torrentHeader + " > div"].join(", "), o5 = B.posterNativeVote + ", " + B.feedInfo;
-  function i4(X, Z, Y, $, J, z = () => {}, G = () => {}, W) {
-    let H = /* @__PURE__ */ new Set, N = /* @__PURE__ */ new WeakSet, V = o4(X, U);
+  var S2 = [B.poster, B.feedItem, B.torrentHeader].join(", "), C2 = S2 + ", " + B.detailHeader, $3 = [C2, B.extension, B.posterRatings, B.posterNativeVote, B.feedHeader, B.feedLabel, B.feedInfo, B.feedPoster, B.detailRatings, B.detailLabels].join(", "), J3 = [B.posterRatings, B.detailRatings, B.feedItem + " *", B.torrentHeader, B.torrentHeader + " > div"].join(", "), G3 = B.posterNativeVote + ", " + B.feedInfo;
+  function z3(X, Z) {
+    if (!(X instanceof HTMLElement))
+      return !1;
+    if (X.matches(B.feedPoster) || X.querySelector(B.feedPoster))
+      return !0;
+    return !!((X.matches(B.feedInfo) || X.querySelector(B.feedInfo)) && Z.closest(B.feedItem)?.querySelector(B.feedHeader));
+  }
+  function J7(X, Z, Y, $, J, G = () => {}, z = () => {}, W) {
+    let H = /* @__PURE__ */ new Set, N = /* @__PURE__ */ new WeakSet, V = $7(X, U);
     function U(E) {
       if (E.isConnected && (N.has(E) || V.has(E) || E.matches(B.feedItem))) {
         if (H.has(E))
@@ -5498,12 +5517,12 @@ SOFTWARE.
     }
     let Q = new IntersectionObserver((E) => {
       for (let I of E) {
-        let R = I.target, C = I.isIntersecting && R.isConnected && !N.has(R) && H.has(R);
+        let R = I.target, S = I.isIntersecting && R.isConnected && !N.has(R) && H.has(R);
         if (I.isIntersecting && R.isConnected)
           N.add(R);
         else
           N.delete(R);
-        if (U(R), C)
+        if (U(R), S)
           Z(R);
       }
     });
@@ -5519,7 +5538,7 @@ SOFTWARE.
       if (D)
         return;
       D = !0, queueMicrotask(() => {
-        D = !1, z();
+        D = !1, G();
       });
     }
     function _(E) {
@@ -5529,16 +5548,16 @@ SOFTWARE.
         if (!H.has(E))
           U(E), A();
       } else if (E.matches(B.torrentHeader) || $(E) || V.add(E))
-        G(E);
+        z(E);
     }
     function O(E) {
       if (E.matches(B.extension))
-        return I2(E, W);
-      if (E.matches(R2) || $(E)) {
+        return M2(E, W);
+      if (E.matches(S2) || $(E)) {
         _(E);
         return;
       }
-      let I = E.closest(T2);
+      let I = E.closest(C2);
       if (I && H.has(I))
         Z(I);
     }
@@ -5550,26 +5569,26 @@ SOFTWARE.
     new MutationObserver((E) => {
       let I = /* @__PURE__ */ new Set;
       for (let R of E) {
-        R.addedNodes.forEach((j) => K(j, n5, O)), R.removedNodes.forEach((j) => K(j, T2, L));
-        let C = R.target;
-        if (!(C instanceof HTMLElement))
+        R.addedNodes.forEach((j) => K(j, $3, O)), R.removedNodes.forEach((j) => K(j, C2, L));
+        let S = R.target;
+        if (!(S instanceof HTMLElement))
           continue;
-        if (C.matches(s4)) {
-          I2(C.closest(B.extension), W);
+        if (S.matches(Y7)) {
+          M2(S.closest(B.extension), W);
           continue;
         }
-        let v = R.type === "attributes" ? C.matches(B.feedPoster) : Array.from(R.removedNodes).some((j) => j instanceof HTMLElement && (j.matches(B.feedPoster) || j.querySelector(B.feedPoster))), n = R.removedNodes.length && C.matches(s5) && Array.from(R.removedNodes).some((j) => j instanceof HTMLElement && j.matches(J));
-        if (v || n || C.matches(o5)) {
-          let j = C.closest(T2);
+        let g = R.type === "attributes" ? S.matches(B.feedPoster) : Array.from(R.removedNodes).some((j) => z3(j, S)), n = R.removedNodes.length && S.matches(J3) && Array.from(R.removedNodes).some((j) => j instanceof HTMLElement && j.matches(J));
+        if (g || n || S.matches(G3)) {
+          let j = S.closest(C2);
           if (j && H.has(j))
             I.add(j);
         }
       }
       I.forEach(Z);
-    }).observe(X.body, { childList: !0, subtree: !0, attributeFilter: ["src"] }), X.querySelectorAll(B.extension).forEach((E) => I2(E, W)), X.querySelectorAll(R2).forEach(_);
+    }).observe(X.body, { childList: !0, subtree: !0, attributeFilter: ["src"] }), X.querySelectorAll(B.extension).forEach((E) => M2(E, W)), X.querySelectorAll(S2).forEach(_);
     for (let E of ["visible", "update"])
       X.addEventListener(E, ({ target: I }) => {
-        if (I instanceof HTMLElement && I.matches(R2)) {
+        if (I instanceof HTMLElement && I.matches(S2)) {
           if (_(I), H.has(I))
             queueMicrotask(() => Z(I));
         }
@@ -5579,13 +5598,13 @@ SOFTWARE.
       observe: _,
       inViewport: (E) => N.has(E),
       redrawPreviews: () => {
-        V.redraw(G), X.querySelectorAll(B.torrentHeader).forEach(G);
+        V.redraw(z), X.querySelectorAll(B.torrentHeader).forEach(z);
       }
     };
   }
 
   // assets/brand/mark.svg
-  var r4 = `<svg xmlns="http://www.w3.org/2000/svg" class="ratemify-mark" aria-hidden="true" viewBox="0 0 328 270" fill="currentColor"><style>@media (prefers-color-scheme: dark) { svg:root { color: white } }</style><path fill-rule="evenodd" d="M2.1 11.8
+  var G7 = `<svg xmlns="http://www.w3.org/2000/svg" class="ratemify-mark" aria-hidden="true" viewBox="0 0 328 270" fill="currentColor"><style>@media (prefers-color-scheme: dark) { svg:root { color: white } }</style><path fill-rule="evenodd" d="M2.1 11.8
     C2.1 16.07 4.68 17.7 8 19.25
     C24.78 27.07 25.95 41.29 25.95 59
     C25.95 90.33 25.95 121.67 25.95 153
@@ -5628,7 +5647,7 @@ SOFTWARE.
 `;
 
   // src/presentation/lampa/settings/settings_translations.ts
-  var r5 = Object.freeze({
+  var H3 = Object.freeze({
     ru: "Рейтинги",
     uk: "Рейтинги",
     be: "Рэйтынгі",
@@ -5642,7 +5661,7 @@ SOFTWARE.
     pl: "Oceny",
     lt: "Įvertinimai",
     es: "Puntuaciones"
-  }), a5 = Object.freeze({
+  }), N3 = Object.freeze({
     "Show IMDb": Object.freeze({
       ru: "Показывать IMDb",
       uk: "Показувати IMDb",
@@ -5719,29 +5738,29 @@ SOFTWARE.
       es: "No se pudo borrar la caché de puntuaciones."
     })
   });
-  function a4(X, Z) {
+  function z7(X, Z) {
     if (typeof Z !== "string")
       return X;
-    let Y = Z.trim().toLowerCase().split(/[-_]/)[0], $ = a5[X];
+    let Y = Z.trim().toLowerCase().split(/[-_]/)[0], $ = N3[X];
     return Y && Object.prototype.hasOwnProperty.call($, Y) ? $[Y] : X;
   }
-  function t4(X) {
-    return X === "Lampa Poster Ratings" || X === "Ratings" || Object.values(r5).some((Z) => Z === X);
+  function W7(X) {
+    return X === "Lampa Poster Ratings" || X === "Ratings" || Object.values(H3).some((Z) => Z === X);
   }
 
   // src/presentation/lampa/settings/extension_name.ts
-  var l1 = "Ratemify", X7 = l1 + " Preview", e4 = "https://wh1testr1pe.github.io/ratemify/";
-  function L9(X) {
-    if (X === e4 + "ratemify.js")
-      return l1;
-    if (X === e4 + "preview/ratemify.js")
-      return X7;
+  var n1 = "Ratemify", N7 = n1 + " Preview", H7 = "https://wh1testr1pe.github.io/ratemify/";
+  function F9(X) {
+    if (X === H7 + "ratemify.js")
+      return n1;
+    if (X === H7 + "preview/ratemify.js")
+      return N7;
     return;
   }
-  function t5(X) {
-    return X === void 0 || X === "" || X === l1 || X === X7 || t4(X);
+  function V3(X) {
+    return X === void 0 || X === "" || X === n1 || X === N7 || W7(X);
   }
-  function Z7(X) {
+  function V7(X) {
     try {
       let Z = X.Plugins;
       if (!Z)
@@ -5754,20 +5773,20 @@ SOFTWARE.
           continue;
         if ("status" in $ && $.status !== 1)
           continue;
-        let J = L9($.url);
+        let J = F9($.url);
         if (!J)
           continue;
-        let z = $, G = "name" in z, W = z.name;
-        if (W === J || !t5(W))
+        let G = $, z = "name" in G, W = G.name;
+        if (W === J || !V3(W))
           continue;
-        z.name = J;
+        G.name = J;
         try {
           Z.save();
         } catch {
-          if (G)
-            z.name = W;
+          if (z)
+            G.name = W;
           else
-            delete z.name;
+            delete G.name;
         }
         return;
       }
@@ -5775,61 +5794,61 @@ SOFTWARE.
   }
 
   // src/presentation/lampa/settings/extension_icon.ts
-  var K9 = r4.trim().replace(/<style>.*?<\/style>/, "");
-  function Y7(X, Z) {
+  var P9 = G7.trim().replace(/<style>.*?<\/style>/, "");
+  function B7(X, Z) {
     try {
       let Y = X.querySelector("svg.ratemify-mark");
-      if (!L9(Z))
+      if (!F9(Z))
         Y?.remove();
       else if (!Y)
-        X.insertAdjacentHTML("afterbegin", K9);
+        X.insertAdjacentHTML("afterbegin", P9);
     } catch {}
   }
 
   // src/presentation/lampa/settings/settings_screen.ts
-  var C1 = "poster_ratings";
-  function $7(X, Z, Y) {
-    Z7(X);
-    let $ = (G) => a4(G, X.Storage.field("language"));
+  var x1 = "poster_ratings";
+  function U7(X, Z, Y) {
+    V7(X);
+    let $ = (z) => z7(z, X.Storage.field("language"));
     X.SettingsApi.addComponent({
-      component: C1,
-      name: l1,
-      icon: K9
+      component: x1,
+      name: n1,
+      icon: P9
     });
     let J = [
-      ...T1.map((G) => [G, Z1[G].setting]),
+      ...M1.map((z) => [z, $1[z].setting]),
       ["enrich", "Update ratings via CUB"]
     ];
-    for (let [G, W] of J)
+    for (let [z, W] of J)
       X.SettingsApi.addParam({
-        component: C1,
-        param: { name: C1 + "_" + G, type: "trigger", default: !0 },
+        component: x1,
+        param: { name: x1 + "_" + z, type: "trigger", default: !0 },
         field: { get name() {
           return $(W);
         } },
         onChange: () => setTimeout(Z, 0)
       });
     X.SettingsApi.addParam({
-      component: C1,
-      param: { name: C1 + "_clear", type: "button" },
+      component: x1,
+      param: { name: x1 + "_clear", type: "button" },
       field: { get name() {
         return $("Clear cached ratings");
       } },
       onChange: () => {
         Y().catch(() => {
-          let G = $("Could not clear cached ratings.");
+          let z = $("Could not clear cached ratings.");
           if (X.Noty)
-            X.Noty.show(G);
+            X.Noty.show(z);
           else
-            console.warn(G);
+            console.warn(z);
         });
       }
     });
-    let z = (G) => {
-      let W = X.Storage.field(C1 + "_" + G);
+    let G = (z) => {
+      let W = X.Storage.field(x1 + "_" + z);
       return W !== !1 && W !== "false";
     };
-    return () => ({ ...j1((G) => z(G)), enrich: z("enrich") });
+    return () => ({ ...S1((z) => G(z)), enrich: G("enrich") });
   }
 
   // src/presentation/lampa/views/plugin_markers.ts
@@ -5845,57 +5864,10 @@ SOFTWARE.
     feedRow: "lpr-feed-row",
     feedMetadata: "lpr-feed-metadata",
     feedScore: "lpr-feed-score"
-  }), J7 = [F.posterBadge, F.detailScore, F.torrentRow, F.feedRow, F.feedScore, F.feedMetadata].map((X) => "." + X).join(", ");
+  }), Q7 = [F.posterBadge, F.detailScore, F.torrentRow, F.feedRow, F.feedScore, F.feedMetadata].map((X) => "." + X).join(", ");
 
-  // src/presentation/lampa/views/cardify_styles.ts
-  var C2 = "." + F.detailActive, z7 = "." + F.detailScore, c = B.cardifyControls + ":has(> " + B.cardifyRatings + " > " + C2 + ")", _9 = c + " > " + B.cardifyRatings, O9 = c + "[data-lpr-probe]", H7 = c + ":where(:has(> " + B.cardifyActions + " > " + B.buttons + "))", F9 = H7 + " > " + B.cardifyActions, c1 = " > " + B.cardifyRatings + " > " + B.reactions, P9 = c + '[data-lpr-probe="closed"]' + c1, G7 = c + '[data-lpr-probe="open"]' + c1, e5 = ":has(" + c1 + ".focus " + B.reaction + ")", N7 = c + ':not([data-lpr-labels="measure"],[data-lpr-probe="closed"]):is([data-lpr-probe="open"],' + e5 + ")", V7 = N7 + " > " + B.cardifyRatings, W7 = N7 + c1, j2 = V7 + " > " + C2, X3 = c + ":not([data-lpr-probe])" + c1 + ":not(.focus)", M2 = ":is(" + X3 + "," + P9 + ") " + B.reaction, B7 = `
-  /* The 4em header and 2.5em scroll inset scale with width, even on ultrawide screens. */
-  ${B.cardifyBody}:has(${B.cardifyRatings} > ${C2}) { max-height:calc(94vh - 6.5em) }
-  /* Lampa overlaps the mobile poster by 20vh. Cardify can remove that poster. */
-  @media (max-width:480px) {
-    ${c}:is(${B.hiddenDetailPoster} + *) { margin-top:0 }
-  }
-  ${c} { flex-wrap:wrap;row-gap:.5em }
-  ${c} > ${B.cardifyActions} { flex:1 0 min-content;max-width:100% }
-  ${_9} { margin-left:auto;max-width:100%;min-height:3.6em;flex-wrap:wrap;justify-content:flex-end;gap:.5em .62em }
-  ${_9} > ${B.reactions} { margin:0 }
-  ${M2} { padding:0;background:none }
-  ${M2} ${B.reactionIcon} { box-sizing:content-box;padding:.5em;border-radius:50%;background:rgba(0,0,0,.3) }
-  ${M2}${B.votedReaction} ${B.reactionIcon} { background-color:rgba(255,255,255,.3) }
-  ${M2} ${B.reactionCount} { position:static;padding:0 0 0 .4em;white-space:nowrap }
-  ${_9} > ${C2} { margin-left:0;flex-wrap:wrap;justify-content:flex-end;row-gap:.5em }
-
-  /* Let the title and metadata use the same width on both sides of the focus change. */
-  ${H7} { row-gap:0 }
-  ${F9} { display:contents }
-  ${F9} > :not(${B.buttons}) { flex:0 0 100%;min-width:0 }
-  ${F9} > ${B.buttons} { flex:1 0 max-content }
-  ${c}[data-lpr-stack] > ${B.cardifyRatings} {
-    flex-basis:100%;margin-top:.5em;min-height:var(--lpr-height,3.6em)
-  }
-  /* Keep the nodes live for late scores. Drop the label line break when the scores are hidden. */
-  ${j2} > ${z7} { display:none!important }
-  ${j2}::after { content:none }
-  ${j2} > :is(${B.detailLabels}) { margin-top:0 }
-  ${j2} > ${z7} + :is(${B.detailLabels}) { margin-left:0!important }
-
-  /* Only the reaction group needs to compress while expanded. */
-  ${V7} { column-gap:calc(.62em - .29em * var(--lpr-tight)) }
-  ${W7} > div { padding-inline:calc(.5em - .3em * var(--lpr-tight)) }
-  ${W7} ${B.reactionCount} { padding-inline:calc(.5em - .2em * var(--lpr-tight)) calc(.5em - .5em * var(--lpr-tight)) }
-
-  /* Measure the expanded row without moving focus or changing host content. */
-  ${O9}:not([data-lpr-stack]) > ${B.cardifyRatings} { width:max-content;max-width:none }
-  ${O9} ${B.buttons} { flex:none;width:max-content }
-  ${O9} ${B.buttons} ${B.actionButton} > span { display:none }
-  ${P9} > div:not(:first-child) { display:none }
-  ${P9} ${B.reactionCount} { font-size:1.2em;font-weight:500 }
-  ${G7} > div { display:block }
-  ${G7} ${B.reactionCount} { position:static;font-size:1.1em;font-weight:600 }
-`;
-
-  // src/presentation/lampa/views/styles.ts
-  var I9 = "." + F.posterHasRatings, Z3 = I9 + " > " + B.posterIcons, Y3 = B.widePoster + " " + I9 + " > " + B.watched, S2 = Z3 + ", " + Y3, U7 = B.poster + " " + B.posterRatings, x2 = U7 + " > " + B.posterType, $3 = `
+  // src/presentation/lampa/views/poster_styles.ts
+  var I9 = "." + F.posterHasRatings, B3 = I9 + " > " + B.posterIcons, U3 = B.widePoster + " " + I9 + " > " + B.watched, i1 = B3 + ", " + U3, A7 = B.poster + " " + B.posterRatings, s1 = A7 + " > " + B.posterType, E7 = `
   ${I9}:not(.${F.posterHasCount}) > ${B.posterNativeVote} { display:none!important }
   .${F.posterBadge} {
     display:inline-block;padding:.2em .5em;background:rgba(0,0,0,.5);color:white;border-radius:1em;
@@ -5903,45 +5875,150 @@ SOFTWARE.
     position:absolute;z-index:2;top:.35em;left:50%;transform:translateX(-50%);width:max-content;
     max-width:calc(100% - .7em);font-size:.82em
   }
-  .${F.posterBadge} > span { white-space:nowrap }
+  .${F.posterBadge} > span { display:inline-block;white-space:nowrap }
   .${F.posterBadge}.${F.compactBadge} { letter-spacing:-.06em }
-  ${U7} { container:lpr-poster / inline-size }
-  ${S2}, ${x2} { --lpr-row:3.48 }
-  ${S2} { top:calc(var(--lpr-row) * 1em)!important }
-  ${x2} { top:calc(var(--lpr-row) * 1.25em)!important }
-  @container lpr-poster (min-width:9em) {
-    ${S2}, ${x2} { --lpr-row:2.66 }
+  /* Android enlarges line boxes independently of em widths. Keep some of that
+     growth, tightening spaces before letting complete scores move down. */
+  @supports (width:1lh) {
+    .${F.posterBadge} {
+      font-size:clamp(.65em,calc(1.37em - .55lh),.82em);
+      padding-inline:clamp(.25em,calc(1.5em - 1lh),.5em);
+      word-spacing:clamp(-.1em,calc(.4em - .4lh),0px)
+    }
   }
-  @container lpr-poster (min-width:12.5em) {
-    ${S2}, ${x2} { --lpr-row:1.84 }
+  ${A7} { container:lpr-poster / inline-size;line-height:1 }
+  ${i1}, ${s1} { --lpr-row:calc(1.02 + 3 * .82 * 1.1) }
+  ${i1} { top:calc(var(--lpr-row) * 1em)!important }
+  ${s1} { top:calc(var(--lpr-row) * 1.25em)!important }
+  @supports (width:1lh) {
+    ${i1} { top:calc(var(--lpr-row) * max(1em,1lh - .2em))!important }
+    ${s1} { top:calc(var(--lpr-row) * 1.25 * max(1em,1lh - .2em))!important }
   }
-`, J3 = Object.freeze([...B.detailNativeScores, ...T1.map((X) => Z1[X].nativeScore)]), Y1 = "." + F.detailActive, u = "." + F.detailScore, n1 = B.detailControls + "[data-lpr-labels] " + Y1, s1 = B.detailControls + '[data-lpr-labels="separate"] ' + Y1, z3 = `
-  ${J3.map((X) => Y1 + " > ." + X).join(",")} { display:none!important }
-  ${u} > div:last-child { display:block }
-  ${u} > div:first-child { width:auto;min-width:1.8em;white-space:nowrap }
-  ${Y1} > ${u} { margin-right:0!important }
-  ${Y1} > ${u} + ${u} { margin-left:.45em!important }
-  ${Y1} > ${u} + :is(${B.detailLabels}) { margin-left:1em!important }
-  ${B.detailControls}:has(${Y1}) { min-width:0 }
-  ${B.detailControls}[data-lpr-labels="measure"] ${Y1} { width:max-content;flex:none }
-  ${n1} > ${u} > div:last-child { padding-inline:calc(.5em - .1em * var(--lpr-label-tight,0)) }
-  ${n1} > :last-child { margin-right:0!important }
-  ${n1} > ${u} + ${u} { margin-left:calc(.45em - .22em * var(--lpr-label-tight,0))!important }
-  ${n1} > ${u} + :is(${B.detailLabels}) { margin-left:calc(1em - .53em * var(--lpr-label-tight,0))!important }
-  ${n1} > :not(${u}):has(+ ${B.status}) { margin-right:calc(1em - .53em * var(--lpr-label-tight,0))!important }
+  @container lpr-poster (width < 12.5em) or (width < 9.5lh) {
+    .${F.posterBadge} { line-height:1.1 }
+  }
+  @container lpr-poster (min-width:9em) and (min-width:7.5lh) {
+    ${i1}, ${s1} { --lpr-row:calc(1.02 + 2 * .82 * 1.1) }
+  }
+  @container lpr-poster (min-width:12.5em) and (min-width:9.5lh) {
+    ${i1}, ${s1} { --lpr-row:1.84 }
+  }
+`;
+
+  // src/presentation/lampa/views/cardify_styles.ts
+  var r = "." + F.detailActive, R9 = "." + F.detailScore, s = B.cardifyControls + ":has(> " + B.cardifyRatings + " > " + r + ")", T9 = s + " > " + B.cardifyRatings, j9 = s + "[data-lpr-probe]", c = s + ":where(:has(> " + B.cardifyActions + " > " + B.buttons + "))", M9 = c + " > " + B.cardifyActions, o1 = " > " + B.cardifyRatings + " > " + B.reactions, x2 = c + "[data-lpr-stack] > " + B.cardifyRatings, D7 = c + "[data-lpr-rows] > " + B.cardifyRatings, S9 = c + "[data-lpr-short] > " + B.cardifyActions, C9 = c + ":not([data-lpr-probe]) > " + B.cardifyActions + " > " + B.buttons, x9 = s + '[data-lpr-probe="closed"]' + o1, L7 = s + '[data-lpr-probe="open"]' + o1, Q3 = ":has(" + o1 + ".focus " + B.reaction + ")", q9 = s + ':not([data-lpr-labels="measure"],[data-lpr-probe="closed"]):is([data-lpr-probe="open"],' + Q3 + ")", _7 = q9 + " > " + B.cardifyRatings, K7 = q9 + o1, q2 = _7 + " > " + r, A3 = s + ":not([data-lpr-probe])" + o1 + ":not(.focus)", w2 = ":is(" + A3 + "," + x9 + ") " + B.reaction, O7 = `
+  /* The 4em header and 2.5em scroll inset scale with width, even on ultrawide screens. */
+  ${B.cardifyBody}:has(${B.cardifyRatings} > ${r}) { max-height:calc(94vh - 6.5em) }
+  /* Lampa overlaps the mobile poster by 20vh. Cardify can remove that poster. */
+  @media (max-width:480px) {
+    ${s}:is(${B.hiddenDetailPoster} + *) { margin-top:0;top:max(-2em,calc(0px - var(--lpr-inset,0px))) }
+  }
+  /* Reclaim whitespace first. Only constrain the title if it still crowds the controls. */
+  ${S9} > * { margin-block:0 }
+  ${S9} ${B.detailFacts} { margin:0 0 .25em;gap:.12em .45em }
+  ${S9} ${B.detailFacts} > * { margin:0 }
+  ${c}[data-lpr-short] > ${B.cardifyRatings} > ${r} { padding-top:0 }
+  ${c}[data-lpr-short] { padding-block:0 }
+  ${c}[data-lpr-short] > ${B.cardifyRatings} { row-gap:.15em;margin-top:.15em }
+  ${c}[data-lpr-short] ${B.reactions} > div { padding-block:.12em }
+  ${c}[data-lpr-short="title"] > ${B.cardifyActions} > ${B.detailTitle} {
+    font-size:clamp(1.6em,calc(4.1em - 1.5lh),2.6em);line-height:1.08;-webkit-line-clamp:1
+  }
+  ${s} { flex-wrap:wrap;row-gap:.5em }
+  ${s} > ${B.cardifyActions} { flex:1 0 min-content;max-width:100% }
+  ${T9} { margin-left:auto;max-width:100%;min-height:var(--lpr-height,3.6em);flex-wrap:wrap;justify-content:flex-end;gap:.5em .62em }
+  ${T9} > ${B.reactions} { margin:0 }
+  ${w2} { padding:0;background:none }
+  ${w2} ${B.reactionIcon} { box-sizing:content-box;padding:.5em;border-radius:50%;background:rgba(0,0,0,.3) }
+  ${w2}${B.votedReaction} ${B.reactionIcon} { background-color:rgba(255,255,255,.3) }
+  ${w2} ${B.reactionCount} { position:static;padding:0 0 0 .4em;white-space:nowrap }
+  ${T9} > ${r} { margin-left:0;flex-wrap:wrap;justify-content:flex-end;row-gap:.5em }
+
+  /* Let the title and metadata use the same width on both sides of the focus change. */
+  ${c} { row-gap:0 }
+  ${M9} { display:contents }
+  ${M9} > :not(${B.buttons}) { flex:0 0 100%;min-width:0 }
+  ${M9} > ${B.buttons} { flex:1 0 max-content }
+  /* A long focused caption may consume only the space left by the icons. */
+  ${C9} { max-width:100% }
+  ${C9} ${B.actionButton}.focus { flex-shrink:1;min-width:0 }
+  ${C9} ${B.actionButton}.focus > span { white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+  ${x2} { flex-basis:100%;margin-top:.5em;justify-content:flex-start }
+  ${x2} > ${B.reactions} > div:first-child { padding-left:0!important }
+  ${x2} > ${r} { flex-grow:1 }
+  ${x2} > ${r} > ${R9}:has(+ :is(${B.detailLabels})) { margin-right:auto!important }
+
+  /* If the separate panel itself wraps, keep its last line against the same edge on focus. */
+  ${D7} { align-content:space-between }
+  ${D7} > ${r} { flex-basis:100% }
+
+  /* Keep the nodes live for late scores. Drop the label line break when the scores are hidden. */
+  ${q2} > ${R9} { display:none!important }
+  ${q2}::after { content:none }
+  ${q2} > :is(${B.detailLabels}) { margin-top:0 }
+  ${q2} > ${R9} + :is(${B.detailLabels}) { margin-left:0!important }
+
+  /* On a separate panel line, keep the same baseline after removing the score boxes. */
+  ${q9}[data-lpr-rows]:not([data-lpr-labels="separate"]) > ${B.cardifyRatings} > ${r}::before {
+    content:"";width:0;font-size:1.45em;height:1.5em;min-height:1.12lh
+  }
+
+  /* Only the reaction group needs to compress while expanded. */
+  ${_7} { column-gap:calc(.62em - .29em * var(--lpr-tight)) }
+  ${K7} > div { padding-inline:calc(.5em - .3em * var(--lpr-tight)) }
+  ${K7} ${B.reactionCount} { padding-inline:calc(.5em - .2em * var(--lpr-tight)) calc(.5em - .5em * var(--lpr-tight)) }
+
+  /* Measure the expanded row without moving focus or changing host content. */
+  ${j9}:not([data-lpr-stack]) > ${B.cardifyRatings} { width:max-content;max-width:none }
+  ${j9} ${B.buttons} { flex:none;width:max-content }
+  ${j9} ${B.buttons} ${B.actionButton} > span { display:block!important }
+  ${x9} > div:not(:first-child) { display:none }
+  ${x9} ${B.reactionCount} { font-size:1.2em;font-weight:500 }
+  ${L7} > div { display:block }
+  ${L7} ${B.reactionCount} { position:static;font-size:1.1em;font-weight:600 }
+`;
+
+  // src/presentation/lampa/views/styles.ts
+  var E3 = Object.freeze([...B.detailNativeScores, ...M1.map((X) => $1[X].nativeScore)]), J1 = "." + F.detailActive, v = "." + F.detailScore, r1 = B.detailControls + "[data-lpr-labels] " + J1, a1 = B.detailControls + '[data-lpr-labels="separate"] ' + J1, D3 = `
+  ${E3.map((X) => J1 + " > ." + X).join(",")} { display:none!important }
+  ${v} > div:last-child { display:block }
+  ${v} > div:first-child { width:auto;min-width:1.8em;white-space:nowrap;min-height:1.12lh }
+  ${J1} > ${v} { margin-right:0!important }
+  ${J1} > ${v} + ${v} { margin-left:.45em!important }
+  ${J1} > ${v} + :is(${B.detailLabels}) { margin-left:1em!important }
+  ${B.detailControls}:has(${J1}) { min-width:0 }
+  ${B.detailControls}[data-lpr-labels="measure"] ${J1} { width:max-content;flex:none }
+  ${r1} > ${v} > div:last-child { padding-inline:calc(.5em - .1em * var(--lpr-label-tight,0)) }
+  ${r1} > :last-child { margin-right:0!important }
+  ${r1} > ${v} + ${v} { margin-left:calc(.45em - .22em * var(--lpr-label-tight,0))!important }
+  ${r1} > ${v} + :is(${B.detailLabels}) { margin-left:calc(1em - .53em * var(--lpr-label-tight,0))!important }
+  ${r1} > :not(${v}):has(+ ${B.status}) { margin-right:calc(1em - .53em * var(--lpr-label-tight,0))!important }
 
   /* Keep the native labels together below the scores when even the smallest gaps cannot fit. */
-  ${s1} { flex-wrap:wrap;row-gap:0!important;max-width:100% }
-  ${s1}::after { content:"";order:1;flex:0 0 100%;height:0 }
-  ${s1} > :is(${B.detailLabels}) { order:2;margin-top:.5em }
-  ${s1} > ${u} + :is(${B.detailLabels}) { margin-left:0!important }
-  ${s1} > ${B.status} { white-space:normal;overflow-wrap:anywhere;max-width:calc(100% - 5em) }
-`, G3 = `
+  ${a1} { flex-wrap:wrap;row-gap:0!important;max-width:100% }
+  ${a1}::after { content:"";order:1;flex:0 0 100%;height:0 }
+  ${a1} > :is(${B.detailLabels}) { order:2;margin-top:.5em }
+  ${a1} > ${v} + :is(${B.detailLabels}) { margin-left:0!important }
+  ${a1} > ${B.status} { white-space:normal;overflow-wrap:anywhere;max-width:calc(100% - 5em) }
+`, f2 = B.feedHeader + ":has(> ." + F.feedRow + ")", F7 = ":has(> " + B.feedArtwork + ") > " + f2, L3 = `
   .${F.feedMetadata} + ${B.feedInfo} { display:none!important }
   .${F.feedMetadata} { font-size:1.3em;opacity:.5;margin-top:.7em }
+  @media (max-width:580px) {
+    .${F.feedMetadata} { font-size:1.1em }
+  }
   ${B.feedMini} .${F.feedMetadata} { font-size:1.1em }
-  ${B.feedHeader}:has(> .${F.feedRow}) { container:lpr-feed / inline-size }
-  .${F.feedRow} { --lpr-feed-gap:.65em;display:flex;align-items:center;gap:var(--lpr-feed-gap);margin-right:var(--lpr-feed-gap) }
+  ${f2} { container:lpr-feed / inline-size;flex-wrap:wrap;row-gap:.5em;box-sizing:border-box }
+  /* Leave the native timeline clear when a whole category moves to a new line. */
+  ${f2}:has(> ${B.feedIcon}) { padding-left:3.8em }
+  ${f2} > ${B.feedIcon} { margin-left:-3.8em }
+  /* The absolute image is 8% from the right. Episodes and trailers use a 35% preview. */
+  @media (min-width:401px) {
+    ${B.feedItem}${F7} { max-width:64% }
+  }
+  @media (min-width:768px) {
+    ${B.feedItem}:is(${B.feedWithPreview})${F7} { max-width:calc(57% - 1.35em) }
+  }
+  .${F.feedRow} { --lpr-feed-gap:.65em;display:flex;flex-wrap:wrap;align-items:center;gap:var(--lpr-feed-gap);margin-right:var(--lpr-feed-gap) }
   .${F.feedRow} > .${F.feedScore} { margin:0;font-size:1.1em;line-height:1;white-space:nowrap;flex-shrink:0 }
   .${F.feedRow} > .${F.feedScore} > div:first-child {
     width:auto;height:auto;min-width:1.8em;padding:.3em .32em;border-radius:inherit
@@ -5951,15 +6028,20 @@ SOFTWARE.
     .${F.feedRow} > .${F.feedScore} > div:first-child { min-width:1.55em;padding-inline:.15em }
     .${F.feedRow} > .${F.feedScore} > div:last-child { padding-inline:.25em }
   }
-`, W3 = `
+`, K3 = `
   .${F.torrentActive} { flex-wrap:wrap;margin-bottom:1.35em }
   .${F.torrentActive} ${B.torrentVote} { display:none!important }
-  .${F.torrentRow} { display:flex;align-items:center;width:100%;margin-top:1em;flex-wrap:wrap;row-gap:.45em }
+  .${F.torrentRow} { display:flex;align-items:center;width:100%;margin-top:1em;flex-wrap:wrap;gap:.45em .6525em }
+  .${F.torrentRow} > ${v} + ${v} { margin-left:0!important }
+  @supports (width:1lh) {
+    .${F.torrentRow} > ${v} > div:last-child { padding-inline:clamp(.2em,calc(1.7em - 1.2lh),.5em) }
+    .${F.torrentRow} { column-gap:clamp(.29em,calc(2.1025em - 1.45lh),.6525em) }
+  }
   @supports (font-size:1cqi) {
     .${F.torrentActive} { container-type:inline-size }
     .${F.torrentRow} { font-size:min(1em,5.1cqi) }
   }
-`, H3 = `
+`, _3 = `
   /* Glass inverts static icons. This one already uses the focused text color. */
   body.glass--style .settings-folder[data-component="poster_ratings"].focus > .settings-folder__icon {
     filter:none
@@ -5972,127 +6054,195 @@ SOFTWARE.
   }
   .settings-param--button[data-name^="poster_ratings_"] > .settings-param__name { margin-bottom:-.2em }
 `;
-  function Q7(X) {
+  function P7(X) {
     let Z = X.createElement("style");
-    Z.textContent = $3 + z3 + B7 + G3 + W3 + H3, X.head.appendChild(Z);
+    Z.textContent = E7 + D3 + O7 + L3 + K3 + _3, X.head.appendChild(Z);
   }
 
   // src/presentation/lampa/controllers/list_preload.ts
-  function A7(X, Z, Y) {
-    let $ = /* @__PURE__ */ new WeakMap, J = null, z, G;
+  function I7(X, Z, Y) {
+    let $ = /* @__PURE__ */ new WeakMap, J = null, G, z;
     function W() {
-      G?.(), G = void 0, J = null, z = void 0;
+      z?.(), z = void 0, J = null, G = void 0;
     }
     function H() {
       let N = Z();
       if (!N)
         return W();
       let V = Y();
-      if (J === N.cards && z?.imdb === V.imdb && z.kp === V.kp && z.enrich === V.enrich)
+      if (J === N.cards && G?.imdb === V.imdb && G.kp === V.kp && G.enrich === V.enrich)
         return;
-      if (W(), J = N.cards, z = V, G = X.preload(J, V, $.get(N.owner)), V.imdb || V.kp)
+      if (W(), J = N.cards, G = V, z = X.preload(J, V, $.get(N.owner)), V.imdb || V.kp)
         $.set(N.owner, J);
     }
     return { sync: H, stop: W };
   }
 
   // src/presentation/lampa/controllers/rating_bindings.ts
-  function E7(X, Z) {
+  function R7(X, Z) {
     let Y = /* @__PURE__ */ new WeakMap;
-    function $(G) {
-      Y.get(G)?.tracking?.dispose(), Y.delete(G);
+    function $(z) {
+      Y.get(z)?.tracking?.dispose(), Y.delete(z);
     }
-    function J(G) {
-      if (Y.has(G))
+    function J(z) {
+      if (Y.has(z))
         return;
-      let W = X(G);
+      let W = X(z);
       if (!W)
         return;
       let H = Z(W.input);
       W.show(H.preview(), H.tmdb);
     }
-    function z(G) {
-      let W = X(G);
+    function G(z) {
+      let W = X(z);
       if (!W)
-        return $(G);
-      let H = Y.get(G), N = Z(W.input, H?.observation);
+        return $(z);
+      let H = Y.get(z), N = Z(W.input, H?.observation);
       if (H?.tracking && H.signature === N.signature && H.target.element === W.element && N.keeps(H.tracking)) {
         H.target = W, H.tracking.redraw();
         return;
       }
-      $(G);
+      $(z);
       let V = { signature: N.signature, observation: N.observation, target: W, tracking: null };
-      Y.set(G, V);
+      Y.set(z, V);
       let U = N.start({
         priority: () => V.target.priority?.() ?? "visible",
         show: (Q) => V.target.show(Q, N.tmdb),
         isCurrent: () => {
-          if (Y.get(G) !== V)
+          if (Y.get(z) !== V)
             return !1;
-          let Q = X(G);
+          let Q = X(z);
           if (Q && Q.element === V.target.element && Z(Q.input).signature === V.signature)
             return V.target = Q, !0;
-          return z(G), !1;
+          return G(z), !1;
         }
       });
-      if (Y.get(G) === V)
+      if (Y.get(z) === V)
         V.tracking = U;
       else
         U.dispose();
     }
-    return { update: z, detach: $, preview: J };
+    return { update: G, detach: $, preview: J };
   }
 
   // src/presentation/lampa/presenters/detail_ratings_presenter.ts
-  function q2(X, Z = null) {
-    return O2(X, Z).map(({ source: Y, label: $, value: J }) => ({ source: Y, name: $.toUpperCase(), value: J }));
+  function k2(X, Z = null) {
+    return R2(X, Z).map(({ source: Y, label: $, value: J }) => ({ source: Y, name: $.toUpperCase(), value: J }));
   }
 
   // src/presentation/lampa/presenters/poster_badge_presenter.ts
-  function D7(X, Z = null) {
-    return { labels: O2(X, Z).map(({ label: Y, value: $ }) => Y + " " + $) };
+  function T7(X, Z = null) {
+    return { labels: R2(X, Z).map(({ label: Y, value: $ }) => Y + " " + $) };
   }
 
   // src/presentation/lampa/views/badge_view.ts
-  var N3 = 28;
-  function L7(X, Z) {
-    let Y = X.querySelector(":scope > ." + F.posterBadge);
+  var O3 = 28;
+  function j7(X, Z, Y = !1) {
+    let $ = X.querySelector(":scope > ." + F.posterBadge);
     if (!Z.labels.length) {
-      if (Y?.remove(), X.classList.contains(F.posterHasRatings))
+      if ($?.remove(), X.classList.contains(F.posterHasRatings))
         X.classList.remove(F.posterHasRatings);
       if (X.classList.contains(F.posterHasCount))
         X.classList.remove(F.posterHasCount);
       return;
     }
-    if (!Y)
-      Y = X.ownerDocument.createElement("span"), Y.className = F.posterBadge, X.appendChild(Y);
-    let $ = V3(Y, Z.labels) > N3;
-    if (Y.classList.contains(F.compactBadge) !== $)
-      Y.classList.toggle(F.compactBadge, $);
-    let J = X.querySelector(":scope > " + B.posterNativeVote)?.textContent?.trim(), z = !!J && !/^([0-9]([.,][0-9]+)?|10([.,]0+)?)$/.test(J);
+    if (!$)
+      $ = X.ownerDocument.createElement("span"), $.className = F.posterBadge, X.appendChild($);
+    let J = F3($, Z.labels) > O3;
+    if ($.classList.contains(F.compactBadge) !== J)
+      $.classList.toggle(F.compactBadge, J);
+    let G = X.querySelector(":scope > " + B.posterNativeVote)?.textContent?.trim(), z = Y || !!G && !/^([0-9]([.,][0-9]+)?|10([.,]0+)?)$/.test(G);
     if (X.classList.contains(F.posterHasCount) !== z)
       X.classList.toggle(F.posterHasCount, z);
     if (!X.classList.contains(F.posterHasRatings))
       X.classList.add(F.posterHasRatings);
   }
-  function V3(X, Z) {
+  function F3(X, Z) {
     let Y = Z.join(" · ");
     if (X.textContent !== Y)
       X.replaceChildren(...Z.flatMap(($, J) => {
-        let z = X.ownerDocument.createElement("span");
-        return z.textContent = $, J ? [" · ", z] : [z];
+        let G = X.ownerDocument.createElement("span");
+        return G.textContent = $, J ? [" · ", G] : [G];
       }));
     return Y.length;
   }
 
-  // src/presentation/lampa/views/detail_layout.ts
-  function K7(X) {
-    delete X.dataset.lprLabels, X.style.removeProperty("--lpr-label-tight"), delete X.dataset.lprStack, X.style.removeProperty("--lpr-tight"), X.style.removeProperty("--lpr-height");
-  }
-  function _7(X, Z, Y) {
+  // src/presentation/lampa/views/spacing.ts
+  function b2(X, Z, Y) {
     return Math.min(1, (X - Y + 1) / (X - Z));
   }
-  function B3(X, Z, Y) {
+
+  // src/presentation/lampa/views/cardify_layout.ts
+  function S7(X) {
+    delete X.dataset.lprRows, delete X.dataset.lprStack, delete X.dataset.lprShort, X.style.removeProperty("--lpr-inset"), X.style.removeProperty("--lpr-tight"), X.style.removeProperty("--lpr-height");
+  }
+  function C7(X, Z, Y, $) {
+    I3(X, Z, Y, $), M7(X, Z);
+    let J = window.innerHeight - 6.5 * parseFloat(getComputedStyle(X).fontSize);
+    if (X.getBoundingClientRect().height <= J)
+      return;
+    if (X.dataset.lprShort = "gaps", M7(X, Z), X.getBoundingClientRect().height <= J)
+      return;
+    X.dataset.lprShort = "title";
+    let G = X.getBoundingClientRect().height - J;
+    X.style.setProperty("--lpr-inset", Math.max(0, G + 1) + "px");
+  }
+  function P3(X) {
+    let Z = 0, Y = 0;
+    for (let $ of X.querySelectorAll(B.actionButton + " > span")) {
+      if (!$.offsetWidth)
+        continue;
+      let J = getComputedStyle($), G = $.getBoundingClientRect().width + parseFloat(J.marginLeft) + parseFloat(J.marginRight);
+      Z += G, Y = Math.max(Y, G);
+    }
+    return { icons: X.getBoundingClientRect().width - Z, widest: Y };
+  }
+  function I3(X, Z, Y, $) {
+    let J = (G) => X.style.setProperty("--lpr-tight", String(G));
+    X.dataset.lprProbe = "closed";
+    try {
+      J(0);
+      let { icons: G, widest: z } = P3(Y), W = Z.getBoundingClientRect().width;
+      if (!Z.querySelector(B.reaction)) {
+        if (W + z > $ - G)
+          X.dataset.lprStack = "";
+        return;
+      }
+      X.dataset.lprProbe = "open";
+      let H = Z.getBoundingClientRect().width;
+      if (H > $) {
+        J(1);
+        let N = Z.getBoundingClientRect().width;
+        if (N <= $)
+          J(b2(H, N, $));
+        else
+          X.dataset.lprRows = "";
+      }
+      if (W > $)
+        X.dataset.lprRows = "";
+      if (Math.max(W + z, H) > $ - G)
+        X.dataset.lprStack = "";
+    } finally {
+      delete X.dataset.lprProbe;
+    }
+  }
+  function M7(X, Z) {
+    X.style.removeProperty("--lpr-height"), X.dataset.lprProbe = "open";
+    try {
+      let Y = parseFloat(getComputedStyle(Z).height);
+      X.dataset.lprProbe = "closed";
+      let $ = parseFloat(getComputedStyle(Z).height);
+      X.style.setProperty("--lpr-height", Math.max(Y, $) + "px");
+    } finally {
+      delete X.dataset.lprProbe;
+    }
+  }
+
+  // src/presentation/lampa/views/detail_layout.ts
+  function x7(X) {
+    delete X.dataset.lprLabels, X.style.removeProperty("--lpr-label-tight"), S7(X);
+  }
+  function R3(X, Z, Y) {
     X.dataset.lprLabels = "measure";
     let $ = Z.getBoundingClientRect().width;
     if ($ <= Y) {
@@ -6105,46 +6255,21 @@ SOFTWARE.
       X.dataset.lprLabels = "separate";
       return;
     }
-    X.dataset.lprLabels = "compact", X.style.setProperty("--lpr-label-tight", String(_7($, J, Y)));
+    X.dataset.lprLabels = "compact", X.style.setProperty("--lpr-label-tight", String(b2($, J, Y)));
   }
-  function U3(X) {
-    K7(X);
+  function T3(X) {
+    x7(X);
     let Z = X.querySelector("." + F.detailActive);
     if (!Z)
       return;
     let Y = getComputedStyle(X), $ = X.getBoundingClientRect().width - parseFloat(Y.paddingLeft) - parseFloat(Y.paddingRight);
-    B3(X, Z, $);
-    let J = X.querySelector(B.cardifyRatings), z = X.querySelector(B.buttons);
-    if (J && z && J.querySelector(B.reaction))
-      Q3(X, J, z, $);
+    R3(X, Z, $);
+    let J = X.querySelector(B.cardifyRatings), G = X.querySelector(B.buttons);
+    if (!J || !G)
+      return;
+    C7(X, J, G, $);
   }
-  function Q3(X, Z, Y, $) {
-    let J = (z) => X.style.setProperty("--lpr-tight", String(z));
-    X.dataset.lprProbe = "closed";
-    try {
-      J(0);
-      let z = $ - Y.getBoundingClientRect().width, G = Z.getBoundingClientRect().width <= z;
-      if (X.dataset.lprProbe = "open", G) {
-        let N = Z.getBoundingClientRect().width;
-        if (N <= z)
-          return;
-        J(1);
-        let V = Z.getBoundingClientRect().width;
-        if (V <= z) {
-          J(_7(N, V, z));
-          return;
-        }
-      }
-      X.dataset.lprStack = "", J(1);
-      let W = parseFloat(getComputedStyle(Z).height);
-      X.dataset.lprProbe = "closed";
-      let H = parseFloat(getComputedStyle(Z).height);
-      X.style.setProperty("--lpr-height", Math.max(W, H) + "px");
-    } finally {
-      delete X.dataset.lprProbe;
-    }
-  }
-  function O7() {
+  function q7() {
     let X = /* @__PURE__ */ new WeakMap;
     function Z($) {
       let J = $.querySelector(B.detailControls);
@@ -6152,14 +6277,18 @@ SOFTWARE.
         return;
       if (Y($), !J)
         return;
-      let z = () => U3(J), G = 0, W = new ResizeObserver(() => {
-        cancelAnimationFrame(G), G = requestAnimationFrame(z);
-      }), H = new MutationObserver(z);
-      W.observe(J), H.observe(J, { childList: !0, characterData: !0, subtree: !0 });
-      let N = () => {
-        W.disconnect(), cancelAnimationFrame(G), H.disconnect(), K7(J);
+      let G = () => T3(J), z = 0, W = new ResizeObserver(() => {
+        cancelAnimationFrame(z), z = requestAnimationFrame(G);
+      }), H = new MutationObserver(G);
+      W.observe(J);
+      let N = J.closest(B.cardifyBody);
+      if (N)
+        W.observe(N);
+      H.observe(J, { childList: !0, characterData: !0, subtree: !0 });
+      let V = () => {
+        W.disconnect(), cancelAnimationFrame(z), H.disconnect(), x7(J);
       };
-      X.set($, { controls: J, dispose: N }), z();
+      X.set($, { controls: J, dispose: V }), G();
     }
     function Y($) {
       X.get($)?.dispose(), X.delete($);
@@ -6168,19 +6297,19 @@ SOFTWARE.
   }
 
   // src/presentation/lampa/views/score_blocks.ts
-  function A3(X, Z, Y) {
+  function j3(X, Z, Y) {
     let $ = X.createElement("div");
     return $.className = B.detailScoreClass + " " + Y, $.dataset.lprSource = Z.source, $.appendChild(X.createElement("div")), $.appendChild(X.createElement("div")).textContent = Z.name, $;
   }
-  function w2(X, Z, Y, $ = null) {
-    let J = X.querySelectorAll(":scope > ." + Y), z = new Map(Array.from(J, (G) => [G.dataset.lprSource, G]));
-    for (let [G, W] of z)
-      if (!Z.some((H) => H.source === G))
+  function h2(X, Z, Y, $ = null) {
+    let J = X.querySelectorAll(":scope > ." + Y), G = new Map(Array.from(J, (z) => [z.dataset.lprSource, z]));
+    for (let [z, W] of G)
+      if (!Z.some((H) => H.source === z))
         W.remove();
-    for (let G of [...Z].reverse()) {
-      let W = z.get(G.source) ?? A3(X.ownerDocument, G, Y), H = W.firstElementChild;
-      if (H.textContent !== G.value)
-        H.textContent = G.value;
+    for (let z of [...Z].reverse()) {
+      let W = G.get(z.source) ?? j3(X.ownerDocument, z, Y), H = W.firstElementChild;
+      if (H.textContent !== z.value)
+        H.textContent = z.value;
       if (!W.parentNode || $ && W.nextElementSibling !== $)
         X.insertBefore(W, $);
       $ = W;
@@ -6188,13 +6317,13 @@ SOFTWARE.
   }
 
   // src/presentation/lampa/views/detail_ratings_view.ts
-  function f2(X, Z) {
+  function y2(X, Z) {
     let Y = X.querySelector(B.detailLabels.split(", ").map(($) => ":scope > " + $).join(", "));
-    w2(X, Z, F.detailScore, Y), X.classList.toggle(F.detailActive, Z.length > 0);
+    h2(X, Z, F.detailScore, Y), X.classList.toggle(F.detailActive, Z.length > 0);
   }
 
   // src/presentation/lampa/views/torrent_ratings_view.ts
-  function F7(X, Z) {
+  function w7(X, Z) {
     let Y = X.querySelector(":scope > ." + F.torrentRow);
     if (X.classList.toggle(F.torrentActive, Z.length > 0), !Z.length) {
       Y?.remove();
@@ -6203,26 +6332,29 @@ SOFTWARE.
     let $ = Y ?? X.ownerDocument.createElement("div");
     if (!Y)
       $.className = F.torrentRow, X.appendChild($);
-    f2($, Z);
+    y2($, Z);
   }
 
   // src/presentation/lampa/views/feed_ratings_view.ts
-  function E3(X, Z, Y) {
+  function M3(X, Z, Y) {
     let $ = X.previousElementSibling, J = $?.classList.contains(F.feedMetadata) ? $ : null;
     if (!Y || Z === X.textContent) {
       J?.remove();
       return;
     }
-    let z = J ?? X.ownerDocument.createElement("div");
+    let G = J ?? X.ownerDocument.createElement("div");
     if (!J)
-      z.className = F.feedMetadata, X.before(z);
-    if (z.textContent !== Z)
-      z.textContent = Z;
+      G.className = F.feedMetadata, X.before(G);
+    if (G.textContent !== Z)
+      G.textContent = Z;
   }
-  function P7(X, Z, Y, $) {
+  function f7(X, Z, Y, $) {
     let J = X.querySelector(":scope > ." + F.feedRow);
-    if (Z)
-      E3(Z, Y, $.length > 0);
+    if (X.closest(B.feedItem)?.querySelectorAll("." + F.feedMetadata).forEach((H) => {
+      if (!Z || H.nextElementSibling !== Z)
+        H.remove();
+    }), Z)
+      M3(Z, Y, $.length > 0);
     if (!$.length) {
       J?.remove();
       return;
@@ -6230,14 +6362,14 @@ SOFTWARE.
     let z = J ?? X.ownerDocument.createElement("div");
     if (!J)
       z.className = F.feedRow;
-    let G = X.querySelector(":scope > " + B.feedLabel);
-    if (!J || G && z.nextElementSibling !== G)
-      X.insertBefore(z, G);
-    w2(z, $, F.feedScore);
+    let W = X.querySelector(":scope > " + B.feedLabel);
+    if (!J || W && z.nextElementSibling !== W)
+      X.insertBefore(z, W);
+    h2(z, $, F.feedScore);
   }
 
   // src/presentation/lampa/controllers/detail_handoff.ts
-  function I7() {
+  function k7() {
     let X, Z;
     return {
       displayed(Y, $) {
@@ -6245,8 +6377,8 @@ SOFTWARE.
           X = void 0;
           return;
         }
-        let { type: J, catalogId: z, tmdbId: G, catalog: W } = Y;
-        X = { ...$, owner: { type: J, catalogId: z, tmdbId: G, catalog: W } };
+        let { type: J, catalogId: G, tmdbId: z, catalog: W } = Y;
+        X = { ...$, owner: { type: J, catalogId: G, tmdbId: z, catalog: W } };
       },
       advance: () => {
         Z = X, X = void 0;
@@ -6261,10 +6393,10 @@ SOFTWARE.
   }
 
   // src/presentation/lampa/controllers/rating_targets.ts
-  function R7(X, Z, Y, $ = {}) {
-    let J = I7(), z = O7();
-    function G(W) {
-      let H = X.has(W), N = u4(W, H);
+  function b7(X, Z, Y, $ = {}) {
+    let J = k7(), G = q7();
+    function z(W) {
+      let H = X.has(W), N = a4(W, H);
       if (!N)
         return null;
       if (H) {
@@ -6274,44 +6406,44 @@ SOFTWARE.
           input: V,
           priority: () => "detail",
           show(U, Q) {
-            f2(N, q2(U, Q)), z.watch(W), J.displayed(V, U);
+            y2(N, k2(U, Q)), G.watch(W), J.displayed(V, U);
           }
         };
       }
-      if (D9(W))
+      if (O9(W))
         return {
           element: N,
-          input: J.forSidebar(n4(W, $)),
+          input: J.forSidebar(Z7(W, $)),
           priority: () => "detail",
-          show: (V, U) => F7(N, q2(V, U))
+          show: (V, U) => w7(N, k2(V, U))
         };
-      if (E9(W)) {
+      if (_9(W)) {
         let { input: V, metadata: U, info: Q } = Z(W);
         return {
           element: N,
           input: V,
           priority: () => Y(W) ? "visible" : "background",
-          show: (K, D) => P7(N, Q, U, q2(K, D))
+          show: (K, D) => f7(N, Q, U, k2(K, D))
         };
       }
       return {
         element: N,
-        input: l4(W),
+        input: e4(W),
         priority: () => Y(W) ? "visible" : "background",
-        show: (V, U) => L7(N, D7(V, U))
+        show: (V, U) => j7(N, T7(V, U), t4(W))
       };
     }
-    return { read: G, detach: z.detach, advance: J.advance, reset: J.reset };
+    return { read: z, detach: G.detach, advance: J.advance, reset: J.reset };
   }
 
   // src/presentation/lampa/controllers/poster_controller.ts
-  function T7(X, Z, Y) {
+  function h7(X, Z, Y) {
     let $ = /* @__PURE__ */ new WeakMap;
-    Q7(Y);
-    let J = g4(X, Y, O), z = b4(X, () => H.sync()), G = R7($, J.read, (L) => A(L), X), W = $7(X, () => {
+    P7(Y);
+    let J = i4(X, Y, O), G = u4(X, () => H.sync()), z = b7($, J.read, (L) => A(L), X), W = U7(X, () => {
       H.stop(), O();
     }, async () => {
-      H.stop(), G.reset();
+      H.stop(), z.reset();
       try {
         await Z.clear();
       } finally {
@@ -6319,25 +6451,25 @@ SOFTWARE.
           Q(L);
         O();
       }
-    }), H = A7(Z, () => J.current() ?? z(), W), { update: N, detach: V, preview: U } = E7(G.read, (L, P) => Z.prepare(L, W(), P));
+    }), H = I7(Z, () => J.current() ?? G(), W), { update: N, detach: V, preview: U } = R7(z.read, (L, P) => Z.prepare(L, W(), P));
     function Q(L) {
-      G.detach(L), V(L);
+      z.detach(L), V(L);
     }
-    let { visible: K, observe: D, inViewport: A, redrawPreviews: _ } = i4(Y, N, Q, (L) => $.has(L), J7, H.sync, U, Y7);
+    let { visible: K, observe: D, inViewport: A, redrawPreviews: _ } = J7(Y, N, Q, (L) => $.has(L), Q7, H.sync, U, B7);
     function O() {
       for (let L of K)
         N(L);
       _(), H.sync();
     }
-    p4(X, (L, P) => {
-      let E = c4(L);
+    o4(X, (L, P) => {
+      let E = X7(L);
       if (!E)
         return;
       if ($.set(E, P), D(E), K.has(E))
         N(E);
-    }), d4(X, O, (L) => {
+    }), r4(X, O, (L) => {
       if (L === "start")
-        G.advance();
+        z.advance();
       let P = W();
       if (!P.enrich || !(P.imdb || P.kp))
         O();
@@ -6345,14 +6477,14 @@ SOFTWARE.
   }
 
   // src/presentation/lampa/host/lampa_catalogs.ts
-  var j7 = Object.freeze(["cub", "tmdb"]);
+  var y7 = Object.freeze(["cub", "tmdb"]);
 
   // src/presentation/lampa/host/lampa_cub_connection.ts
-  var M7 = (X) => typeof X === "string" ? X : "";
-  function C7(X) {
+  var v7 = (X) => typeof X === "string" ? X : "";
+  function g7(X) {
     return {
-      domain: () => M7(X.Manifest?.cub_domain),
-      apiKey: () => M7(X.TMDB?.key?.()),
+      domain: () => v7(X.Manifest?.cub_domain),
+      apiKey: () => v7(X.TMDB?.key?.()),
       language: () => X.Storage.field("tmdb_lang"),
       useHost: () => {
         let Z = X.Storage.field("tmdb_proxy_api");
@@ -6366,7 +6498,7 @@ SOFTWARE.
   }
 
   // src/presentation/lampa/host/lampa_ready.ts
-  function S7(X, Z) {
+  function m7(X, Z) {
     let Y = window.Lampa;
     if (!Y)
       return;
@@ -6385,33 +6517,33 @@ SOFTWARE.
   }
 
   // src/bootstrap.ts
-  S7((X) => {
+  m7((X) => {
     let Z;
     try {
       Z = window.indexedDB;
     } catch {}
-    let Y = O0(f4, window), $ = C7(X), J = B4({
-      direct: A4(window),
-      native: K2($.createRequest),
+    let Y = S0(p4, window), $ = g7(X), J = _4({
+      direct: P4(window),
+      native: P2($.createRequest),
       useHost: $.useHost,
       rateLimited: () => Y.measure?.("rateLimited"),
-      probe: (G) => Y.measure?.(G === "source" ? "sourceProbes" : "routeProbes"),
-      attempt: (G) => Y.measure?.(G === "direct" ? "directAttempts" : "nativeAttempts"),
+      probe: (z) => Y.measure?.(z === "source" ? "sourceProbes" : "routeProbes"),
+      attempt: (z) => Y.measure?.(z === "direct" ? "directAttempts" : "nativeAttempts"),
       fallback: () => Y.report({ code: "ratings_source.native_fallback" })
-    }), z = G4({
-      lifecycle: B0,
-      dispatch: r9,
-      queries: c9,
-      openChannel: _0,
-      repository: q4(Z),
-      source: F4($, J),
-      clock: k4,
-      scheduler: w4,
+    }), G = A4({
+      lifecycle: _0,
+      dispatch: J0,
+      queries: e9,
+      openChannel: M0,
+      repository: g4(Z),
+      source: C4($, J),
+      clock: d4,
+      scheduler: m4,
       diagnostics: Y,
-      tmdbCatalogs: j7
+      tmdbCatalogs: y7
     });
-    T7(X, z, document);
-  }, m4);
+    h7(X, G, document);
+  }, s4);
 })();
 
 })((()=>{

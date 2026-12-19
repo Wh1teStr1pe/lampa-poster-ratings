@@ -22,6 +22,11 @@ function showMetadata(info: HTMLElement, text: string, replacing: boolean) {
 // The header is common to announcements, episodes and trailers, including miniatures.
 export function drawFeedRatings(header: HTMLElement, info: HTMLElement | null, metadata: string, scores: readonly DetailScore[]) {
   const current = header.querySelector<HTMLElement>(':scope > .' + m.feedRow);
+  // The host can replace or remove the original field while retaining its container.
+  const owner = header.closest(lampaMarkup.feedItem);
+  owner?.querySelectorAll('.' + m.feedMetadata).forEach(label => {
+    if (!info || label.nextElementSibling !== info) label.remove();
+  });
   if (info) showMetadata(info, metadata, scores.length > 0);
   if (!scores.length) {
     current?.remove();

@@ -9,6 +9,15 @@ const addedElements = [owners, lampa.extension, lampa.posterRatings, lampa.poste
 const ratingViews = [lampa.posterRatings, lampa.detailRatings, lampa.feedItem + ' *', lampa.torrentHeader, lampa.torrentHeader + ' > div'].join(', ');
 const nativeValues = lampa.posterNativeVote + ', ' + lampa.feedInfo;
 
+// Artwork can change identity even before a header mounts. Removing inline
+// metadata needs a redraw only if a header survives to display the old scores.
+function removedFeedField(node: Node, target: HTMLElement) {
+  if (!(node instanceof HTMLElement)) return false;
+  if (node.matches(lampa.feedPoster) || node.querySelector(lampa.feedPoster)) return true;
+  return !!((node.matches(lampa.feedInfo) || node.querySelector(lampa.feedInfo)) &&
+    target.closest(lampa.feedItem)?.querySelector(lampa.feedHeader));
+}
+
 // `ownedSelector` matches the elements the plugin draws, so their removal triggers a redraw.
 export function observeCards(document: Document, update: (card: Card) => void, detach: (card: Card) => void,
   isKnownDetail: (card: Card) => boolean, ownedSelector: string, listChanged: () => void = () => {},
@@ -91,12 +100,11 @@ export function observeCards(document: Document, update: (card: Card) => void, d
         extensionRow(target.closest(lampa.extension), extensionChanged);
         continue;
       }
-      const posterChanged = mutation.type === 'attributes' ? target.matches(lampa.feedPoster) :
-        Array.from(mutation.removedNodes).some(node => node instanceof HTMLElement &&
-          (node.matches(lampa.feedPoster) || node.querySelector(lampa.feedPoster)));
+      const feedChanged = mutation.type === 'attributes' ? target.matches(lampa.feedPoster) :
+        Array.from(mutation.removedNodes).some(node => removedFeedField(node, target));
       const lostBadge = mutation.removedNodes.length && target.matches(ratingViews) &&
         Array.from(mutation.removedNodes).some(node => node instanceof HTMLElement && node.matches(ownedSelector));
-      if (posterChanged || lostBadge || target.matches(nativeValues)) {
+      if (feedChanged || lostBadge || target.matches(nativeValues)) {
         const owner = target.closest<Card>(owners);
         if (owner && visible.has(owner)) redraw.add(owner);
       }
