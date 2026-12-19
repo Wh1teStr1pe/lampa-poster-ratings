@@ -1,6 +1,11 @@
+import { cardifyLink } from './upstream_content';
+
+const fonts = ['', '-Light', '-SemiBold', '-Bold'].flatMap(weight =>
+  ['woff', 'ttf', 'eot'].map(extension => 'fonts/SegoeUI/SegoeUI' + weight + '.' + extension));
+
 const targets = {
-  lampa: { name: 'Lampa', repo: 'yumata/lampa', paths: ['app.min.js', 'css/app.css'] },
-  cardify: { name: 'Cardify', repo: 'lampaplugins/store', paths: ['cardify.js'] },
+  lampa: { name: 'Lampa', repo: 'yumata/lampa', paths: ['app.min.js', 'css/app.css', 'index.html', 'vender/navigator/navigator.js', ...fonts] },
+  cardify: { name: 'Cardify', repo: 'lampaplugins/store', paths: ['cardify.js', cardifyLink] },
 };
 
 export function upstream(id: string | undefined) {
@@ -9,6 +14,11 @@ export function upstream(id: string | undefined) {
 }
 
 type Target = ReturnType<typeof upstream>;
+// Each run resolves a commit and its tree, then fetches at most one blob per watched path.
+export function requestTimeout(path?: string) {
+  return path === 'app.min.js' ? 45_000 : 7_500;
+}
+
 type Baseline = { commit: string; files: Record<string, string> };
 
 function field(input: unknown, key: string): unknown {
@@ -40,8 +50,11 @@ export function report(target: Target, reviewed: Baseline, head: string | null, 
     hashes.push(path, '  reviewed  ' + expected, '  observed  ' + (actual ?? 'Unavailable'));
     return '| ' + path + ' | ' + state + ' |';
   });
+  if (observed.size === 0) warnings.splice(0, warnings.length, 'Upstream unavailable. See the summary for unchecked files.');
   const result = warnings.length ? '🟡 Review needed' : '🟢 Files unchanged';
-  const revision = head ? '[Compare revisions](' + url + '/compare/' + reviewed.commit + '...' + head + ')' : 'Upstream unavailable';
+  const revision = !head ? 'Upstream unavailable' : head === reviewed.commit
+    ? '[View revision](' + url + '/commit/' + head + ')'
+    : '[Compare revisions](' + url + '/compare/' + reviewed.commit + '...' + head + ')';
   const summary = [
     '### ' + target.name + ' · ' + result, '',
     'Reviewed commit `' + reviewed.commit + '`  ',

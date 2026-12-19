@@ -77,7 +77,12 @@ The [maintenance workflow](../.github/workflows/maintenance.yml) runs only on ma
 
 ### Upstream revision checks
 
-Daily runs two independent jobs, `compatibility / lampa` and `compatibility / cardify`. Each resolves the upstream main branch once and reads file bytes at that commit through the GitHub API. Lampa tracks `app.min.js` and `css/app.css` in [yumata/lampa](https://github.com/yumata/lampa). Cardify tracks only `cardify.js` in [lampaplugins/store](https://github.com/lampaplugins/store). Neither job executes downloaded code.
+Daily runs two independent jobs, `compatibility / lampa` and `compatibility / cardify`. Each resolves the upstream main branch once and reads file bytes at that commit through the GitHub API. Both jobs read regular files from a complete Git tree. Neither executes downloaded code.
+
+- [Lampa](https://github.com/yumata/lampa) tracks `app.min.js`, `css/app.css`, `index.html`, `vender/navigator/navigator.js` and the twelve Segoe UI files referenced by the stylesheet (regular, Light, SemiBold and Bold in WOFF, TTF and EOT). Review this list when the stylesheet changes its font sources.
+- [Cardify](https://github.com/lampaplugins/store) tracks `cardify.js` and the published address in `extensions.json`. The digest for `extensions.json#Cardify.link` covers the UTF-8 bytes of the decoded link with no trailing newline. The monitor never visits the link. Moving the entry between groups or editing other plugins does not change the digest. A missing, duplicate or invalid Cardify entry produces a warning.
+
+The summaries have two states.
 
 - Green means every tracked SHA-256 matches the [reviewed baseline](../.github/ci/upstream-revisions.json). Other commits in the same repository do not change this result.
 - Yellow means a file changed or could not be verified. The job emits a warning and succeeds. Check the file table, comparison link and digests in the run summary. A warning does not block delivery or establish incompatibility.

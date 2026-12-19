@@ -3,13 +3,28 @@
     "commit": "a299315ae0c738e86c22c4b394dbddd7418cc699",
     "files": {
       "app.min.js": "975742d65732c32fa5a5c7b341faca06c80992f75e0ae4f8c98babc41572b4d7",
-      "css/app.css": "ff3a54795bc795e815ac6ee5868975c44353322c98d54ac191354139fbacba05"
+      "css/app.css": "ff3a54795bc795e815ac6ee5868975c44353322c98d54ac191354139fbacba05",
+      "index.html": "f1ff4327d45645795bd5a59c1e70e6d8c9377e67ae49c6ef9d3ca8f03ba1fb25",
+      "vender/navigator/navigator.js": "642712363e8a9d7c8e593379ba68898871aa96a2e8cdedb6fef7c2480712e89e",
+      "fonts/SegoeUI/SegoeUI-Bold.eot": "add22ef613fd54a9c15154e1091009b9e6ea85cba0fbb652e0b7854bb6b50bee",
+      "fonts/SegoeUI/SegoeUI-Bold.ttf": "7dd0700ec742b67900dec6c8d220eea76a59b1f755706c80a3c09e0a5cbecb56",
+      "fonts/SegoeUI/SegoeUI-Bold.woff": "edae852b2ee03cda568ce5bdfda276a431f614da9fd4b8778f17eeeb7db9794a",
+      "fonts/SegoeUI/SegoeUI-Light.eot": "19352ad29c94b400c464ee5e7e7044590d214a45f44507b916a385625b893a3a",
+      "fonts/SegoeUI/SegoeUI-Light.ttf": "a9e4c5048f687ea49d589053d00fa66d78e49510faf333357d7b89dd248e8a2d",
+      "fonts/SegoeUI/SegoeUI-Light.woff": "b68ae1d524a967092f716af21c5f7744e7ac93d4e0bcf868a32642e878bbe834",
+      "fonts/SegoeUI/SegoeUI-SemiBold.eot": "4235109555dcbfd59e6e72dcd0ca50067ecc134a2dd989a6c04e3ed5f84fb591",
+      "fonts/SegoeUI/SegoeUI-SemiBold.ttf": "e822a5aee61a6809035152e918ffc07e030634b86b7757efe95aaf724ade1a1d",
+      "fonts/SegoeUI/SegoeUI-SemiBold.woff": "f22e117c99868f8f11d69f39768e5e7b83b262d6e7c8de85305bfdb3ca47b4c5",
+      "fonts/SegoeUI/SegoeUI.eot": "8bc878c834c590428bd737959959e5d161a8739dc6f73ef4bbe1ef3df550ab36",
+      "fonts/SegoeUI/SegoeUI.ttf": "cd148bdd6eb82e5c3246d8b305b7e15a0ad79d652a866c36146c02cd6584aa07",
+      "fonts/SegoeUI/SegoeUI.woff": "88c5bf1d6f30b660f9764bd76aa70cdefcb11207fdc77d0d0285d95a0bc135ac"
     }
   },
   "cardify": {
-    "commit": "54f0dc9374796275d30dd22f7055b33c01071a9b",
+    "commit": "844964db22e3d8b3c4f89c61b1b35cdf8ed1a563",
     "files": {
-      "cardify.js": "fccfc1839fb6ff711b4af80c2ae7d67498cfc412b3e8beb8a378690af3f01f5f"
+      "cardify.js": "fccfc1839fb6ff711b4af80c2ae7d67498cfc412b3e8beb8a378690af3f01f5f",
+      "extensions.json#Cardify.link": "32e24799128a2c9bce7c9fd99660b5feecb406571a8250385388cf8a0b2807d0"
     }
   }
 }
